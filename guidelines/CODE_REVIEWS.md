@@ -268,16 +268,17 @@ thumbnailImage = thumbnails[showId]
 - **Finding**: `ImageRepositoryImpl.save` nested three `if` levels (write guard + per-field change
   checks) inside `ifExists`, and the same "update only when changed" shape was re-implemented by
   hand in several repositories.
-- **Fix**: added `ifExistsAndHasChanged(candidate, hasChanged, update)` to `ModelRepository`; each
-  repository keeps a private `hasChanged(stored, candidate)` field comparison named uniformly, and
-  stamps `updatedAt` inside the update block — the manual-override guard of `ImageRepositoryImpl`
-  sits in that block, next to the fields it protects. Aggregate repositories cannot use it —
-  `AnimeRepository`/`EpisodeRepository` extend `EntityRepository` directly because their
-  `findModelById` returns a `*WithChildren` aggregate — so `EpisodeRepositoryImpl` keeps the
-  equivalent `ifExists { if (hasChanged(...)) }` shape. Convention recorded in `DATABASE.md`.
+- **Fix**: added `ifExistsAndHasChanged(candidate, update)` to `ModelRepository` plus an overridable
+  `hasChanged(stored, candidate)` defaulting to `true` — repositories that skip unchanged writes
+  override it with a field comparison, and `updatedAt` is stamped inside the update block (the
+  manual-override guard of `ImageRepositoryImpl` sits there too, next to the fields it protects).
+  Aggregate repositories cannot use it — `AnimeRepository`/`EpisodeRepository` extend
+  `EntityRepository` directly because their `findModelById` returns a `*WithChildren` aggregate —
+  so `EpisodeRepositoryImpl` keeps the equivalent `ifExists { if (hasChanged(...)) }` shape.
+  Convention recorded in `DATABASE.md`.
 
 ```kotlin
-.ifExistsAndHasChanged(image, ::hasChanged) { candidate ->
+.ifExistsAndHasChanged(image) { candidate ->
     if (!manual || candidate.manual) {
         url = candidate.url
         manual = candidate.manual

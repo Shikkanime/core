@@ -43,7 +43,7 @@ internal class AnimeLocalizationRepositoryImpl(
      * @return `true` when the title or the description changed.
      * @see [AnimeLocalization]
      */
-    private fun hasChanged(stored: AnimeLocalizationEntity, candidate: AnimeLocalization): Boolean =
+    override fun hasChanged(stored: AnimeLocalizationEntity, candidate: AnimeLocalization): Boolean =
         stored.title != candidate.title || stored.description != candidate.description
 
     override fun findAllByAnimeIds(animeIds: List<Uuid>): Map<Uuid?, List<AnimeLocalization>> =
@@ -53,7 +53,7 @@ internal class AnimeLocalizationRepositoryImpl(
 
     override fun save(localization: AnimeLocalization): AnimeLocalization =
         findByIdAndLocale(requireNotNull(localization.animeId), localization.locale)
-            .ifExistsAndHasChanged(localization, ::hasChanged) { candidate ->
+            .ifExistsAndHasChanged(localization) { candidate ->
                 title = candidate.title
                 description = candidate.description
                 updatedAt = TimeUtils.now()

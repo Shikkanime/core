@@ -40,7 +40,7 @@ internal class ImageRepositoryImpl : ImageRepository() {
      * @return `true` when the url or the manual flag changed.
      * @see [Image]
      */
-    private fun hasChanged(stored: ImageEntity, candidate: Image): Boolean =
+    override fun hasChanged(stored: ImageEntity, candidate: Image): Boolean =
         stored.url != candidate.url || stored.manual != candidate.manual
 
     override fun findAllByEntityId(entityId: Uuid): List<Image> =
@@ -54,7 +54,7 @@ internal class ImageRepositoryImpl : ImageRepository() {
 
     override fun save(image: Image): Image =
         findByIdAndType(requireNotNull(image.entityId), image.type)
-            .ifExistsAndHasChanged(image, ::hasChanged) { candidate ->
+            .ifExistsAndHasChanged(image) { candidate ->
                 // An automatic write never replaces a manually managed image
                 if (!manual || candidate.manual) {
                     url = candidate.url

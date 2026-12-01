@@ -57,12 +57,13 @@ Repositories encapsulate queries and entity mapping.
 
 Internal repositories extend `EntityRepository<UUID, ENTITY>` which provides standard methods (`findById`, `findAllByIds`) and an upsert DSL: `ifExists`, `newIfNotExists`, and `applyFlush`.
 
-`ModelRepository` adds `ifExistsAndHasChanged(candidate, hasChanged, update)`: the update block runs
-only when the predicate accepts the candidate, which keeps a save from rewriting an unchanged row.
-The predicate is a private `hasChanged(stored, candidate)` field comparison, named uniformly across
-repositories; a write guard (the manual-image rule in `ImageRepositoryImpl`) stays inside the update
-block, next to the fields it protects. `updatedAt` is stamped inside the update block, never by the
-helper, so every written column stays visible at the call site.
+`ModelRepository` adds `ifExistsAndHasChanged(candidate, update)`: the update block runs only when
+the overridable `hasChanged(stored, candidate)` accepts the candidate, which keeps a save from
+rewriting an unchanged row. `hasChanged` defaults to `true` — the safe fallback, since a forgotten
+override rewrites the row instead of dropping the write — so only repositories that care override
+it with a field comparison. A write guard (the manual-image rule in `ImageRepositoryImpl`) stays
+inside the update block, next to the fields it protects. `updatedAt` is stamped inside the update
+block, never by the helper, so every written column stays visible at the call site.
 Aggregate repositories (`AnimeRepository`, `EpisodeRepository`) extend `EntityRepository` directly —
 their `findModelById` returns a `*WithChildren` aggregate that cannot fit `ModelRepository`'s `MODEL`
 type — and keep the equivalent `ifExists { if (hasChanged(...)) { ... } }` shape.

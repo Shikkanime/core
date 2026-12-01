@@ -53,7 +53,7 @@ internal class EpisodeReleaseRepositoryImpl(
      * @return `true` when one field of the release changed.
      * @see [EpisodeRelease]
      */
-    private fun hasChanged(stored: EpisodeReleaseEntity, candidate: EpisodeRelease): Boolean =
+    override fun hasChanged(stored: EpisodeReleaseEntity, candidate: EpisodeRelease): Boolean =
         stored.url != candidate.url
             || stored.uncensored != candidate.uncensored
             || stored.releaseDateTime != candidate.releaseDateTime
@@ -70,7 +70,7 @@ internal class EpisodeReleaseRepositoryImpl(
             release.platformId,
             release.audioLocale
         )
-            .ifExistsAndHasChanged(release, ::hasChanged) { candidate ->
+            .ifExistsAndHasChanged(release) { candidate ->
                 url = candidate.url
                 uncensored = candidate.uncensored
                 releaseDateTime = candidate.releaseDateTime

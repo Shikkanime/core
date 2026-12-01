@@ -37,23 +37,33 @@ internal abstract class ModelRepository<T : Any, ENTITY, MODEL : ShikkModel>(
         findById(id)?.toModel()
 
     /**
+     * Tells whether the stored [entity] differs from [candidate] enough to rewrite the row.
+     *
+     * Repositories override it to skip unchanged writes; the default `true` applies the update
+     * unconditionally — the safe fallback, since a forgotten override rewrites the row instead
+     * of dropping the write.
+     *
+     * @param stored entity as currently stored in database.
+     * @param candidate model the stored entity is compared against.
+     * @return `true` when the update block of `ifExistsAndHasChanged` must run.
+     */
+    protected open fun hasChanged(stored: ENTITY, candidate: MODEL): Boolean =
+        true
+
+    /**
      * Applies [update] to the existing entity when [hasChanged] accepts [candidate].
      *
      * The entity flows through the chain untouched when the predicate refuses the write, so
-     * `newIfNotExists` still sees the stored row. [hasChanged] receives the stored entity and
-     * the candidate: it answers whether the update must be applied — a field comparison,
-     * possibly combined with a write guard such as the manual-image rule. [update] assigns the
-     * fields to persist; `updatedAt` stays the caller's responsibility so every stamped column
-     * is visible at the call site.
+     * `newIfNotExists` still sees the stored row. [update] assigns the fields to persist;
+     * `updatedAt` stays the caller's responsibility so every stamped column is visible at the
+     * call site.
      *
      * @param candidate model the stored entity is compared and updated against.
-     * @param hasChanged predicate deciding whether [update] runs.
      * @param update mutation applied to the existing entity.
      * @return the entity, updated or untouched.
      */
     protected fun ENTITY?.ifExistsAndHasChanged(
         candidate: MODEL,
-        hasChanged: (ENTITY, MODEL) -> Boolean,
         update: ENTITY.(MODEL) -> Unit
     ): ENTITY? =
         this?.apply {

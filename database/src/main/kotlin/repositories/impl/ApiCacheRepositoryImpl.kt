@@ -32,7 +32,7 @@ internal class ApiCacheRepositoryImpl : ApiCacheRepository() {
      * @return `true` when the cached body changed.
      * @see [ApiCacheEntry]
      */
-    private fun hasChanged(stored: ApiCacheEntity, candidate: ApiCacheEntry): Boolean =
+    override fun hasChanged(stored: ApiCacheEntity, candidate: ApiCacheEntry): Boolean =
         stored.body != candidate.body
 
     override fun findByKey(key: String): ApiCacheEntry? =
@@ -40,7 +40,7 @@ internal class ApiCacheRepositoryImpl : ApiCacheRepository() {
 
     override fun save(entry: ApiCacheEntry): ApiCacheEntry =
         findEntityByKey(entry.key)
-            .ifExistsAndHasChanged(entry, ::hasChanged) { candidate ->
+            .ifExistsAndHasChanged(entry) { candidate ->
                 body = candidate.body
                 updatedAt = TimeUtils.now()
             }

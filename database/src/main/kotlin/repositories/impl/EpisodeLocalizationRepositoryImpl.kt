@@ -43,7 +43,7 @@ internal class EpisodeLocalizationRepositoryImpl(
      * @return `true` when the title or the description changed.
      * @see [EpisodeLocalization]
      */
-    private fun hasChanged(stored: EpisodeLocalizationEntity, candidate: EpisodeLocalization): Boolean =
+    override fun hasChanged(stored: EpisodeLocalizationEntity, candidate: EpisodeLocalization): Boolean =
         stored.title != candidate.title || stored.description != candidate.description
 
     override fun findAllByEpisodeIds(episodeIds: List<Uuid>): Map<Uuid?, List<EpisodeLocalization>> =
@@ -53,7 +53,7 @@ internal class EpisodeLocalizationRepositoryImpl(
 
     override fun save(localization: EpisodeLocalization): EpisodeLocalization =
         findByIdAndLocale(requireNotNull(localization.episodeId), localization.locale)
-            .ifExistsAndHasChanged(localization, ::hasChanged) { candidate ->
+            .ifExistsAndHasChanged(localization) { candidate ->
                 title = candidate.title
                 description = candidate.description
                 updatedAt = TimeUtils.now()
