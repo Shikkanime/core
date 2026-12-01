@@ -316,8 +316,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manualReleaseDate => 'Manual';
 
   @override
-  String get releaseDateOutOfSync =>
-      'The pinned date matches no platform release anymore';
+  String get releaseDateOutOfSync => 'The date matches no platform release';
 
   @override
   String get releaseDateOverride => 'Release override';

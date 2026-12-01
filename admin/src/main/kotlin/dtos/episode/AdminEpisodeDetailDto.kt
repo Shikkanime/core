@@ -35,8 +35,9 @@ data class AdminEpisodeDetailDto(
     val metadataLinks: List<AdminEpisodeMetadataLinkDto>,
     val manualReleaseDate: Boolean,
     /**
-     * `true` when the administrator pinned [releaseDateTime] and no platform release still
-     * reports that date: the stored broadcast date no longer matches what the platforms say.
+     * `true` when the broadcast date is not manually managed and no platform release reports
+     * it: the stored date came from a platform, so a mismatch means the data drifted.
+     * A pinned date is exempt: its difference with the platforms is the point of the override.
      */
     val releaseDateOutOfSync: Boolean
 )
@@ -65,8 +66,11 @@ data class EpisodeWithMetadataLinks(
  * @see [EpisodeWithMetadataLinks]
  */
 fun EpisodeWithMetadataLinks.toAdminDetailDto(): AdminEpisodeDetailDto {
-    // A pinned broadcast date is out of sync once no platform release reports it anymore
-    val releaseDateOutOfSync = episode.manualReleaseDate &&
+    // An automatic date should be carried by at least one platform release; when none reports
+    // it, the stored date drifted from its sources. A pinned date is exempt: its difference
+    // with the platforms is the point of the override.
+    val releaseDateOutOfSync = !episode.manualReleaseDate &&
+        episode.releases.isNotEmpty() &&
         episode.releases.none { it.releaseDateTime == episode.releaseDateTime }
 
     return AdminEpisodeDetailDto(

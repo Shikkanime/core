@@ -9,8 +9,10 @@ import 'package:shikkanime_admin/l10n/app_localizations.dart';
 /// The date is a read-only field like an artwork URL: pressing it opens the platform date and
 /// time pickers, and the picked value is submitted to [onSubmit], which returns `null` on success
 /// or the error message to display. A manual date also carries a badge and a release action
-/// forwarded to [onReset]. When [outOfSync] is set, a warning icon reports that the pinned date
-/// matches no platform release anymore. Both callbacks stay disabled while [enabled] is `false`.
+/// forwarded to [onReset]. When [outOfSync] is set, a warning icon reports that the automatic
+/// date matches no platform release — the server never flags a pinned date, whose difference
+/// with the platforms is the point of the override. Both callbacks stay disabled while
+/// [enabled] is `false`.
 class ReleaseDateRow extends StatefulWidget {
   const ReleaseDateRow({
     super.key,

@@ -157,7 +157,7 @@
   "artworkUpdated": "Artwork updated",
   "artworkReleased": "Artwork released to platform harvests",
   "manualReleaseDate": "Manual",
-  "releaseDateOutOfSync": "The pinned date matches no platform release anymore",
+  "releaseDateOutOfSync": "The date matches no platform release",
   "releaseDateOverride": "Release override",
   "releaseDateUpdated": "Release date updated",
   "releaseDateReleased": "Release date released to platform harvests"

@@ -541,7 +541,7 @@ abstract class AppLocalizations {
   /// No description provided for @releaseDateOutOfSync.
   ///
   /// In en, this message translates to:
-  /// **'The pinned date matches no platform release anymore'**
+  /// **'The date matches no platform release'**
   String get releaseDateOutOfSync;
 
   /// No description provided for @releaseDateOverride.

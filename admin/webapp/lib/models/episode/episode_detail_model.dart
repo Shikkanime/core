@@ -40,7 +40,8 @@ class EpisodeDetailModel implements ShikkModel {
   @JsonKey(defaultValue: false)
   final bool manualReleaseDate;
 
-  /// `true` when the pinned [releaseDateTime] matches no platform release anymore.
+  /// `true` when the broadcast date is not manually managed and no platform release
+  /// reports it: the stored date drifted from its sources.
   @JsonKey(defaultValue: false)
   final bool releaseDateOutOfSync;
 
