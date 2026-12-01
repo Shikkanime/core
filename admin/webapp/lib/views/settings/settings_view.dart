@@ -54,14 +54,9 @@ class SettingsView extends StatelessWidget {
                 viewModel.select(selection.single),
           ),
           const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                _description(localizations, viewModel.format),
-                style: theme.textTheme.bodyMedium,
-              ),
-            ),
+          Text(
+            _description(localizations, viewModel.format),
+            style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 12),
           Text(

@@ -8,7 +8,10 @@ import 'package:shikkanime_admin/models/image/image_model.dart';
 import 'package:shikkanime_admin/views/anime_detail/widgets/image_artwork_row.dart';
 import 'package:shikkanime_admin/views/anime_detail/widgets/localization_block.dart';
 
-/// Card of one anime: its identity, audit columns, platforms, translations and artwork.
+/// Cards of one anime: its identity, audit columns, platforms, translations and artwork.
+///
+/// One card per section, like the episode detail: the identity card carries no title, every
+/// other card opens with a [DetailSectionTitle].
 class AnimeHeader extends StatelessWidget {
   const AnimeHeader({
     super.key,
@@ -34,76 +37,121 @@ class AnimeHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final localizations = AppLocalizations.of(context)!;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DetailInfoRow(label: localizations.identifier, value: anime.id),
-            DetailInfoRow(
-              label: localizations.createdAt,
-              value: formatOptionalDateTime(anime.createdAt),
-            ),
-            DetailInfoRow(
-              label: localizations.updatedAt,
-              value: formatOptionalDateTime(anime.updatedAt),
-            ),
-            const Divider(height: 24),
-            DetailSectionTitle(title: localizations.platforms),
-            const SizedBox(height: 4),
-            if (anime.platforms.isEmpty)
-              const EmptyDetailValue()
-            else
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final platform in anime.platforms)
-                    Chip(
-                      visualDensity: VisualDensity.compact,
-                      label: Text(
-                        '${localizations.platformName(platform.platform.name)} '
-                        '#${platform.platformId}',
-                      ),
-                    ),
-                ],
-              ),
-            const Divider(height: 24),
-            DetailSectionTitle(title: localizations.metadataLinks),
-            const SizedBox(height: 4),
-            MetadataLinkChips(links: anime.metadataLinks),
-            const Divider(height: 24),
-            DetailSectionTitle(title: localizations.localizations),
-            const SizedBox(height: 4),
-            if (anime.localizations.isEmpty)
-              const EmptyDetailValue()
-            else
-              for (final localization in anime.localizations)
-                AnimeLocalizationBlock(localization: localization),
-            const Divider(height: 24),
-            DetailSectionTitle(title: localizations.artwork),
-            const SizedBox(height: 4),
-            Text(
-              localizations.artworkNotDisplayed,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
-            if (anime.images.isEmpty)
-              const EmptyDetailValue()
-            else
-              for (final image in anime.images.displayOrder)
-                ImageArtworkRow(
-                  image: image,
-                  enabled: !isSavingImage,
-                  onSubmit: (url) => onUpdateImage(image, url),
-                  onReset: () => onResetImage(image),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DetailInfoRow(label: localizations.identifier, value: anime.id),
+                DetailInfoRow(
+                  label: localizations.createdAt,
+                  value: formatOptionalDateTime(anime.createdAt),
                 ),
-          ],
+                DetailInfoRow(
+                  label: localizations.updatedAt,
+                  value: formatOptionalDateTime(anime.updatedAt),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DetailSectionTitle(title: localizations.platforms),
+                const SizedBox(height: 8),
+                if (anime.platforms.isEmpty)
+                  const EmptyDetailValue()
+                else
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final platform in anime.platforms)
+                        Chip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(
+                            '${localizations.platformName(platform.platform.name)} '
+                            '#${platform.platformId}',
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DetailSectionTitle(title: localizations.metadataLinks),
+                const SizedBox(height: 8),
+                MetadataLinkChips(links: anime.metadataLinks),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DetailSectionTitle(title: localizations.localizations),
+                const SizedBox(height: 8),
+                if (anime.localizations.isEmpty)
+                  const EmptyDetailValue()
+                else
+                  for (final localization in anime.localizations)
+                    AnimeLocalizationBlock(localization: localization),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DetailSectionTitle(title: localizations.artwork),
+                const SizedBox(height: 4),
+                Text(
+                  localizations.artworkNotDisplayed,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (anime.images.isEmpty)
+                  const EmptyDetailValue()
+                else
+                  for (final image in anime.images.displayOrder)
+                    ImageArtworkRow(
+                      image: image,
+                      enabled: !isSavingImage,
+                      onSubmit: (url) => onUpdateImage(image, url),
+                      onReset: () => onResetImage(image),
+                    ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
