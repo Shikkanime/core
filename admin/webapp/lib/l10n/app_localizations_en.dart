@@ -331,4 +331,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get releaseDateReleased =>
       'Release date released to platform harvests';
+
+  @override
+  String get invalidReleaseDate =>
+      'Invalid date: use the format shown in the field';
 }

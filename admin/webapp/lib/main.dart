@@ -1,3 +1,4 @@
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shikkanime_admin/core/network/http_client.dart';
@@ -11,6 +12,9 @@ import 'package:shikkanime_admin/viewmodels/settings_view_model.dart';
 /// Starts the administration application.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Date and time follow the platform locale, whatever the interface language is
+  await initializeDateFormatting();
 
   final settings = SettingsViewModel();
   await settings.load();

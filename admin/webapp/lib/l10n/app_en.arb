@@ -161,5 +161,6 @@
   "editReleaseDate": "Edit release date",
   "releaseDateOverride": "Release override",
   "releaseDateUpdated": "Release date updated",
-  "releaseDateReleased": "Release date released to platform harvests"
+  "releaseDateReleased": "Release date released to platform harvests",
+  "invalidReleaseDate": "Invalid date: use the format shown in the field"
 }

@@ -567,6 +567,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Release date released to platform harvests'**
   String get releaseDateReleased;
+
+  /// No description provided for @invalidReleaseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid date: use the format shown in the field'**
+  String get invalidReleaseDate;
 }
 
 class _AppLocalizationsDelegate
