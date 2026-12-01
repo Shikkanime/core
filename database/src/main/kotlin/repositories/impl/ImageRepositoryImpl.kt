@@ -33,15 +33,19 @@ internal class ImageRepositoryImpl : ImageRepository() {
             .firstOrNull()
 
     /**
-     * Tells whether a stored artwork carries different fields than the given one.
+     * Tells whether [candidate] carries a change the stored artwork may take.
+     *
+     * An automatic write never replaces a manually managed image, while a manual write always
+     * applies; the row is rewritten only when a stored field actually differs.
      *
      * @param stored artwork as currently stored in database.
      * @param candidate artwork to persist.
-     * @return `true` when the url or the manual flag changed.
+     * @return `true` when the write is allowed and one field changed.
      * @see [Image]
      */
     override fun hasChanged(stored: ImageEntity, candidate: Image): Boolean =
-        stored.url != candidate.url || stored.manual != candidate.manual
+        (!stored.manual || candidate.manual) &&
+            (stored.url != candidate.url || stored.manual != candidate.manual)
 
     override fun findAllByEntityId(entityId: Uuid): List<Image> =
         ImageEntity.find { ImageTable.entityId eq entityId }
@@ -55,12 +59,9 @@ internal class ImageRepositoryImpl : ImageRepository() {
     override fun save(image: Image): Image =
         findByIdAndType(requireNotNull(image.entityId), image.type)
             .ifExistsAndHasChanged(image) { candidate ->
-                // An automatic write never replaces a manually managed image
-                if (!manual || candidate.manual) {
-                    url = candidate.url
-                    manual = candidate.manual
-                    updatedAt = TimeUtils.now()
-                }
+                url = candidate.url
+                manual = candidate.manual
+                updatedAt = TimeUtils.now()
             }
             .newIfNotExists(image.id) {
                 entityId = requireNotNull(image.entityId)

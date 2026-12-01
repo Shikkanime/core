@@ -3,7 +3,6 @@ package fr.shikkanime.database.repositories
 import fr.shikkanime.core.pagination.Page
 import fr.shikkanime.core.pagination.PageRequest
 import fr.shikkanime.database.entities.AnimeEntity
-import fr.shikkanime.exposed.repositories.EntityRepository
 import fr.shikkanime.models.Anime
 import fr.shikkanime.models.AnimeWithChildren
 import fr.shikkanime.models.Platform
@@ -17,7 +16,7 @@ import kotlin.uuid.Uuid
  * the caller composes the aggregate from those fresh rows. Every read is composed with one batch
  * read per relation, never with a lazy walk.
  */
-internal abstract class AnimeRepository : EntityRepository<Uuid, AnimeEntity>(AnimeEntity) {
+internal abstract class AnimeRepository : ChangeAwareRepository<Uuid, AnimeEntity, Anime>(AnimeEntity) {
     /**
      * Loads every anime of the database with its children.
      *

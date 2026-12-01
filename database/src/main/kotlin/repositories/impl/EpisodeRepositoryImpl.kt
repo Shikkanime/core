@@ -83,7 +83,7 @@ internal class EpisodeRepositoryImpl(
      * @return `true` when one metadata field of the episode changed.
      * @see [Episode]
      */
-    private fun hasChanged(stored: EpisodeEntity, candidate: Episode): Boolean =
+    override fun hasChanged(stored: EpisodeEntity, candidate: Episode): Boolean =
         stored.season != candidate.season
             || stored.episodeType != candidate.episodeType
             || stored.number != candidate.number
@@ -162,15 +162,13 @@ internal class EpisodeRepositoryImpl(
 
     override fun save(episode: Episode): Episode =
         episode.id?.let(::findById)
-            .ifExists {
-                if (hasChanged(this, episode)) {
-                    season = episode.season
-                    episodeType = episode.episodeType
-                    number = episode.number
-                    releaseDateTime = episode.releaseDateTime
-                    duration = episode.duration
-                    updatedAt = TimeUtils.now()
-                }
+            .ifExistsAndHasChanged(episode) { candidate ->
+                season = candidate.season
+                episodeType = candidate.episodeType
+                number = candidate.number
+                releaseDateTime = candidate.releaseDateTime
+                duration = candidate.duration
+                updatedAt = TimeUtils.now()
             }
             .newIfNotExists(episode.id) {
                 anime = animeRepository.getReference(requireNotNull(episode.animeId))

@@ -3,7 +3,6 @@ package fr.shikkanime.database.repositories
 import fr.shikkanime.core.pagination.Page
 import fr.shikkanime.core.pagination.PageRequest
 import fr.shikkanime.database.entities.EpisodeEntity
-import fr.shikkanime.exposed.repositories.EntityRepository
 import fr.shikkanime.models.Episode
 import fr.shikkanime.models.EpisodeType
 import fr.shikkanime.models.EpisodeWithChildren
@@ -20,7 +19,7 @@ import kotlin.uuid.Uuid
  *
  * @see [EpisodeWithChildren]
  */
-internal abstract class EpisodeRepository : EntityRepository<Uuid, EpisodeEntity>(EpisodeEntity) {
+internal abstract class EpisodeRepository : ChangeAwareRepository<Uuid, EpisodeEntity, Episode>(EpisodeEntity) {
     /**
      * Loads every episode of an anime with its children.
      *

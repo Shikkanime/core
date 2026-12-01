@@ -261,28 +261,26 @@ thumbnailImage = thumbnails[showId]
         ?.let { cdnImage(it, CDN_THUMBNAIL_FROM_4X3) }
 ```
 
-### 2026-12-01 — `ifExistsAndHasChanged` upsert helper on `ModelRepository`
+### 2026-12-01 — `ifExistsAndHasChanged` upsert helper on `ChangeAwareRepository`
 
-- **Where**: `database/src/main/kotlin/repositories/ModelRepository.kt` +
-  `repositories/impl/{Image,EpisodeRelease,ApiCache,AnimeLocalization,EpisodeLocalization}RepositoryImpl.kt`.
+- **Where**: `database/src/main/kotlin/repositories/{ChangeAwareRepository,ModelRepository,AnimeRepository,EpisodeRepository}.kt`
+  + `repositories/impl/{Image,Episode,EpisodeRelease,ApiCache,AnimeLocalization,EpisodeLocalization}RepositoryImpl.kt`.
 - **Finding**: `ImageRepositoryImpl.save` nested three `if` levels (write guard + per-field change
   checks) inside `ifExists`, and the same "update only when changed" shape was re-implemented by
   hand in several repositories.
-- **Fix**: added `ifExistsAndHasChanged(candidate, update)` to `ModelRepository` plus an overridable
+- **Fix**: added `ChangeAwareRepository`, a `:database` base between `EntityRepository` and the
+  concrete repositories, carrying `ifExistsAndHasChanged(candidate, update)` plus an overridable
   `hasChanged(stored, candidate)` defaulting to `true` — repositories that skip unchanged writes
-  override it with a field comparison, and `updatedAt` is stamped inside the update block (the
-  manual-override guard of `ImageRepositoryImpl` sits there too, next to the fields it protects).
-  Aggregate repositories cannot use it — `AnimeRepository`/`EpisodeRepository` extend
-  `EntityRepository` directly because their `findModelById` returns a `*WithChildren` aggregate —
-  so `EpisodeRepositoryImpl` keeps the equivalent `ifExists { if (hasChanged(...)) }` shape.
-  Convention recorded in `DATABASE.md`.
+  override it (a field comparison, or a comparison folded with a write guard as in
+  `ImageRepositoryImpl`), and `updatedAt` is stamped inside the update block. `ModelRepository`
+  extends it for flat models; `AnimeRepository`/`EpisodeRepository` extend it directly with
+  `Anime`/`Episode` since their `findModelById` returns `*WithChildren` aggregates, so
+  `EpisodeRepositoryImpl` migrated too. Convention recorded in `DATABASE.md`.
 
 ```kotlin
 .ifExistsAndHasChanged(image) { candidate ->
-    if (!manual || candidate.manual) {
-        url = candidate.url
-        manual = candidate.manual
-        updatedAt = TimeUtils.now()
-    }
+    url = candidate.url
+    manual = candidate.manual
+    updatedAt = TimeUtils.now()
 }
 ```
