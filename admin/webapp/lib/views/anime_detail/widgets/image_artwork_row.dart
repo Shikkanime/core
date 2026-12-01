@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shikkanime_admin/core/widgets/image_type_icon.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
 import 'package:shikkanime_admin/models/image/image_model.dart';
 
@@ -123,6 +124,15 @@ class _ImageArtworkRowState extends State<ImageArtworkRow> {
             ),
             const SizedBox(width: 6),
           ],
+          Tooltip(
+            message: localizations.imageTypeName(image.type.name),
+            child: Icon(
+              imageTypeIcon(image.type),
+              size: 14,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 4),
           Text(
             '${localizations.imageTypeName(image.type.name)} — ',
             style: theme.textTheme.bodySmall,

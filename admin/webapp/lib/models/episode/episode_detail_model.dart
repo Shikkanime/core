@@ -35,6 +35,15 @@ class EpisodeDetailModel implements ShikkModel {
   @JsonKey(defaultValue: <MetadataLinkModel>[])
   final List<MetadataLinkModel> metadataLinks;
 
+  /// `true` when an administrator pinned [releaseDateTime]: platform harvests keep
+  /// updating the other episode fields but never overwrite it again.
+  @JsonKey(defaultValue: false)
+  final bool manualReleaseDate;
+
+  /// `true` when the pinned [releaseDateTime] matches no platform release anymore.
+  @JsonKey(defaultValue: false)
+  final bool releaseDateOutOfSync;
+
   const EpisodeDetailModel(
     this.id,
     this.animeId,
@@ -48,8 +57,10 @@ class EpisodeDetailModel implements ShikkModel {
     this.localizations,
     this.releases,
     this.images,
-    this.metadataLinks,
-  );
+    this.metadataLinks, {
+    this.manualReleaseDate = false,
+    this.releaseDateOutOfSync = false,
+  });
 
   factory EpisodeDetailModel.fromJson(Map<String, dynamic> json) =>
       _$EpisodeDetailModelFromJson(json);

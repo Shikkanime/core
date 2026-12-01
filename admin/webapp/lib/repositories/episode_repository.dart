@@ -73,4 +73,43 @@ class EpisodeRepository {
         ApiFailure<EpisodeDetailModel>(failure.error, failure.statusCode),
     };
   }
+
+  /// Overrides the broadcast date of one episode and marks it as manually managed.
+  ///
+  /// A manual date is never replaced by a platform harvest until [resetReleaseDate]
+  /// releases it.
+  Future<ApiResult<EpisodeDetailModel>> updateReleaseDate(
+    String id,
+    DateTime releaseDateTime,
+  ) async {
+    final response = await _httpClient.patch<Map<String, dynamic>>(
+      'v1/episodes/$id/release-date',
+      body: {'releaseDateTime': releaseDateTime.toIso8601String()},
+      protoSchema: episodeDetailModelProtoSchema,
+    );
+
+    return switch (response) {
+      ApiSuccess<Map<String, dynamic>>(:final data) =>
+        ApiSuccess<EpisodeDetailModel>(EpisodeDetailModel.fromJson(data)),
+      ApiFailure<Map<String, dynamic>> failure =>
+        ApiFailure<EpisodeDetailModel>(failure.error, failure.statusCode),
+    };
+  }
+
+  /// Releases the manual management of the broadcast date of one episode.
+  ///
+  /// The current date is kept until a platform harvest replaces it.
+  Future<ApiResult<EpisodeDetailModel>> resetReleaseDate(String id) async {
+    final response = await _httpClient.post<Map<String, dynamic>>(
+      'v1/episodes/$id/release-date/reset',
+      protoSchema: episodeDetailModelProtoSchema,
+    );
+
+    return switch (response) {
+      ApiSuccess<Map<String, dynamic>>(:final data) =>
+        ApiSuccess<EpisodeDetailModel>(EpisodeDetailModel.fromJson(data)),
+      ApiFailure<Map<String, dynamic>> failure =>
+        ApiFailure<EpisodeDetailModel>(failure.error, failure.statusCode),
+    };
+  }
 }

@@ -3,6 +3,7 @@ package fr.shikkanime.database.repositories.impl
 import fr.shikkanime.core.TimeUtils
 import fr.shikkanime.core.pagination.Page
 import fr.shikkanime.core.pagination.PageRequest
+import fr.shikkanime.database.entities.AnimeTable
 import fr.shikkanime.database.entities.EpisodeEntity
 import fr.shikkanime.database.entities.EpisodeReleaseTable
 import fr.shikkanime.database.entities.EpisodeTable
@@ -12,6 +13,7 @@ import fr.shikkanime.models.Episode
 import fr.shikkanime.models.EpisodeType
 import fr.shikkanime.models.EpisodeWithChildren
 import fr.shikkanime.models.Platform
+import kotlinx.datetime.LocalDateTime
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -87,7 +89,8 @@ internal class EpisodeRepositoryImpl(
         stored.season != candidate.season
             || stored.episodeType != candidate.episodeType
             || stored.number != candidate.number
-            || stored.releaseDateTime != candidate.releaseDateTime
+            // A manually managed broadcast date is never compared: the platform value is ignored
+            || (!stored.manualReleaseDate && stored.releaseDateTime != candidate.releaseDateTime)
             || stored.duration != candidate.duration
 
     override fun findAllByAnimeId(animeId: Uuid): List<EpisodeWithChildren> =
@@ -114,9 +117,16 @@ internal class EpisodeRepositoryImpl(
     }
 
     override fun findPageByReleaseDate(request: PageRequest): Page<EpisodeWithChildren> {
-        val page = EpisodeEntity.all()
+        val page = EpisodeEntity.wrapRows(
+            EpisodeTable.innerJoin(AnimeTable)
+                .select(EpisodeTable.columns)
+        )
             .orderBy(
                 EpisodeTable.releaseDateTime to SortOrder.DESC,
+                AnimeTable.normalizedTitle to SortOrder.DESC,
+                EpisodeTable.season to SortOrder.DESC,
+                EpisodeTable.episodeType to SortOrder.DESC,
+                EpisodeTable.number to SortOrder.DESC,
                 EpisodeTable.id to SortOrder.ASC
             )
             .paginate(request)
@@ -166,7 +176,10 @@ internal class EpisodeRepositoryImpl(
                 season = candidate.season
                 episodeType = candidate.episodeType
                 number = candidate.number
-                releaseDateTime = candidate.releaseDateTime
+                // A manually managed broadcast date is never overwritten by a platform write
+                if (!manualReleaseDate) {
+                    releaseDateTime = candidate.releaseDateTime
+                }
                 duration = candidate.duration
                 updatedAt = TimeUtils.now()
             }
@@ -177,7 +190,29 @@ internal class EpisodeRepositoryImpl(
                 number = episode.number
                 releaseDateTime = episode.releaseDateTime
                 duration = episode.duration
+                manualReleaseDate = episode.manualReleaseDate
             }
             .applyFlush()
             .toModel()
+
+    override fun saveManualReleaseDate(episodeId: Uuid, dateTime: LocalDateTime): Episode? =
+        findById(episodeId)
+            .ifExists {
+                releaseDateTime = dateTime
+                manualReleaseDate = true
+                updatedAt = TimeUtils.now()
+            }
+            ?.applyFlush()
+            ?.toModel()
+
+    override fun clearManualReleaseDate(episodeId: Uuid): Episode? =
+        findById(episodeId)
+            .ifExists {
+                if (manualReleaseDate) {
+                    manualReleaseDate = false
+                    updatedAt = TimeUtils.now()
+                }
+            }
+            ?.applyFlush()
+            ?.toModel()
 }

@@ -311,4 +311,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get artworkReleased => 'Artwork released to platform harvests';
+
+  @override
+  String get manualReleaseDate => 'Manual';
+
+  @override
+  String get releaseDateOutOfSync =>
+      'The pinned date matches no platform release anymore';
+
+  @override
+  String get editReleaseDate => 'Edit release date';
+
+  @override
+  String get releaseDateOverride => 'Release override';
+
+  @override
+  String get releaseDateUpdated => 'Release date updated';
+
+  @override
+  String get releaseDateReleased =>
+      'Release date released to platform harvests';
 }

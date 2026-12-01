@@ -75,16 +75,20 @@ class EpisodeRepositoryImplTest {
     private fun episodeFixture(
         animeId: Uuid,
         number: Int = 1,
-        releaseDateTime: LocalDateTime = TimeUtils.now()
+        season: Int = 1,
+        episodeType: EpisodeType = EpisodeType.EPISODE,
+        releaseDateTime: LocalDateTime = TimeUtils.now(),
+        manualReleaseDate: Boolean = false
     ): EpisodeWithChildren =
         EpisodeWithChildrenMockKBuilder {
             episode = EpisodeMockKBuilder {
                 id = Uuid.random()
                 this.animeId = animeId
-                season = 1
+                this.season = season
                 this.number = number
-                episodeType = EpisodeType.EPISODE
+                this.episodeType = episodeType
                 this.releaseDateTime = releaseDateTime
+                this.manualReleaseDate = manualReleaseDate
                 duration = 1440
             }.build()
         }.build()
@@ -423,6 +427,145 @@ class EpisodeRepositoryImplTest {
                 listOf(newest, older, oldest),
                 page.data.map { it.episode.releaseDateTime }
             )
+        }
+
+        @Test
+        @DisplayName("should break release date ties on the anime title, season, type and number")
+        fun `should break release date ties on the anime title, season, type and number`() {
+            // Given
+            val sameInstant = LocalDateTime(2026, 11, 2, 18, 0)
+            val beta = savedAnime("Beta")
+            val alpha = savedAnime("Alpha")
+
+            transaction {
+                // "Beta" sorts after "Alpha": its episodes come first at equal dates, and the
+                // highest number wins inside the same anime, season and type
+                episodeRepository.save(
+                    episodeFixture(requireNotNull(alpha.id), number = 9, releaseDateTime = sameInstant).episode
+                )
+                episodeRepository.save(
+                    episodeFixture(requireNotNull(beta.id), number = 1, releaseDateTime = sameInstant).episode
+                )
+                episodeRepository.save(
+                    episodeFixture(requireNotNull(beta.id), number = 7, releaseDateTime = sameInstant).episode
+                )
+            }
+
+            // When
+            val page = transaction { episodeRepository.findPageByReleaseDate(PageRequest(1, 20)) }
+
+            // Then
+            assertEquals(
+                listOf(7, 1, 9),
+                page.data.map { it.episode.number }
+            )
+        }
+    }
+
+    @Nested
+    @DisplayName("tests for the manual broadcast date")
+    inner class ManualReleaseDateTests {
+        @Test
+        @DisplayName("should keep a pinned release date on a platform write")
+        fun `should keep a pinned release date on a platform write`() {
+            // Given
+            val anime = savedAnime()
+            val animeId = requireNotNull(anime.id)
+            val pinned = LocalDateTime(2007, 4, 4, 21, 0)
+            val episode = episodeFixture(animeId, releaseDateTime = TimeUtils.now())
+            val saved = transaction { episodeRepository.save(episode.episode) }
+
+            transaction {
+                episodeRepository.saveManualReleaseDate(requireNotNull(saved.id), pinned)
+            }
+
+            // When a harvest writes the platform date again
+            val platformDate = LocalDateTime(2026, 11, 2, 18, 0)
+            transaction {
+                episodeRepository.save(
+                    episodeFixture(animeId, number = 1, releaseDateTime = platformDate)
+                        .episode
+                        .copy(id = saved.id)
+                )
+            }
+
+            // Then the pinned date survives and stays flagged as manual
+            val found = transaction { episodeRepository.findModelById(requireNotNull(saved.id)) }
+            assertEquals(pinned, assertNotNull(found).episode.releaseDateTime)
+            assertTrue(assertNotNull(found).episode.manualReleaseDate)
+        }
+
+        @Test
+        @DisplayName("should update the release date on a platform write when it is not manual")
+        fun `should update the release date on a platform write when it is not manual`() {
+            // Given
+            val anime = savedAnime()
+            val animeId = requireNotNull(anime.id)
+            val episode = episodeFixture(animeId, releaseDateTime = TimeUtils.now())
+            val saved = transaction { episodeRepository.save(episode.episode) }
+            val platformDate = LocalDateTime(2026, 11, 2, 18, 0)
+
+            // When
+            transaction {
+                episodeRepository.save(
+                    episodeFixture(animeId, number = 1, releaseDateTime = platformDate)
+                        .episode
+                        .copy(id = saved.id)
+                )
+            }
+
+            // Then
+            val found = transaction { episodeRepository.findModelById(requireNotNull(saved.id)) }
+            assertEquals(platformDate, assertNotNull(found).episode.releaseDateTime)
+        }
+
+        @Test
+        @DisplayName("should hand the date back to the harvests on a manual release")
+        fun `should hand the date back to the harvests on a manual release`() {
+            // Given
+            val anime = savedAnime()
+            val animeId = requireNotNull(anime.id)
+            val pinned = LocalDateTime(2007, 4, 4, 21, 0)
+            val episode = episodeFixture(animeId, releaseDateTime = TimeUtils.now())
+            val saved = transaction { episodeRepository.save(episode.episode) }
+            transaction {
+                episodeRepository.saveManualReleaseDate(requireNotNull(saved.id), pinned)
+            }
+
+            // When the override is released and a harvest writes again
+            transaction { episodeRepository.clearManualReleaseDate(requireNotNull(saved.id)) }
+            val platformDate = LocalDateTime(2026, 11, 2, 18, 0)
+            transaction {
+                episodeRepository.save(
+                    episodeFixture(animeId, number = 1, releaseDateTime = platformDate)
+                        .episode
+                        .copy(id = saved.id)
+                )
+            }
+
+            // Then the platform date is taken again
+            val found = transaction { episodeRepository.findModelById(requireNotNull(saved.id)) }
+            assertEquals(platformDate, assertNotNull(found).episode.releaseDateTime)
+            assertTrue(!assertNotNull(found).episode.manualReleaseDate)
+        }
+
+        @Test
+        @DisplayName("should return null when the episode is unknown")
+        fun `should return null when the episode is unknown`() {
+            // When
+            val pinned = transaction {
+                episodeRepository.saveManualReleaseDate(
+                    Uuid.random(),
+                    LocalDateTime(2007, 4, 4, 21, 0)
+                )
+            }
+            val released = transaction {
+                episodeRepository.clearManualReleaseDate(Uuid.random())
+            }
+
+            // Then
+            assertNull(pinned)
+            assertNull(released)
         }
     }
 }

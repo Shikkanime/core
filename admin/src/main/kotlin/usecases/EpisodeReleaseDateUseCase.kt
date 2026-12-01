@@ -1,0 +1,34 @@
+package fr.shikkanime.admin.usecases
+
+import fr.shikkanime.admin.dtos.episode.AdminEpisodeDetailDto
+import kotlinx.datetime.LocalDateTime
+import kotlin.uuid.Uuid
+
+/**
+ * Manages the broadcast date of a stored episode for the administration API.
+ *
+ * An overridden date is flagged as manually managed, so a platform harvest never replaces
+ * it; releasing it hands the date back to the harvests.
+ */
+interface EpisodeReleaseDateUseCase {
+    /**
+     * Overrides the broadcast date of an episode.
+     *
+     * @param episodeId identifier of the episode to update.
+     * @param releaseDateTime broadcast date pinned by the administrator.
+     * @return the updated episode view, or `null` when no episode carries this identifier.
+     * @see [AdminEpisodeDetailDto]
+     */
+    fun update(episodeId: Uuid, releaseDateTime: LocalDateTime): AdminEpisodeDetailDto?
+
+    /**
+     * Releases the manual management of the broadcast date of an episode.
+     *
+     * The current date is kept until a platform harvest replaces it.
+     *
+     * @param episodeId identifier of the episode to release.
+     * @return the updated episode view, or `null` when no episode carries this identifier.
+     * @see [AdminEpisodeDetailDto]
+     */
+    fun reset(episodeId: Uuid): AdminEpisodeDetailDto?
+}

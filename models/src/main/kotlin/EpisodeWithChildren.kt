@@ -48,4 +48,7 @@ data class EpisodeWithChildren(
 
     val duration: Long
         get() = episode.duration
+
+    val manualReleaseDate: Boolean
+        get() = episode.manualReleaseDate
 }

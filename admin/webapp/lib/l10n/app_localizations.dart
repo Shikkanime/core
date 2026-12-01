@@ -531,6 +531,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Artwork released to platform harvests'**
   String get artworkReleased;
+
+  /// No description provided for @manualReleaseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get manualReleaseDate;
+
+  /// No description provided for @releaseDateOutOfSync.
+  ///
+  /// In en, this message translates to:
+  /// **'The pinned date matches no platform release anymore'**
+  String get releaseDateOutOfSync;
+
+  /// No description provided for @editReleaseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit release date'**
+  String get editReleaseDate;
+
+  /// No description provided for @releaseDateOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Release override'**
+  String get releaseDateOverride;
+
+  /// No description provided for @releaseDateUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Release date updated'**
+  String get releaseDateUpdated;
+
+  /// No description provided for @releaseDateReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'Release date released to platform harvests'**
+  String get releaseDateReleased;
 }
 
 class _AppLocalizationsDelegate

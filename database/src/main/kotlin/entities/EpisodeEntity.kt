@@ -22,6 +22,8 @@ internal object EpisodeTable : ShikkTable(EPISODE_TABLE_NAME) {
     val number = integer("number")
     val releaseDateTime = datetime("release_date_time")
     val duration = long("duration")
+    val manualReleaseDate = bool("manual_release_date")
+        .clientDefault { false }
 
     init {
         // An episode is identified by its anime, its season, its type and its number: a release
@@ -50,6 +52,7 @@ internal class EpisodeEntity(id: EntityID<Uuid>) :
     var number by EpisodeTable.number
     var releaseDateTime by EpisodeTable.releaseDateTime
     var duration by EpisodeTable.duration
+    var manualReleaseDate by EpisodeTable.manualReleaseDate
 
     /**
      * Maps this row to the flat episode identity.
@@ -71,6 +74,7 @@ internal class EpisodeEntity(id: EntityID<Uuid>) :
             episodeType = episodeType,
             number = number,
             releaseDateTime = releaseDateTime,
-            duration = duration
+            duration = duration,
+            manualReleaseDate = manualReleaseDate
         )
 }

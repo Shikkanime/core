@@ -24,5 +24,10 @@ data class Episode(
     val episodeType: EpisodeType,
     val number: Int,
     val releaseDateTime: LocalDateTime,
-    val duration: Long
+    val duration: Long,
+    /**
+     * `true` when [releaseDateTime] was set by an administrator: platform harvests then keep
+     * updating every other field but never overwrite the broadcast date again.
+     */
+    val manualReleaseDate: Boolean = false
 ) : ShikkModel(id, createdAt, updatedAt)

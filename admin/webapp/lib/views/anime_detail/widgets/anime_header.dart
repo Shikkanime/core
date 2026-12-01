@@ -94,7 +94,7 @@ class AnimeHeader extends StatelessWidget {
             if (anime.images.isEmpty)
               const EmptyDetailValue()
             else
-              for (final image in anime.images)
+              for (final image in anime.images.displayOrder)
                 ImageArtworkRow(
                   image: image,
                   enabled: !isSavingImage,

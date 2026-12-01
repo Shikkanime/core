@@ -50,5 +50,7 @@ const episodeDetailModelProtoSchema = ProtoSchema({
     repeated: true,
     message: metadataLinkModelProtoSchema,
   ),
-  14: ProtoField('displayTitle', ProtoKind.string, nullable: true),
+  14: ProtoField('manualReleaseDate', ProtoKind.boolean),
+  15: ProtoField('releaseDateOutOfSync', ProtoKind.boolean),
+  16: ProtoField('displayTitle', ProtoKind.string, nullable: true),
 });

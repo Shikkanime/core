@@ -2,16 +2,34 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shikkanime_admin/core/format/formatters.dart';
 import 'package:shikkanime_admin/core/format/labels.dart';
 import 'package:shikkanime_admin/core/widgets/detail_widgets.dart';
+import 'package:shikkanime_admin/core/widgets/image_type_icon.dart';
 import 'package:shikkanime_admin/core/widgets/metadata_link_chips.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
 import 'package:shikkanime_admin/models/episode/episode_detail_model.dart';
+import 'package:shikkanime_admin/models/image/image_model.dart';
 import 'package:shikkanime_admin/views/episode_detail/widgets/release_block.dart';
+import 'package:shikkanime_admin/views/episode_detail/widgets/release_date_row.dart';
 
 /// Cards of one episode: its identity, its translations, its releases and its artwork.
 class EpisodeContent extends StatelessWidget {
-  const EpisodeContent({super.key, required this.episode});
+  const EpisodeContent({
+    super.key,
+    required this.episode,
+    required this.isSavingReleaseDate,
+    required this.onUpdateReleaseDate,
+    required this.onResetReleaseDate,
+  });
 
   final EpisodeDetailModel episode;
+
+  /// Whether a broadcast date override or release is in flight.
+  final bool isSavingReleaseDate;
+
+  /// Pins a new broadcast date; returns `null` on success or the error to display.
+  final Future<String?> Function(DateTime releaseDateTime) onUpdateReleaseDate;
+
+  /// Releases the manual management of the broadcast date; same result contract.
+  final Future<String?> Function() onResetReleaseDate;
 
   @override
   Widget build(BuildContext context) {
@@ -49,9 +67,14 @@ class EpisodeContent extends StatelessWidget {
                   label: localizations.number,
                   value: '${episode.number}',
                 ),
-                DetailInfoRow(
+                ReleaseDateRow(
                   label: localizations.releaseDate,
-                  value: formatDateTime(episode.releaseDateTime),
+                  releaseDateTime: episode.releaseDateTime,
+                  manual: episode.manualReleaseDate,
+                  outOfSync: episode.releaseDateOutOfSync,
+                  enabled: !isSavingReleaseDate,
+                  onSubmit: onUpdateReleaseDate,
+                  onReset: onResetReleaseDate,
                 ),
                 DetailInfoRow(
                   label: localizations.duration,
@@ -172,13 +195,30 @@ class EpisodeContent extends StatelessWidget {
                 if (episode.images.isEmpty)
                   const EmptyDetailValue()
                 else
-                  for (final image in episode.images)
+                  for (final image in episode.images.displayOrder)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
-                      child: SelectableText(
-                        '${localizations.imageTypeName(image.type.name)} — '
-                        '${image.url}',
-                        style: theme.textTheme.bodySmall,
+                      child: Row(
+                        children: [
+                          Tooltip(
+                            message: localizations.imageTypeName(
+                              image.type.name,
+                            ),
+                            child: Icon(
+                              imageTypeIcon(image.type),
+                              size: 14,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: SelectableText(
+                              '${localizations.imageTypeName(image.type.name)} — '
+                              '${image.url}',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
               ],

@@ -10,6 +10,7 @@ import fr.shikkanime.database.services.EpisodeService
 import fr.shikkanime.models.EpisodeType
 import fr.shikkanime.models.EpisodeWithChildren
 import fr.shikkanime.models.Platform
+import kotlinx.datetime.LocalDateTime
 import org.koin.core.annotation.Single
 import kotlin.uuid.Uuid
 
@@ -76,5 +77,21 @@ internal class EpisodeServiceImpl(
                 releaseRepository.save(it.copy(episodeId = saved.id))
             }
         )
+    }
+
+    override fun saveManualReleaseDate(
+        episodeId: Uuid,
+        releaseDateTime: LocalDateTime
+    ): EpisodeWithChildren? {
+        // The flag lives on the identity row: the children are untouched by the override
+        episodeRepository.saveManualReleaseDate(episodeId, releaseDateTime) ?: return null
+
+        return findById(episodeId)
+    }
+
+    override fun clearManualReleaseDate(episodeId: Uuid): EpisodeWithChildren? {
+        episodeRepository.clearManualReleaseDate(episodeId) ?: return null
+
+        return findById(episodeId)
     }
 }

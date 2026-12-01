@@ -32,7 +32,13 @@ data class AdminEpisodeDetailDto(
     val localizations: List<AdminLocalizationDto>,
     val releases: List<AdminReleaseDto>,
     val images: List<AdminImageDto>,
-    val metadataLinks: List<AdminEpisodeMetadataLinkDto>
+    val metadataLinks: List<AdminEpisodeMetadataLinkDto>,
+    val manualReleaseDate: Boolean,
+    /**
+     * `true` when the administrator pinned [releaseDateTime] and no platform release still
+     * reports that date: the stored broadcast date no longer matches what the platforms say.
+     */
+    val releaseDateOutOfSync: Boolean
 )
 
 /**
@@ -58,8 +64,12 @@ data class EpisodeWithMetadataLinks(
  * @see [AdminEpisodeDetailDto]
  * @see [EpisodeWithMetadataLinks]
  */
-fun EpisodeWithMetadataLinks.toAdminDetailDto(): AdminEpisodeDetailDto =
-    AdminEpisodeDetailDto(
+fun EpisodeWithMetadataLinks.toAdminDetailDto(): AdminEpisodeDetailDto {
+    // A pinned broadcast date is out of sync once no platform release reports it anymore
+    val releaseDateOutOfSync = episode.manualReleaseDate &&
+        episode.releases.none { it.releaseDateTime == episode.releaseDateTime }
+
+    return AdminEpisodeDetailDto(
         id = requireNotNull(episode.id),
         animeId = episode.animeId,
         season = episode.season,
@@ -72,5 +82,8 @@ fun EpisodeWithMetadataLinks.toAdminDetailDto(): AdminEpisodeDetailDto =
         localizations = episode.localizations.map(EpisodeLocalization::toLocalizationAdminDto),
         releases = episode.releases.map(EpisodeRelease::toAdminDto),
         images = episode.images.map(Image::toImageAdminDto),
-        metadataLinks = metadataLinks.map(EpisodeMetadataLink::toAdminDto)
+        metadataLinks = metadataLinks.map(EpisodeMetadataLink::toAdminDto),
+        manualReleaseDate = episode.manualReleaseDate,
+        releaseDateOutOfSync = releaseDateOutOfSync
     )
+}

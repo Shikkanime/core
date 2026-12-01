@@ -22,3 +22,13 @@ class ImageModel {
   factory ImageModel.fromJson(Map<String, dynamic> json) =>
       _$ImageModelFromJson(json);
 }
+
+/// Artwork rows of one aggregate in display order.
+///
+/// The [ImageType] declaration order already matches the wanted layout — thumbnail, banner,
+/// then cover — so sorting on the enum index is enough; [ImageType.unknown] always lands last.
+extension ImageModelListX on List<ImageModel> {
+  /// A copy of these rows sorted thumbnail, banner, then cover.
+  List<ImageModel> get displayOrder =>
+      [...this]..sort((a, b) => a.type.index.compareTo(b.type.index));
+}

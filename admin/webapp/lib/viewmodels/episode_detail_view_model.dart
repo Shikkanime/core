@@ -12,11 +12,15 @@ class EpisodeDetailViewModel extends ChangeNotifier {
 
   EpisodeDetailModel? _episode;
   bool _loading = false;
+  bool _savingReleaseDate = false;
   String? _error;
 
   EpisodeDetailModel? get episode => _episode;
 
   bool get isLoading => _loading;
+
+  /// Whether a broadcast date override or release is in flight.
+  bool get isSavingReleaseDate => _savingReleaseDate;
 
   String? get error => _error;
 
@@ -37,5 +41,42 @@ class EpisodeDetailViewModel extends ChangeNotifier {
 
     _loading = false;
     notifyListeners();
+  }
+
+  /// Overrides the broadcast date of the episode.
+  ///
+  /// The date is marked as manually managed, so platform harvests keep it. Returns `null` on
+  /// success, or the error message to display.
+  Future<String?> updateReleaseDate(DateTime releaseDateTime) =>
+      _mutateReleaseDate(
+        () => _repository.updateReleaseDate(episodeId, releaseDateTime),
+      );
+
+  /// Releases the manual management of the broadcast date of the episode.
+  ///
+  /// The current date is kept until a platform harvest replaces it. Returns `null` on success,
+  /// or the error message to display.
+  Future<String?> resetReleaseDate() =>
+      _mutateReleaseDate(() => _repository.resetReleaseDate(episodeId));
+
+  Future<String?> _mutateReleaseDate(
+    Future<ApiResult<EpisodeDetailModel>> Function() call,
+  ) async {
+    _savingReleaseDate = true;
+    notifyListeners();
+
+    final result = await call();
+
+    _savingReleaseDate = false;
+
+    switch (result) {
+      case ApiSuccess<EpisodeDetailModel>(:final data):
+        _episode = data;
+        notifyListeners();
+        return null;
+      case ApiFailure<EpisodeDetailModel>(:final error):
+        notifyListeners();
+        return error;
+    }
   }
 }

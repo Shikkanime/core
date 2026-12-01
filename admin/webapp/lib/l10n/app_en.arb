@@ -155,5 +155,11 @@
   "manualArtwork": "Manual",
   "releaseArtworkOverride": "Release override",
   "artworkUpdated": "Artwork updated",
-  "artworkReleased": "Artwork released to platform harvests"
+  "artworkReleased": "Artwork released to platform harvests",
+  "manualReleaseDate": "Manual",
+  "releaseDateOutOfSync": "The pinned date matches no platform release anymore",
+  "editReleaseDate": "Edit release date",
+  "releaseDateOverride": "Release override",
+  "releaseDateUpdated": "Release date updated",
+  "releaseDateReleased": "Release date released to platform harvests"
 }

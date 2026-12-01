@@ -39,6 +39,8 @@ EpisodeDetailModel _$EpisodeDetailModelFromJson(
           ?.map((e) => MetadataLinkModel.fromJson(e as Map<String, dynamic>))
           .toList() ??
       [],
+  manualReleaseDate: json['manualReleaseDate'] as bool? ?? false,
+  releaseDateOutOfSync: json['releaseDateOutOfSync'] as bool? ?? false,
 );
 
 const _$EpisodeTypeEnumMap = {

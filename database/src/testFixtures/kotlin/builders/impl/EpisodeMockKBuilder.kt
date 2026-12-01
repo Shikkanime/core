@@ -20,6 +20,7 @@ class EpisodeMockKBuilder(
     var episodeType: EpisodeType? = null
     var releaseDateTime: LocalDateTime? = null
     var duration: Long? = null
+    var manualReleaseDate: Boolean? = null
 
     init {
         configuration(this)
@@ -38,9 +39,10 @@ class EpisodeMockKBuilder(
         episodeType?.let { every { mockK.episodeType } returns it }
         releaseDateTime?.let { every { mockK.releaseDateTime } returns it }
         duration?.let { every { mockK.duration } returns it }
+        manualReleaseDate?.let { every { mockK.manualReleaseDate } returns it }
 
         every {
-            mockK.copy(any(), any(), any(), any(), any(), any(), any(), any(), any())
+            mockK.copy(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } answers {
             Episode(
                 id = firstArg(),
@@ -51,7 +53,8 @@ class EpisodeMockKBuilder(
                 episodeType = arg(5),
                 number = arg(6),
                 releaseDateTime = arg(7),
-                duration = arg(8)
+                duration = arg(8),
+                manualReleaseDate = arg(9)
             )
         }
 

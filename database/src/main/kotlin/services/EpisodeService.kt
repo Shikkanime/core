@@ -11,6 +11,7 @@ import fr.shikkanime.models.EpisodeType
 import fr.shikkanime.models.EpisodeWithChildren
 import fr.shikkanime.models.Image
 import fr.shikkanime.models.Platform
+import kotlinx.datetime.LocalDateTime
 import kotlin.uuid.Uuid
 
 /**
@@ -116,4 +117,31 @@ interface EpisodeService {
      */
     @Transactional
     fun save(episode: EpisodeWithChildren): EpisodeWithChildren
+
+    /**
+     * Overrides the broadcast date of a stored episode.
+     *
+     * The date is flagged as manually managed, so the next platform harvest keeps updating the
+     * other episode fields but never overwrites it again — like a manual artwork on the shared
+     * image table.
+     *
+     * @param episodeId identifier of the episode to update.
+     * @param releaseDateTime broadcast date pinned by the administrator.
+     * @return the episode aggregate with its rows, or `null` when no episode carries this identifier.
+     * @see [Episode.manualReleaseDate]
+     */
+    @Transactional
+    fun saveManualReleaseDate(episodeId: Uuid, releaseDateTime: LocalDateTime): EpisodeWithChildren?
+
+    /**
+     * Releases the manual management of the broadcast date of an episode.
+     *
+     * The current date is kept until a platform harvest replaces it.
+     *
+     * @param episodeId identifier of the episode to release.
+     * @return the episode aggregate with its rows, or `null` when no episode carries this identifier.
+     * @see [Episode.manualReleaseDate]
+     */
+    @Transactional
+    fun clearManualReleaseDate(episodeId: Uuid): EpisodeWithChildren?
 }

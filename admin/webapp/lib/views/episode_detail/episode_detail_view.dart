@@ -58,7 +58,12 @@ class _EpisodeDetailViewState extends State<EpisodeDetailView> {
           onRetry: viewModel.load,
         ),
         null => const SizedBox.shrink(),
-        final value => EpisodeContent(episode: value),
+        final value => EpisodeContent(
+          episode: value,
+          isSavingReleaseDate: viewModel.isSavingReleaseDate,
+          onUpdateReleaseDate: viewModel.updateReleaseDate,
+          onResetReleaseDate: viewModel.resetReleaseDate,
+        ),
       },
     );
   }

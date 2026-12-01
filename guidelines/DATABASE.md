@@ -62,7 +62,8 @@ the update block runs only when the overridable `hasChanged(stored, candidate)` 
 candidate, which keeps a save from rewriting an unchanged row. `hasChanged` defaults to `true` —
 the safe fallback, since a forgotten override rewrites the row instead of dropping the write — so
 only repositories that care override it; the override may be a plain field comparison or fold a
-write guard into the same predicate (the manual-image rule in `ImageRepositoryImpl`). `updatedAt`
+write guard into the same predicate (the manual-image rule in `ImageRepositoryImpl`, the pinned
+broadcast date in `EpisodeRepositoryImpl`). `updatedAt`
 is stamped inside the update block, never by the helper, so every written column stays visible at
 the call site. `ModelRepository` extends it for the flat model repositories; the aggregate
 repositories (`AnimeRepository`, `EpisodeRepository`) extend it directly with their flat model
@@ -109,6 +110,20 @@ releases it so the next harvest owns it again. The flag lives on the `Image` mod
 administration can display which artworks are overridden; it defaults to `false`, so every
 existing write path keeps its automatic behavior untouched.
 
+## Manual broadcast date on the episode
+
+The episode row carries the same idea one level up: `episode.manual_release_date` flags
+`episode.release_date_time` as pinned by an administrator. `Episode.releaseDateTime` is the
+single broadcast date every consumer reads — the public API, the site and the administration —
+while `episode_release.release_date_time` keeps the date each platform publishes for its own
+license. `EpisodeRepository.saveManualReleaseDate` writes the date flagged,
+`EpisodeRepository.clearManualReleaseDate` releases it so the next harvest owns it again.
+`EpisodeRepositoryImpl.hasChanged` skips the date comparison and its update block skips the
+date assignment while the flag is set, so a harvest keeps refreshing every other episode field
+— season, type, number, duration — without ever touching a pinned date. This is what lets a
+re-licensed show keep its real broadcast date (Gintama aired in 2007) while its releases carry
+the new platform dates.
+
 ## Anime identity
 An anime is identified by its **normalized title**: `anime.normalized_title`, **unique**. The stored value is
 exactly the output of `normalizeTitle` (the historical `getShortName` rules) on the winning localized title -
@@ -128,7 +143,9 @@ exactly one audio locale: a dubbed release and a subtitled one do not share thei
 date or their URL, and a viewer follows one locale - a video published with several tracks is therefore
 stored as one row per track. The metadata of the episode - localized text, artwork, season, type, number,
 release date and duration - belongs to the platform with the best `Platform.sortIndex`; every source still
-stores its own releases.
+stores its own releases. The release date is the exception: an administrator can pin it through
+`manual_release_date`, after which harvests never overwrite it (see *Manual broadcast date on the
+episode*).
 
 ## Statement cost
 Exposed keeps no read cache: every lookup reaches the database, so a save path pays for what it

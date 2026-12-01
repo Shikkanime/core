@@ -4,6 +4,8 @@ import fr.shikkanime.admin.dtos.episode.AdminEpisodeDetailDto
 import fr.shikkanime.admin.dtos.episode.AdminEpisodeSummaryDto
 import fr.shikkanime.admin.dtos.episode.AdminLatestEpisodeDto
 import fr.shikkanime.admin.dtos.episode.toAdminSummaryDto
+import fr.shikkanime.admin.dtos.requests.UpdateEpisodeReleaseDateRequest
+import fr.shikkanime.admin.usecases.EpisodeReleaseDateUseCase
 import fr.shikkanime.admin.usecases.FindEpisodeDetailUseCase
 import fr.shikkanime.admin.usecases.FindLatestEpisodesUseCase
 import fr.shikkanime.database.services.EpisodeService
@@ -26,7 +28,8 @@ import kotlin.uuid.Uuid
 class EpisodeController(
     private val episodeService: EpisodeService,
     private val findEpisodeDetailUseCase: FindEpisodeDetailUseCase,
-    private val findLatestEpisodesUseCase: FindLatestEpisodesUseCase
+    private val findLatestEpisodesUseCase: FindLatestEpisodesUseCase,
+    private val episodeReleaseDateUseCase: EpisodeReleaseDateUseCase
 ) : IController {
     /**
      * Lists one page of the episodes of an anime.
@@ -99,6 +102,63 @@ class EpisodeController(
         @PathParam("id") id: Uuid
     ): ResponseEntity<*> =
         findEpisodeDetailUseCase.findById(id)
+            ?.let(ResponseEntity.Companion::ok)
+            ?: ResponseEntity.notFound(MessageDto.error("Episode not found"))
+
+    /**
+     * Overrides the broadcast date of a stored episode.
+     *
+     * The date is flagged as manually managed: a platform harvest keeps updating the other
+     * episode fields but never overwrites it again.
+     *
+     * @param id identifier of the episode to update.
+     * @param request broadcast date pinned by the administrator.
+     * @return the updated episode view, or an error message when no episode carries this identifier.
+     * @see [EpisodeReleaseDateUseCase]
+     */
+    @PatchMapping("/{id}/release-date")
+    @Operation(
+        "Override an episode release date",
+        description = "Pins the broadcast date of an episode: platform harvests keep updating " +
+            "the other episode fields but never overwrite it again.",
+        tags = ["Episodes"]
+    )
+    @ApiResponses([
+        ApiResponse(200, "The updated episode", AdminEpisodeDetailDto::class),
+        ApiResponse(404, "No episode carries this identifier", ErrorMessageDto::class)
+    ])
+    fun updateReleaseDate(
+        @PathParam("id") id: Uuid,
+        @RequestBody @Valid request: UpdateEpisodeReleaseDateRequest
+    ): ResponseEntity<*> =
+        episodeReleaseDateUseCase.update(id, request.releaseDateTime)
+            ?.let(ResponseEntity.Companion::ok)
+            ?: ResponseEntity.notFound(MessageDto.error("Episode not found"))
+
+    /**
+     * Releases the manual management of the broadcast date of a stored episode.
+     *
+     * The current date is kept until a platform harvest replaces it.
+     *
+     * @param id identifier of the episode to release.
+     * @return the updated episode view, or an error message when no episode carries this identifier.
+     * @see [EpisodeReleaseDateUseCase]
+     */
+    @PostMapping("/{id}/release-date/reset")
+    @Operation(
+        "Release an episode release date override",
+        description = "Hands the broadcast date of an episode back to the platform harvests: " +
+            "the current date is kept until a harvest replaces it.",
+        tags = ["Episodes"]
+    )
+    @ApiResponses([
+        ApiResponse(200, "The updated episode", AdminEpisodeDetailDto::class),
+        ApiResponse(404, "No episode carries this identifier", ErrorMessageDto::class)
+    ])
+    fun resetReleaseDate(
+        @PathParam("id") id: Uuid
+    ): ResponseEntity<*> =
+        episodeReleaseDateUseCase.reset(id)
             ?.let(ResponseEntity.Companion::ok)
             ?: ResponseEntity.notFound(MessageDto.error("Episode not found"))
 }

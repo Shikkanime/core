@@ -284,3 +284,31 @@ thumbnailImage = thumbnails[showId]
     updatedAt = TimeUtils.now()
 }
 ```
+
+### 2026-12-02 — Manual broadcast date on the episode, mirroring the manual image flag
+
+- **Where**: `models/.../Episode.kt` (`manualReleaseDate`),
+  `database/.../entities/EpisodeEntity.kt` (`manual_release_date` column),
+  `database/.../repositories/impl/EpisodeRepositoryImpl.kt`,
+  `admin/.../controllers/EpisodeController.kt` (`PATCH /{id}/release-date`,
+  `POST /{id}/release-date/reset`), `admin/webapp` (`ReleaseDateRow`).
+- **Finding**: every platform harvest overwrote `episode.release_date_time`, so a re-licensed
+  catalogue entry (Gintama back on a platform) lost its real 2007 broadcast date; the per-platform
+  dates already live in `episode_release` and needed no protection.
+- **Fix**: the episode row carries `manual_release_date`, the same contract as `image.manual`:
+  `saveManualReleaseDate` pins the effective date and flags it,
+  `clearManualReleaseDate` hands it back. `hasChanged` skips the date comparison and the update
+  block skips the date assignment while the flag is set, so harvests keep refreshing every other
+  field. `AdminEpisodeDetailDto` exposes `manualReleaseDate` and `releaseDateOutOfSync` (the
+  pinned date matches no platform release anymore) for the admin badge and warning icon.
+  Convention recorded in `DATABASE.md` (*Manual broadcast date on the episode*).
+
+```kotlin
+.ifExistsAndHasChanged(episode) { candidate ->
+    // ...
+    if (!manualReleaseDate) {
+        releaseDateTime = candidate.releaseDateTime
+    }
+    // ...
+}
+```

@@ -11,18 +11,21 @@ import kotlin.uuid.Uuid
  * The row is inserted outside any repository: the tests of the child repositories need an existing
  * anime to hang their rows on, without mocking the anime repository itself.
  *
+ * @param normalizedTitle normalized title of the row, "One Piece" by default.
  * @return the anime model of the row just inserted.
  * @see [AnimeEntity]
  * @see [AnimeMockKBuilder]
  */
-fun savedAnime(): Anime {
+fun savedAnime(normalizedTitle: String = "One Piece"): Anime {
     val anime = AnimeMockKBuilder {
         id = Uuid.random()
-        normalizedTitle = "One Piece"
+        this.normalizedTitle = normalizedTitle
     }
         .build()
 
-    transaction { AnimeEntity.new(anime.id) { normalizedTitle = anime.normalizedTitle } }
+    transaction {
+        AnimeEntity.new(anime.id) { this.normalizedTitle = anime.normalizedTitle }
+    }
 
     return anime
 }
