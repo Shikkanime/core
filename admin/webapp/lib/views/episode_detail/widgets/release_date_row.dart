@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shikkanime_admin/core/format/formatters.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
@@ -65,21 +67,37 @@ class _ReleaseDateRowState extends State<ReleaseDateRow> {
   }
 
   /// Opens the platform pickers and submits the chosen date, like a typed value.
+  ///
+  /// The dialogs resolve their strings against the platform locale through
+  /// [Localizations.override]: the application itself stays English.
   Future<void> _pickDateTime() async {
     final localizations = AppLocalizations.of(context)!;
+    final locale = PlatformDispatcher.instance.locale;
 
-    final date = await showDatePicker(
+    final date = await showDialog<DateTime>(
       context: context,
-      initialDate: widget.releaseDateTime,
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2100),
+      builder: (context) => Localizations.override(
+        context: context,
+        locale: locale,
+        child: DatePickerDialog(
+          initialDate: widget.releaseDateTime,
+          firstDate: DateTime(1900),
+          lastDate: DateTime(2100),
+        ),
+      ),
     );
 
     if (date == null || !mounted) return;
 
-    final time = await showTimePicker(
+    final time = await showDialog<TimeOfDay>(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(widget.releaseDateTime),
+      builder: (context) => Localizations.override(
+        context: context,
+        locale: locale,
+        child: TimePickerDialog(
+          initialTime: TimeOfDay.fromDateTime(widget.releaseDateTime),
+        ),
+      ),
     );
 
     if (time == null || !mounted) return;

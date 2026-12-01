@@ -1,5 +1,3 @@
-import 'dart:ui' show PlatformDispatcher;
-
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -54,10 +52,6 @@ class AdminApp extends StatelessWidget {
       ...AppLocalizations.localizationsDelegates,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
-    // The interface strings stay English, but the platform widgets — date and time
-    // pickers above all — follow the language of the machine
-    localeResolutionCallback: (deviceLocales, supportedLocales) =>
-        PlatformDispatcher.instance.locale,
     routerConfig: createRouter(),
     debugShowCheckedModeBanner: false,
   );
