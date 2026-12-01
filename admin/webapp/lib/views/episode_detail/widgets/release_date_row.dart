@@ -1,17 +1,14 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shikkanime_admin/core/format/formatters.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
 
 /// Label and broadcast date of one episode detail row, with its manual state.
 ///
-/// The date is an always-editable field like an artwork URL: Enter or a focus loss submits the
-/// typed value, Escape restores the stored one, and the calendar suffix icon opens the platform
-/// date and time pickers. The field reads and parses in the platform locale. A manual date also
-/// carries a badge and a release action forwarded to [onReset]. When [outOfSync] is set, a
-/// warning icon reports that the pinned date matches no platform release anymore. Both callbacks
-/// return `null` on success or the error message to display, and stay disabled while [enabled]
-/// is `false`.
+/// The date is a read-only field like an artwork URL: pressing it opens the platform date and
+/// time pickers, and the picked value is submitted to [onSubmit], which returns `null` on success
+/// or the error message to display. A manual date also carries a badge and a release action
+/// forwarded to [onReset]. When [outOfSync] is set, a warning icon reports that the pinned date
+/// matches no platform release anymore. Both callbacks stay disabled while [enabled] is `false`.
 class ReleaseDateRow extends StatefulWidget {
   const ReleaseDateRow({
     super.key,
@@ -42,10 +39,7 @@ class ReleaseDateRow extends StatefulWidget {
 
 class _ReleaseDateRowState extends State<ReleaseDateRow> {
   late final TextEditingController _controller;
-  late final FocusNode _focusNode;
   bool _saving = false;
-
-  DateTime get releaseDateTime => widget.releaseDateTime;
 
   @override
   void initState() {
@@ -53,15 +47,13 @@ class _ReleaseDateRowState extends State<ReleaseDateRow> {
     _controller = TextEditingController(
       text: formatDateTime(widget.releaseDateTime),
     );
-    _focusNode = FocusNode()..addListener(_onFocusChange);
   }
 
   @override
   void didUpdateWidget(ReleaseDateRow oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (widget.releaseDateTime != oldWidget.releaseDateTime &&
-        !_focusNode.hasFocus) {
+    if (widget.releaseDateTime != oldWidget.releaseDateTime) {
       _controller.text = formatDateTime(widget.releaseDateTime);
     }
   }
@@ -69,77 +61,16 @@ class _ReleaseDateRowState extends State<ReleaseDateRow> {
   @override
   void dispose() {
     _controller.dispose();
-    _focusNode.dispose();
     super.dispose();
   }
 
-  /// Submits the field when it loses focus, like Enter does.
-  void _onFocusChange() {
-    if (!_focusNode.hasFocus) _save();
-  }
-
-  /// Restores the stored date and leaves the field.
-  void _revert() {
-    _controller.text = formatDateTime(widget.releaseDateTime);
-    _focusNode.unfocus();
-  }
-
-  Future<void> _save() async {
+  /// Opens the platform pickers and submits the chosen date, like a typed value.
+  Future<void> _pickDateTime() async {
     final localizations = AppLocalizations.of(context)!;
 
-    if (_saving) return;
-
-    if (_controller.text.trim().isEmpty) {
-      _revert();
-      return;
-    }
-
-    final picked = parseDateTime(_controller.text);
-
-    if (picked == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(localizations.invalidReleaseDate)));
-      _revert();
-      return;
-    }
-
-    // The field reads at minute precision: compare at that precision so an unchanged
-    // date is never sent
-    final current = DateTime(
-      widget.releaseDateTime.year,
-      widget.releaseDateTime.month,
-      widget.releaseDateTime.day,
-      widget.releaseDateTime.hour,
-      widget.releaseDateTime.minute,
-    );
-    final candidate = DateTime(
-      picked.year,
-      picked.month,
-      picked.day,
-      picked.hour,
-      picked.minute,
-    );
-
-    if (candidate.isAtSameMomentAs(current)) return;
-
-    setState(() => _saving = true);
-    final error = await widget.onSubmit(candidate);
-
-    if (!mounted) return;
-
-    setState(() => _saving = false);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? localizations.releaseDateUpdated)),
-    );
-  }
-
-  /// Opens the platform pickers and writes the chosen date into the field, like a typed value.
-  Future<void> _pickDateTime() async {
     final date = await showDatePicker(
       context: context,
-      initialDate: releaseDateTime,
+      initialDate: widget.releaseDateTime,
       firstDate: DateTime(1900),
       lastDate: DateTime(2100),
     );
@@ -148,15 +79,40 @@ class _ReleaseDateRowState extends State<ReleaseDateRow> {
 
     final time = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(releaseDateTime),
+      initialTime: TimeOfDay.fromDateTime(widget.releaseDateTime),
     );
 
     if (time == null || !mounted) return;
 
-    _controller.text = formatDateTime(
-      DateTime(date.year, date.month, date.day, time.hour, time.minute),
+    // The pickers carry minutes only: compare at that precision so an unchanged
+    // date is never sent
+    final current = DateTime(
+      widget.releaseDateTime.year,
+      widget.releaseDateTime.month,
+      widget.releaseDateTime.day,
+      widget.releaseDateTime.hour,
+      widget.releaseDateTime.minute,
     );
-    await _save();
+    final picked = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+
+    if (picked.isAtSameMomentAs(current)) return;
+
+    setState(() => _saving = true);
+    final error = await widget.onSubmit(picked);
+
+    if (!mounted) return;
+
+    setState(() => _saving = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(error ?? localizations.releaseDateUpdated)),
+    );
   }
 
   Future<void> _release() async {
@@ -215,34 +171,20 @@ class _ReleaseDateRowState extends State<ReleaseDateRow> {
                   const SizedBox(width: 6),
                 ],
                 Expanded(
-                  child: CallbackShortcuts(
-                    bindings: {
-                      const SingleActivator(LogicalKeyboardKey.escape): _revert,
-                    },
-                    child: TextField(
-                      controller: _controller,
-                      focusNode: _focusNode,
-                      enabled: widget.enabled && !_saving,
-                      style: theme.textTheme.bodySmall,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        border: const OutlineInputBorder(),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 6,
-                        ),
-                        suffixIcon: IconButton(
-                          onPressed: widget.enabled ? _pickDateTime : null,
-                          tooltip: localizations.editReleaseDate,
-                          icon: const Icon(Icons.edit_calendar),
-                          visualDensity: VisualDensity.compact,
-                        ),
+                  child: TextField(
+                    controller: _controller,
+                    readOnly: true,
+                    enabled: widget.enabled && !_saving,
+                    style: theme.textTheme.bodySmall,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: const OutlineInputBorder(),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
                       ),
-                      onSubmitted: (_) {
-                        _save();
-                        _focusNode.unfocus();
-                      },
                     ),
+                    onTap: widget.enabled ? _pickDateTime : null,
                   ),
                 ),
                 if (widget.manual)

@@ -158,9 +158,7 @@
   "artworkReleased": "Artwork released to platform harvests",
   "manualReleaseDate": "Manual",
   "releaseDateOutOfSync": "The pinned date matches no platform release anymore",
-  "editReleaseDate": "Edit release date",
   "releaseDateOverride": "Release override",
   "releaseDateUpdated": "Release date updated",
-  "releaseDateReleased": "Release date released to platform harvests",
-  "invalidReleaseDate": "Invalid date: use the format shown in the field"
+  "releaseDateReleased": "Release date released to platform harvests"
 }

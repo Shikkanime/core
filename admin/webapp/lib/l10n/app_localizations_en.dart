@@ -320,9 +320,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The pinned date matches no platform release anymore';
 
   @override
-  String get editReleaseDate => 'Edit release date';
-
-  @override
   String get releaseDateOverride => 'Release override';
 
   @override
@@ -331,8 +328,4 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get releaseDateReleased =>
       'Release date released to platform harvests';
-
-  @override
-  String get invalidReleaseDate =>
-      'Invalid date: use the format shown in the field';
 }

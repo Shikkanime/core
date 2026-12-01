@@ -544,12 +544,6 @@ abstract class AppLocalizations {
   /// **'The pinned date matches no platform release anymore'**
   String get releaseDateOutOfSync;
 
-  /// No description provided for @editReleaseDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit release date'**
-  String get editReleaseDate;
-
   /// No description provided for @releaseDateOverride.
   ///
   /// In en, this message translates to:
@@ -567,12 +561,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Release date released to platform harvests'**
   String get releaseDateReleased;
-
-  /// No description provided for @invalidReleaseDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Invalid date: use the format shown in the field'**
-  String get invalidReleaseDate;
 }
 
 class _AppLocalizationsDelegate

@@ -10,20 +10,6 @@ String platformLocale() => PlatformDispatcher.instance.locale.toString();
 String formatDateTime(DateTime value, [String? locale]) =>
     DateFormat.yMd(locale ?? platformLocale()).add_jm().format(value);
 
-/// Parses a date and time written in the platform locale.
-///
-/// Returns `null` when the text does not fit the locale pattern: the caller reverts the
-/// field instead of sending a guessed date.
-DateTime? parseDateTime(String text, [String? locale]) {
-  try {
-    return DateFormat.yMd(locale ?? platformLocale())
-        .add_jm()
-        .parse(text.trim());
-  } on FormatException {
-    return null;
-  }
-}
-
 /// Formats an optional audit date, with a dash when the API did not publish one.
 String formatOptionalDateTime(DateTime? value) =>
     value == null ? '—' : formatDateTime(value);
