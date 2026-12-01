@@ -59,9 +59,10 @@ Internal repositories extend `EntityRepository<UUID, ENTITY>` which provides sta
 
 `ModelRepository` adds `ifExistsAndHasChanged(candidate, hasChanged, update)`: the update block runs
 only when the predicate accepts the candidate, which keeps a save from rewriting an unchanged row.
-The predicate is a private `hasChanged(stored, candidate)` function per repository — it may also
-carry a write guard (the manual-image rule in `ImageRepositoryImpl`). `updatedAt` is stamped inside
-the update block, never by the helper, so every written column stays visible at the call site.
+The predicate is a private `hasChanged(stored, candidate)` field comparison, named uniformly across
+repositories; a write guard (the manual-image rule in `ImageRepositoryImpl`) stays inside the update
+block, next to the fields it protects. `updatedAt` is stamped inside the update block, never by the
+helper, so every written column stays visible at the call site.
 Aggregate repositories (`AnimeRepository`, `EpisodeRepository`) extend `EntityRepository` directly —
 their `findModelById` returns a `*WithChildren` aggregate that cannot fit `ModelRepository`'s `MODEL`
 type — and keep the equivalent `ifExists { if (hasChanged(...)) { ... } }` shape.

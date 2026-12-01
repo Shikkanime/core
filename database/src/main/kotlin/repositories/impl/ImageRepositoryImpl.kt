@@ -33,19 +33,15 @@ internal class ImageRepositoryImpl : ImageRepository() {
             .firstOrNull()
 
     /**
-     * Tells whether [candidate] may replace the stored artwork.
-     *
-     * An automatic write never replaces a manually managed image, while a manual write always
-     * applies; the row is rewritten only when a stored field actually differs.
+     * Tells whether a stored artwork carries different fields than the given one.
      *
      * @param stored artwork as currently stored in database.
      * @param candidate artwork to persist.
-     * @return `true` when the write is allowed and one field changed.
+     * @return `true` when the url or the manual flag changed.
      * @see [Image]
      */
-    private fun shouldUpdate(stored: ImageEntity, candidate: Image): Boolean =
-        (!stored.manual || candidate.manual) &&
-            (stored.url != candidate.url || stored.manual != candidate.manual)
+    private fun hasChanged(stored: ImageEntity, candidate: Image): Boolean =
+        stored.url != candidate.url || stored.manual != candidate.manual
 
     override fun findAllByEntityId(entityId: Uuid): List<Image> =
         ImageEntity.find { ImageTable.entityId eq entityId }
@@ -58,11 +54,13 @@ internal class ImageRepositoryImpl : ImageRepository() {
 
     override fun save(image: Image): Image =
         findByIdAndType(requireNotNull(image.entityId), image.type)
-            // An automatic write never replaces a manually managed image
-            .ifExistsAndHasChanged(image, ::shouldUpdate) { candidate ->
-                url = candidate.url
-                manual = candidate.manual
-                updatedAt = TimeUtils.now()
+            .ifExistsAndHasChanged(image, ::hasChanged) { candidate ->
+                // An automatic write never replaces a manually managed image
+                if (!manual || candidate.manual) {
+                    url = candidate.url
+                    manual = candidate.manual
+                    updatedAt = TimeUtils.now()
+                }
             }
             .newIfNotExists(image.id) {
                 entityId = requireNotNull(image.entityId)

@@ -269,16 +269,19 @@ thumbnailImage = thumbnails[showId]
   checks) inside `ifExists`, and the same "update only when changed" shape was re-implemented by
   hand in several repositories.
 - **Fix**: added `ifExistsAndHasChanged(candidate, hasChanged, update)` to `ModelRepository`; each
-  repository keeps a private `hasChanged(stored, candidate)` predicate (the image one also carries
-  the manual-override guard) and stamps `updatedAt` inside the update block. Aggregate repositories
-  cannot use it — `AnimeRepository`/`EpisodeRepository` extend `EntityRepository` directly because
-  their `findModelById` returns a `*WithChildren` aggregate — so `EpisodeRepositoryImpl` keeps the
+  repository keeps a private `hasChanged(stored, candidate)` field comparison named uniformly, and
+  stamps `updatedAt` inside the update block — the manual-override guard of `ImageRepositoryImpl`
+  sits in that block, next to the fields it protects. Aggregate repositories cannot use it —
+  `AnimeRepository`/`EpisodeRepository` extend `EntityRepository` directly because their
+  `findModelById` returns a `*WithChildren` aggregate — so `EpisodeRepositoryImpl` keeps the
   equivalent `ifExists { if (hasChanged(...)) }` shape. Convention recorded in `DATABASE.md`.
 
 ```kotlin
-.ifExistsAndHasChanged(image, ::shouldUpdate) { candidate ->
-    url = candidate.url
-    manual = candidate.manual
-    updatedAt = TimeUtils.now()
+.ifExistsAndHasChanged(image, ::hasChanged) { candidate ->
+    if (!manual || candidate.manual) {
+        url = candidate.url
+        manual = candidate.manual
+        updatedAt = TimeUtils.now()
+    }
 }
 ```
