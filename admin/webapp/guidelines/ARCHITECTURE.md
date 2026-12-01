@@ -42,11 +42,25 @@ lib/
 
 ## Navigation
 
-`go_router` owns the URL: `/animes`, `/animes/<id>`, `/animes/<id>/episodes/<id>`,
-`/episodes`, `/settings`. Screens navigate with `context.go(...)`, never
-`Navigator.push`, so the browser history, a reload and a shared link reach the same view. The list
-screens read their filters from the query string; the detail screens take their identifier from the
-path and use `extra` only as a placeholder title while the data loads.
+`go_router` owns the URL: `/animes`, `/animes/<id>`, `/episodes`, `/episodes/<id>`,
+`/settings`. Every screen owns a **flat** route — a detail screen is a sibling of its list,
+never a nested child — so one URL always maps to one page and a reload or a shared link
+rebuilds the same view.
+
+- **Drill-downs use `context.push`**, never `context.go`: the list underneath — page, search
+  and scroll included — stays mounted, and the system back button returns to it. Tab switches
+  in `AdminShell` are the only `context.go` calls, since changing section resets the stack.
+- **The URL must reflect the pushed screen.** `createRouter` sets
+  `GoRouter.optionURLReflectsImperativeAPIs = true`; without it, `push` shows the detail but
+  reports the base route to the browser, so the address bar never changes and a reload loses
+  the detail. `test/app_router_test.dart` guards this.
+- **Transitions follow the navigation kind.** The tab screens use `NoTransitionPage` — the
+  navigation rail already shows the change — while the detail screens use a dialog-like
+  `CustomTransitionPage` (fade + scale) since they open over a list.
+- List screens read their filters from the query string; detail screens take their identifier
+  from the path and use `extra` only as a placeholder title while the data loads.
+- A detail screen links back to its parent aggregate the same way: `EpisodeContent` pushes
+  `Routes.anime(animeId)` from the anime identifier row.
 
 ## Pagination
 

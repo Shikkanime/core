@@ -51,14 +51,14 @@ class AdminShell extends StatelessWidget {
                     color: theme.colorScheme.primary,
                   ),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      localizations.appShortTitle,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                  // No flex child here: NavigationRail gives `leading` unbounded width
+                  // constraints, where Expanded/Flexible cannot lay out.
+                  Text(
+                    localizations.appShortTitle,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),

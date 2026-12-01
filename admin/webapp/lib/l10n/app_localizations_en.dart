@@ -58,6 +58,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get animeIdentifier => 'Anime identifier';
 
   @override
+  String get openAnime => 'Open the anime page';
+
+  @override
   String get normalizedTitle => 'Normalized title';
 
   @override

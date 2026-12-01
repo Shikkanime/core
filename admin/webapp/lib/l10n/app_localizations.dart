@@ -190,6 +190,12 @@ abstract class AppLocalizations {
   /// **'Anime identifier'**
   String get animeIdentifier;
 
+  /// No description provided for @openAnime.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the anime page'**
+  String get openAnime;
+
   /// No description provided for @normalizedTitle.
   ///
   /// In en, this message translates to:

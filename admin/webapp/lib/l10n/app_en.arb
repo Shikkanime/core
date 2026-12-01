@@ -16,6 +16,7 @@
   "episodeDetails": "Episode details",
   "identifier": "Identifier",
   "animeIdentifier": "Anime identifier",
+  "openAnime": "Open the anime page",
   "normalizedTitle": "Normalized title",
   "createdAt": "Created",
   "updatedAt": "Updated",

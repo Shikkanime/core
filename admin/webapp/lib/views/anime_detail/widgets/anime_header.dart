@@ -38,7 +38,8 @@ class AnimeHeader extends StatelessWidget {
     final localizations = AppLocalizations.of(context)!;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      // stretch: the cards must take the whole width like the episode detail ones
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Card(
           child: Padding(

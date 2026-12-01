@@ -312,3 +312,30 @@ thumbnailImage = thumbnails[showId]
     // ...
 }
 ```
+
+### 2026-12-01 — Admin navigation: flat routes, push, URL reflection, transition kinds
+
+- **Where**: `admin/webapp/lib/router/app_router.dart`, `lib/views/shell/admin_shell.dart`,
+  `lib/views/anime_detail/widgets/anime_header.dart`,
+  `lib/views/episode_detail/widgets/episode_content.dart`,
+  `admin/webapp/guidelines/ARCHITECTURE.md` (Navigation).
+- **Finding**: detail screens were nested under their lists, so `go` stacked one page per level —
+  the back button from an episode landed on the anime page and the list state (page, search) was
+  destroyed; every navigation animated left-to-right like a tab switch; and `push` never changed
+  the address bar because `GoRouter.optionURLReflectsImperativeAPIs` defaults to `false`, so a
+  detail link could not be shared or reloaded. The anime detail also rendered one monolithic card
+  while the episode detail used one card per section.
+- **Fix**: routes are flat siblings (`/animes/<id>`, `/episodes/<id>`), drill-downs use
+  `context.push` (state preserved, back returns to the origin), tabs keep `context.go` with
+  `NoTransitionPage`, details open with a dialog-like `CustomTransitionPage` (fade + scale), and
+  `optionURLReflectsImperativeAPIs = true` makes the pushed URL reach the browser — guarded by
+  `test/app_router_test.dart`. `AnimeHeader` was split into one card per section like
+  `EpisodeContent`, cards stretch to full width, and the episode identity row links to the anime
+  page. Convention recorded in `ARCHITECTURE.md` (*Navigation*).
+
+```dart
+GoRouter createRouter() {
+  GoRouter.optionURLReflectsImperativeAPIs = true;
+  return GoRouter(/* flat routes, NoTransitionPage tabs, CustomTransitionPage details */);
+}
+```

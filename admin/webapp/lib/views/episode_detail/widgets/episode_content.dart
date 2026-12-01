@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shikkanime_admin/core/format/formatters.dart';
 import 'package:shikkanime_admin/core/format/labels.dart';
@@ -7,6 +8,7 @@ import 'package:shikkanime_admin/core/widgets/metadata_link_chips.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
 import 'package:shikkanime_admin/models/episode/episode_detail_model.dart';
 import 'package:shikkanime_admin/models/image/image_model.dart';
+import 'package:shikkanime_admin/router/app_router.dart';
 import 'package:shikkanime_admin/views/episode_detail/widgets/release_block.dart';
 import 'package:shikkanime_admin/views/episode_detail/widgets/release_date_row.dart';
 
@@ -52,6 +54,15 @@ class EpisodeContent extends StatelessWidget {
                 DetailInfoRow(
                   label: localizations.animeIdentifier,
                   value: episode.animeId ?? '—',
+                  trailing: episode.animeId == null
+                      ? null
+                      : IconButton(
+                          onPressed: () =>
+                              context.push(Routes.anime(episode.animeId!)),
+                          tooltip: localizations.openAnime,
+                          icon: const Icon(Icons.open_in_new, size: 18),
+                          visualDensity: VisualDensity.compact,
+                        ),
                 ),
                 DetailInfoRow(
                   label: localizations.season,

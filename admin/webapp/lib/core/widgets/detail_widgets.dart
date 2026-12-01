@@ -13,10 +13,18 @@ class DetailSectionTitle extends StatelessWidget {
 
 /// Label and value of one field of a detail card.
 class DetailInfoRow extends StatelessWidget {
-  const DetailInfoRow({super.key, required this.label, required this.value});
+  const DetailInfoRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.trailing,
+  });
 
   final String label;
   final String value;
+
+  /// Optional widget placed after the value, for example a link to a related screen.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +47,7 @@ class DetailInfoRow extends StatelessWidget {
           Expanded(
             child: SelectableText(value, style: theme.textTheme.bodySmall),
           ),
+          if (trailing != null) ...[const SizedBox(width: 4), trailing!],
         ],
       ),
     );
