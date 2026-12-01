@@ -29,10 +29,7 @@ class _AnimeDetailViewState extends State<AnimeDetailView> {
   }
 
   void _openEpisode(EpisodeSummaryModel episode) {
-    context.go(
-      Routes.episode(context.read<AnimeDetailViewModel>().animeId, episode.id),
-      extra: episode.title,
-    );
+    context.push(Routes.episode(episode.id), extra: episode.title);
   }
 
   @override

@@ -36,7 +36,8 @@ class _AnimeListViewState extends State<AnimeListView> {
   }
 
   void _open(AnimeSummaryModel anime) {
-    context.go(Routes.anime(anime.id), extra: anime);
+    // `push` keeps this list — page and search included — under the detail screen
+    context.push(Routes.anime(anime.id), extra: anime);
   }
 
   @override

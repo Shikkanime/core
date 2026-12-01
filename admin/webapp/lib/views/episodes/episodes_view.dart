@@ -8,8 +8,8 @@ import 'package:shikkanime_admin/views/episodes/widgets/episodes_body.dart';
 /// Screen of every stored episode, newest release first.
 ///
 /// The sort is a server concern: the list asks for one page ordered by the broadcast date of the
-/// episode, newest first, instead of loading the table to sort it. Each row opens the episode
-/// under its anime, so the back button returns to the list.
+/// episode, newest first, instead of loading the table to sort it. Each row pushes the episode
+/// detail on top of this list, so the back button returns here with the page preserved.
 class LatestEpisodesView extends StatefulWidget {
   const LatestEpisodesView({super.key});
 

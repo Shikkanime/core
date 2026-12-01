@@ -42,8 +42,8 @@ class EpisodesBody extends StatelessWidget {
 
               return ReleaseRow(
                 episode: episode,
-                onTap: () => context.go(
-                  Routes.episode(episode.animeId, episode.id),
+                onTap: () => context.push(
+                  Routes.episode(episode.id),
                   extra: episode.title,
                 ),
               );
