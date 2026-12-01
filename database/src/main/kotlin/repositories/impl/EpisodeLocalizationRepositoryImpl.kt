@@ -35,6 +35,17 @@ internal class EpisodeLocalizationRepositoryImpl(
             .limit(1)
             .firstOrNull()
 
+    /**
+     * Tells whether a stored localization carries different texts than the given one.
+     *
+     * @param stored localization as currently stored in database.
+     * @param candidate localization to persist.
+     * @return `true` when the title or the description changed.
+     * @see [EpisodeLocalization]
+     */
+    private fun hasChanged(stored: EpisodeLocalizationEntity, candidate: EpisodeLocalization): Boolean =
+        stored.title != candidate.title || stored.description != candidate.description
+
     override fun findAllByEpisodeIds(episodeIds: List<Uuid>): Map<Uuid?, List<EpisodeLocalization>> =
         EpisodeLocalizationEntity.find { EpisodeLocalizationTable.episode inList episodeIds }
             .map(EpisodeLocalizationEntity::toModel)
@@ -42,12 +53,10 @@ internal class EpisodeLocalizationRepositoryImpl(
 
     override fun save(localization: EpisodeLocalization): EpisodeLocalization =
         findByIdAndLocale(requireNotNull(localization.episodeId), localization.locale)
-            .ifExists {
-                if (title != localization.title || description != localization.description) {
-                    title = localization.title
-                    description = localization.description
-                    updatedAt = TimeUtils.now()
-                }
+            .ifExistsAndHasChanged(localization, ::hasChanged) { candidate ->
+                title = candidate.title
+                description = candidate.description
+                updatedAt = TimeUtils.now()
             }
             .newIfNotExists(localization.id) {
                 // The row belongs to the episode its localization already references

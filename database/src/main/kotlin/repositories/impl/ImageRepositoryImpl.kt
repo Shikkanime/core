@@ -32,6 +32,21 @@ internal class ImageRepositoryImpl : ImageRepository() {
             .limit(1)
             .firstOrNull()
 
+    /**
+     * Tells whether [candidate] may replace the stored artwork.
+     *
+     * An automatic write never replaces a manually managed image, while a manual write always
+     * applies; the row is rewritten only when a stored field actually differs.
+     *
+     * @param stored artwork as currently stored in database.
+     * @param candidate artwork to persist.
+     * @return `true` when the write is allowed and one field changed.
+     * @see [Image]
+     */
+    private fun shouldUpdate(stored: ImageEntity, candidate: Image): Boolean =
+        (!stored.manual || candidate.manual) &&
+            (stored.url != candidate.url || stored.manual != candidate.manual)
+
     override fun findAllByEntityId(entityId: Uuid): List<Image> =
         ImageEntity.find { ImageTable.entityId eq entityId }
             .map(ImageEntity::toModel)
@@ -43,18 +58,11 @@ internal class ImageRepositoryImpl : ImageRepository() {
 
     override fun save(image: Image): Image =
         findByIdAndType(requireNotNull(image.entityId), image.type)
-            .ifExists {
-                // An automatic write never replaces a manually managed image
-                if (!manual || image.manual) {
-                    if (url != image.url) {
-                        url = image.url
-                        updatedAt = TimeUtils.now()
-                    }
-                    if (manual != image.manual) {
-                        manual = image.manual
-                        updatedAt = TimeUtils.now()
-                    }
-                }
+            // An automatic write never replaces a manually managed image
+            .ifExistsAndHasChanged(image, ::shouldUpdate) { candidate ->
+                url = candidate.url
+                manual = candidate.manual
+                updatedAt = TimeUtils.now()
             }
             .newIfNotExists(image.id) {
                 entityId = requireNotNull(image.entityId)

@@ -260,3 +260,25 @@ thumbnailImage = thumbnails[showId]
         .firstOrNull(String::isNotBlank)
         ?.let { cdnImage(it, CDN_THUMBNAIL_FROM_4X3) }
 ```
+
+### 2026-12-01 — `ifExistsAndHasChanged` upsert helper on `ModelRepository`
+
+- **Where**: `database/src/main/kotlin/repositories/ModelRepository.kt` +
+  `repositories/impl/{Image,EpisodeRelease,ApiCache,AnimeLocalization,EpisodeLocalization}RepositoryImpl.kt`.
+- **Finding**: `ImageRepositoryImpl.save` nested three `if` levels (write guard + per-field change
+  checks) inside `ifExists`, and the same "update only when changed" shape was re-implemented by
+  hand in several repositories.
+- **Fix**: added `ifExistsAndHasChanged(candidate, hasChanged, update)` to `ModelRepository`; each
+  repository keeps a private `hasChanged(stored, candidate)` predicate (the image one also carries
+  the manual-override guard) and stamps `updatedAt` inside the update block. Aggregate repositories
+  cannot use it — `AnimeRepository`/`EpisodeRepository` extend `EntityRepository` directly because
+  their `findModelById` returns a `*WithChildren` aggregate — so `EpisodeRepositoryImpl` keeps the
+  equivalent `ifExists { if (hasChanged(...)) }` shape. Convention recorded in `DATABASE.md`.
+
+```kotlin
+.ifExistsAndHasChanged(image, ::shouldUpdate) { candidate ->
+    url = candidate.url
+    manual = candidate.manual
+    updatedAt = TimeUtils.now()
+}
+```

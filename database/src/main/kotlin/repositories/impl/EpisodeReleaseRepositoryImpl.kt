@@ -70,13 +70,11 @@ internal class EpisodeReleaseRepositoryImpl(
             release.platformId,
             release.audioLocale
         )
-            .ifExists {
-                if (hasChanged(this, release)) {
-                    url = release.url
-                    uncensored = release.uncensored
-                    releaseDateTime = release.releaseDateTime
-                    updatedAt = TimeUtils.now()
-                }
+            .ifExistsAndHasChanged(release, ::hasChanged) { candidate ->
+                url = candidate.url
+                uncensored = candidate.uncensored
+                releaseDateTime = candidate.releaseDateTime
+                updatedAt = TimeUtils.now()
             }
             .newIfNotExists(release.id) {
                 // The row belongs to the episode its release already references

@@ -35,4 +35,30 @@ internal abstract class ModelRepository<T : Any, ENTITY, MODEL : ShikkModel>(
      */
     open fun findModelById(id: T): MODEL? =
         findById(id)?.toModel()
+
+    /**
+     * Applies [update] to the existing entity when [hasChanged] accepts [candidate].
+     *
+     * The entity flows through the chain untouched when the predicate refuses the write, so
+     * `newIfNotExists` still sees the stored row. [hasChanged] receives the stored entity and
+     * the candidate: it answers whether the update must be applied — a field comparison,
+     * possibly combined with a write guard such as the manual-image rule. [update] assigns the
+     * fields to persist; `updatedAt` stays the caller's responsibility so every stamped column
+     * is visible at the call site.
+     *
+     * @param candidate model the stored entity is compared and updated against.
+     * @param hasChanged predicate deciding whether [update] runs.
+     * @param update mutation applied to the existing entity.
+     * @return the entity, updated or untouched.
+     */
+    protected fun ENTITY?.ifExistsAndHasChanged(
+        candidate: MODEL,
+        hasChanged: (ENTITY, MODEL) -> Boolean,
+        update: ENTITY.(MODEL) -> Unit
+    ): ENTITY? =
+        this?.apply {
+            if (hasChanged(this, candidate)) {
+                update(candidate)
+            }
+        }
 }
