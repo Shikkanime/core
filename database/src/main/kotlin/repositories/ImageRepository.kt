@@ -62,4 +62,13 @@ internal abstract class ImageRepository :
      * @see [ImageType]
      */
     abstract fun clearManual(entityId: Uuid, type: ImageType): Image?
+
+    /**
+     * Deletes every image owned by an entity.
+     *
+     * @param entityId identifier of the owning entity whose artwork is removed.
+     * @return the number of image rows deleted.
+     * @see [Image]
+     */
+    abstract fun deleteAllByEntityId(entityId: Uuid): Int
 }

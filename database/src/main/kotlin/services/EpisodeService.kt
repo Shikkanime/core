@@ -134,6 +134,21 @@ interface EpisodeService {
     fun saveManualReleaseDate(episodeId: Uuid, releaseDateTime: LocalDateTime): EpisodeWithChildren?
 
     /**
+     * Overrides the broadcast dates of several stored episodes in one transaction.
+     *
+     * Each matching episode is flagged as manually managed, so subsequent platform harvests keep
+     * updating the other episode fields without overwriting its date again. Unknown identifiers
+     * are ignored and flat episode rows are returned without loading child relations.
+     *
+     * @param updates map associating each episode identifier with the broadcast date pinned by
+     * the administrator.
+     * @return the stored episode rows that matched and were updated.
+     * @see [Episode.manualReleaseDate]
+     */
+    @Transactional
+    fun saveManualReleaseDates(updates: Map<Uuid, LocalDateTime>): List<Episode>
+
+    /**
      * Releases the manual management of the broadcast date of an episode.
      *
      * The current date is kept until a platform harvest replaces it.
@@ -144,4 +159,27 @@ interface EpisodeService {
      */
     @Transactional
     fun clearManualReleaseDate(episodeId: Uuid): EpisodeWithChildren?
+
+    /**
+     * Moves every release of a platform video from one stored episode to another, removing the
+     * source episode and its dependent rows when no release remains on it.
+     *
+     * Used when a platform release changes canonical identity (for instance after a season parsing
+     * fix) and the target identity already exists: moving the release first avoids colliding on
+     * the unique episode identity index while preventing orphaned duplicate rows.
+     *
+     * @param sourceEpisodeId identifier of the episode currently owning the platform releases.
+     * @param targetEpisodeId identifier of the canonical episode receiving the releases.
+     * @param platform streaming platform of the releases to move.
+     * @param platformId identifier of the video on the streaming platform.
+     * @return `true` when the source episode became empty and was deleted.
+     * @see [EpisodeRelease]
+     */
+    @Transactional
+    fun reassignPlatformReleases(
+        sourceEpisodeId: Uuid,
+        targetEpisodeId: Uuid,
+        platform: Platform,
+        platformId: String
+    ): Boolean
 }

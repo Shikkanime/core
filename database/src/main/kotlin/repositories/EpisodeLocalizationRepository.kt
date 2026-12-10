@@ -34,4 +34,13 @@ internal abstract class EpisodeLocalizationRepository :
      * @see [EpisodeLocalization]
      */
     abstract fun save(localization: EpisodeLocalization): EpisodeLocalization
+
+    /**
+     * Deletes every localization owned by an episode.
+     *
+     * @param episodeId identifier of the episode whose localizations are removed.
+     * @return the number of localization rows deleted.
+     * @see [EpisodeLocalization]
+     */
+    abstract fun deleteAllByEpisodeId(episodeId: Uuid): Int
 }

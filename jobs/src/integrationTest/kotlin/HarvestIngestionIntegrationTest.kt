@@ -22,6 +22,7 @@ import java.util.logging.LogRecord
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
@@ -342,6 +343,261 @@ class HarvestIngestionIntegrationTest {
             val storedAnimes = koin.get<AnimeService>()
                 .findAll()
             assertEquals(2, storedAnimes.size)
+        }
+
+        @Test
+        @DisplayName("should merge animes whose titles differ only by case in the same harvest")
+        fun shouldMergeAnimesWhoseTitlesDifferOnlyByCaseInTheSameHarvest() {
+            // Given: two platforms publish the same anime with different casing in one harvest
+            freshDatabase()
+            val adnEpisode = harvestedEpisode(
+                harvestedAnime(id = "123", title = "Rilakkuma"),
+                id = "3001"
+            )
+            val crunchyrollEpisode = harvestedEpisode(
+                harvestedAnime(id = "456", platform = Platform.CRUNCHYROLL, title = "RILAKKUMA"),
+                id = "4001"
+            )
+
+            // When
+            val saved = koin.get<HarvestIngestionService>()
+                .saveAll(listOf(harvest(true, adnEpisode, crunchyrollEpisode)))
+
+            // Then: one anime and one episode carry both platform links and releases
+            assertEquals(1, saved)
+            val storedAnimes = koin.get<AnimeService>()
+                .findAll()
+            assertEquals(1, storedAnimes.size)
+            val anime = storedAnimes.single()
+            assertEquals("Rilakkuma", anime.anime.normalizedTitle)
+            assertEquals(
+                setOf(Platform.ANIMATION_DIGITAL_NETWORK, Platform.CRUNCHYROLL),
+                anime.platforms
+                    .map(AnimePlatform::platform)
+                    .toSet()
+            )
+            val episodes = koin.get<EpisodeService>()
+                .findAllByAnimeId(requireNotNull(anime.anime.id))
+            assertEquals(1, episodes.size)
+            assertEquals(
+                setOf("3001", "4001"),
+                episodes.single()
+                    .releases
+                    .map(EpisodeRelease::platformId)
+                    .toSet()
+            )
+        }
+
+        @Test
+        @DisplayName("should merge animes whose titles differ only by case across harvests")
+        fun shouldMergeAnimesWhoseTitlesDifferOnlyByCaseAcrossHarvests() {
+            // Given: the lower priority source is stored first in uppercase
+            freshDatabase()
+            val ingestion = koin.get<HarvestIngestionService>()
+            val crunchyrollEpisode = harvestedEpisode(
+                harvestedAnime(id = "456", platform = Platform.CRUNCHYROLL, title = "RILAKKUMA"),
+                id = "4001"
+            )
+            val adnEpisode = harvestedEpisode(
+                harvestedAnime(id = "123", title = "Rilakkuma"),
+                id = "3001"
+            )
+
+            // When: the higher priority source arrives in a subsequent harvest
+            ingestion.saveAll(listOf(harvest(true, crunchyrollEpisode)))
+            ingestion.saveAll(listOf(harvest(true, adnEpisode)))
+
+            // Then: the existing row is reused, upgraded to ADN casing, and carries both releases
+            val storedAnimes = koin.get<AnimeService>()
+                .findAll()
+            assertEquals(1, storedAnimes.size)
+            val anime = storedAnimes.single()
+            assertEquals("Rilakkuma", anime.anime.normalizedTitle)
+            assertEquals(
+                setOf(Platform.ANIMATION_DIGITAL_NETWORK, Platform.CRUNCHYROLL),
+                anime.platforms
+                    .map(AnimePlatform::platform)
+                    .toSet()
+            )
+            val episodes = koin.get<EpisodeService>()
+                .findAllByAnimeId(requireNotNull(anime.anime.id))
+            assertEquals(1, episodes.size)
+            assertEquals(
+                setOf("3001", "4001"),
+                episodes.single()
+                    .releases
+                    .map(EpisodeRelease::platformId)
+                    .toSet()
+            )
+        }
+
+        @Test
+        @DisplayName("should merge original and dubbed Crunchyroll releases keeping original metadata")
+        fun shouldMergeOriginalAndDubbedCrunchyrollReleasesKeepingOriginalMetadata() {
+            // Given: the Chinese dub appears before the Japanese original in the same harvest
+            freshDatabase()
+            val anime = harvestedAnime(
+                id = "GT00374496",
+                platform = Platform.CRUNCHYROLL,
+                title = "Paw & Palaces"
+            )
+            val chineseDub = harvestedEpisode(
+                anime = anime,
+                id = "GE00385727ZHCN",
+                season = 1,
+                number = 13,
+                duration = 1162,
+                image = "https://example.test/zh-cn.png",
+                audioLocales = listOf(Locale.ZH_CN),
+                localizations = listOf(
+                    PlatformEpisodeLocalizationMockKBuilder {
+                        country = Country.FR
+                        title = "Episode CN"
+                        description = "Description CN"
+                    }.build()
+                ),
+                isOriginal = false
+            )
+            val japaneseOriginal = harvestedEpisode(
+                anime = anime,
+                id = "GE00375153JAJP",
+                season = 1,
+                number = 13,
+                duration = 1138,
+                image = "https://example.test/ja-jp.png",
+                audioLocales = listOf(Locale.JA_JP),
+                localizations = listOf(
+                    PlatformEpisodeLocalizationMockKBuilder {
+                        country = Country.FR
+                        title = "Episode JP"
+                        description = "Description JP"
+                    }.build()
+                ),
+                isOriginal = true
+            )
+
+            // When
+            koin.get<HarvestIngestionService>()
+                .saveAll(listOf(harvest(true, chineseDub, japaneseOriginal)))
+
+            // Then: one canonical S1E13 carries both releases and keeps the Japanese metadata
+            val storedAnime = assertNotNull(
+                koin.get<AnimeService>()
+                    .findByPlatformAndPlatformId(Platform.CRUNCHYROLL, "GT00374496")
+            )
+            val episodes = koin.get<EpisodeService>()
+                .findAllByAnimeId(requireNotNull(storedAnime.anime.id))
+
+            assertEquals(1, episodes.size)
+            val episode = episodes.single()
+            assertEquals(1, episode.episode.season)
+            assertEquals(13, episode.episode.number)
+            assertEquals(1138, episode.episode.duration)
+            assertEquals("https://example.test/ja-jp.png", episode.images.single().url)
+            assertEquals("Episode JP", episode.localizations.single().title)
+            assertEquals(
+                mapOf(
+                    "GE00375153JAJP" to Locale.JA_JP,
+                    "GE00385727ZHCN" to Locale.ZH_CN
+                ),
+                episode.releases.associate { it.platformId to it.audioLocale }
+            )
+        }
+
+        @Test
+        @DisplayName("should migrate a season 2 dub onto an existing season 1 episode safely")
+        fun shouldMigrateASeason2DubOntoAnExistingSeason1EpisodeSafely() {
+            // Given: the pre-fix state with Japanese on season 1 and Chinese erroneously on season 2
+            freshDatabase()
+            val ingestion = koin.get<HarvestIngestionService>()
+            val episodeService = koin.get<EpisodeService>()
+            val anime = harvestedAnime(
+                id = "GT00374496",
+                platform = Platform.CRUNCHYROLL,
+                title = "Paw & Palaces"
+            )
+            val japaneseOriginal = harvestedEpisode(
+                anime = anime,
+                id = "GE00375153JAJP",
+                season = 1,
+                number = 13,
+                duration = 1138,
+                image = "https://example.test/ja-jp.png",
+                audioLocales = listOf(Locale.JA_JP),
+                localizations = listOf(
+                    PlatformEpisodeLocalizationMockKBuilder {
+                        country = Country.FR
+                        title = "Episode JP"
+                        description = "Description JP"
+                    }.build()
+                ),
+                isOriginal = true
+            )
+            val misclassifiedSeason2Dub = harvestedEpisode(
+                anime = anime,
+                id = "GE00385727ZHCN",
+                season = 2,
+                number = 13,
+                duration = 1162,
+                image = "https://example.test/zh-cn.png",
+                audioLocales = listOf(Locale.ZH_CN),
+                localizations = listOf(
+                    PlatformEpisodeLocalizationMockKBuilder {
+                        country = Country.FR
+                        title = "Episode CN"
+                        description = "Description CN"
+                    }.build()
+                ),
+                isOriginal = false
+            )
+            ingestion.saveAll(listOf(harvest(true, japaneseOriginal, misclassifiedSeason2Dub)))
+
+            val storedSeason1 = assertNotNull(
+                episodeService.findByPlatformAndPlatformId(Platform.CRUNCHYROLL, "GE00375153JAJP")
+            )
+            val storedSeason2 = assertNotNull(
+                episodeService.findByPlatformAndPlatformId(Platform.CRUNCHYROLL, "GE00385727ZHCN")
+            )
+            val season2Id = requireNotNull(storedSeason2.episode.id)
+
+            // When: the Chinese dub is re-harvested with its corrected canonical season 1
+            val correctedSeason1Dub = harvestedEpisode(
+                anime = anime,
+                id = "GE00385727ZHCN",
+                season = 1,
+                number = 13,
+                duration = 1162,
+                image = "https://example.test/zh-cn.png",
+                audioLocales = listOf(Locale.ZH_CN),
+                localizations = listOf(
+                    PlatformEpisodeLocalizationMockKBuilder {
+                        country = Country.FR
+                        title = "Episode CN"
+                        description = "Description CN"
+                    }.build()
+                ),
+                isOriginal = false
+            )
+            ingestion.saveAll(listOf(harvest(true, correctedSeason1Dub)))
+
+            // Then: no unique constraint violation, S2 orphan is deleted, S1 holds both releases
+            val episodes = episodeService.findAllByAnimeId(requireNotNull(storedSeason1.episode.animeId))
+            assertEquals(1, episodes.size)
+            val merged = episodes.single()
+            assertEquals(storedSeason1.episode.id, merged.episode.id)
+            assertEquals(1, merged.episode.season)
+            assertEquals(13, merged.episode.number)
+            assertEquals(1138, merged.episode.duration)
+            assertEquals("https://example.test/ja-jp.png", merged.images.single().url)
+            assertEquals("Episode JP", merged.localizations.single().title)
+            assertEquals(
+                mapOf(
+                    "GE00375153JAJP" to Locale.JA_JP,
+                    "GE00385727ZHCN" to Locale.ZH_CN
+                ),
+                merged.releases.associate { it.platformId to it.audioLocale }
+            )
+            assertNull(episodeService.findById(season2Id))
         }
     }
 

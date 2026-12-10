@@ -208,4 +208,37 @@ class EpisodeLocalizationRepositoryImplTest {
             assertEquals("Episode", found.title)
         }
     }
+
+    @Nested
+    @DisplayName("tests for the 'deleteAllByEpisodeId' method")
+    inner class DeleteAllByEpisodeIdTests {
+        @Test
+        @DisplayName("should delete every localization belonging to the episode")
+        fun `should delete every localization belonging to the episode`() {
+            // Given
+            val episode = savedEpisode()
+            val episodeId = requireNotNull(episode.id)
+            transaction {
+                localizationRepository.save(
+                    EpisodeLocalizationMockKBuilder {
+                        id = Uuid.random()
+                        this.episodeId = episodeId
+                        locale = Locale.FR_FR
+                        title = "Diversion"
+                        description = "Description FR"
+                    }.build()
+                )
+            }
+
+            // When
+            val deleted = transaction { localizationRepository.deleteAllByEpisodeId(episodeId) }
+
+            // Then
+            assertEquals(1, deleted)
+            assertEquals(
+                emptyList(),
+                transaction { localizationRepository.findAllByEpisodeIds(listOf(episodeId))[episodeId].orEmpty() }
+            )
+        }
+    }
 }

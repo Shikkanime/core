@@ -1,7 +1,6 @@
-import 'dart:ui' show PlatformDispatcher;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:shikkanime_admin/core/format/formatters.dart';
+import 'package:shikkanime_admin/core/widgets/date_time_picker.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
 
 /// Label and broadcast date of one episode detail row, with its manual state.
@@ -69,40 +68,14 @@ class _ReleaseDateRowState extends State<ReleaseDateRow> {
   }
 
   /// Opens the platform pickers and submits the chosen date, like a typed value.
-  ///
-  /// The dialogs resolve their strings against the platform locale through
-  /// [Localizations.override]: the application itself stays English.
   Future<void> _pickDateTime() async {
     final localizations = AppLocalizations.of(context)!;
-    final locale = PlatformDispatcher.instance.locale;
-
-    final date = await showDialog<DateTime>(
-      context: context,
-      builder: (context) => Localizations.override(
-        context: context,
-        locale: locale,
-        child: DatePickerDialog(
-          initialDate: widget.releaseDateTime,
-          firstDate: DateTime(1900),
-          lastDate: DateTime(2100),
-        ),
-      ),
+    final picked = await pickPlatformDateTime(
+      context,
+      initialDateTime: widget.releaseDateTime,
     );
 
-    if (date == null || !mounted) return;
-
-    final time = await showDialog<TimeOfDay>(
-      context: context,
-      builder: (context) => Localizations.override(
-        context: context,
-        locale: locale,
-        child: TimePickerDialog(
-          initialTime: TimeOfDay.fromDateTime(widget.releaseDateTime),
-        ),
-      ),
-    );
-
-    if (time == null || !mounted) return;
+    if (picked == null || !mounted) return;
 
     // The pickers carry minutes only: compare at that precision so an unchanged
     // date is never sent
@@ -112,13 +85,6 @@ class _ReleaseDateRowState extends State<ReleaseDateRow> {
       widget.releaseDateTime.day,
       widget.releaseDateTime.hour,
       widget.releaseDateTime.minute,
-    );
-    final picked = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time.hour,
-      time.minute,
     );
 
     if (picked.isAtSameMomentAs(current)) return;

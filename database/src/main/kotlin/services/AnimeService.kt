@@ -55,23 +55,27 @@ interface AnimeService {
     fun findAllByIds(ids: List<Uuid>): Map<Uuid, Anime>
 
     /**
-     * Loads the anime aggregates carrying these normalized titles.
+     * Loads the anime aggregates matching these normalized titles, ignoring case.
      *
-     * The column is unique: one anime per normalized title. One grouped read answers them all,
-     * and a title carried by no anime is simply absent from the result.
+     * Matching is case-insensitive on `normalizedTitle` so titles differing only by casing resolve
+     * to the same anime row. One grouped read answers them all, and a title matched by no anime is
+     * simply absent from the result.
      *
      * @param titles normalized titles to look up, computed by [canonicalTitle].
-     * @return the matching animes with their children, indexed by normalized title.
+     * @return the matching animes with their children, indexed by their stored normalized title.
      * @see [AnimeWithChildren]
      */
     @Transactional
     fun findAllByNormalizedTitles(titles: List<String>): Map<String, AnimeWithChildren>
 
     /**
-     * Loads the anime aggregate carrying this normalized title.
+     * Loads the anime aggregate matching this normalized title, ignoring case.
+     *
+     * Matching is case-insensitive on `normalizedTitle` so titles differing only by casing resolve
+     * to the same anime row.
      *
      * @param normalizedTitle normalized title, computed by [canonicalTitle].
-     * @return the single anime carrying this title with its children, or null.
+     * @return the single anime matching this title with its children, or `null`.
      * @see [AnimeWithChildren]
      */
     @Transactional
@@ -103,9 +107,10 @@ interface AnimeService {
      *
      * The saved anime owns its children: their owner identifier is written here, exactly once,
      * whatever owner the given [Image], [AnimeLocalization] and [AnimePlatform] instances carry.
-     * Known localizations and images are refreshed in place and new ones are appended; nothing is
-     * deleted and nothing is recomputed. The returned aggregate is composed from the rows this
-     * call just persisted.
+     * When the anime row already exists and its normalized title changed, the stored title is
+     * updated in place. Known localizations and images are refreshed in place and new ones are
+     * appended; nothing is deleted and nothing is recomputed. The returned aggregate is composed
+     * from the rows this call just persisted.
      *
      * @param anime aggregate to persist.
      * @return the anime with the images, localizations and platforms persisted by this call.

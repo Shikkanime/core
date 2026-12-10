@@ -1281,6 +1281,197 @@ class CrunchyrollPlatformTest {
         }
     }
 
+    @Nested
+    @DisplayName("tests for the season resolution and release origin")
+    inner class SeasonResolutionTests {
+
+        @Test
+        @DisplayName("should merge language-split seasons carrying the same editorial season slug")
+        fun `should merge language-split seasons carrying the same editorial season slug`() = runTest {
+            // Given: Paw & Palaces exposes Season 1 Japanese and Season 1 Chinese as two distinct
+            // Crunchyroll seasons with positional season_number 1 and 2
+            val platform = platform(
+                smartHttpClient(
+                    browseObjects = listOf(
+                        episode(
+                            id = "GE00375153JAJP",
+                            seriesId = "GT00374496",
+                            seriesTitle = "Paw & Palaces",
+                            audioLocale = "ja-JP",
+                            subtitleLocales = listOf("fr-FR", "en-US"),
+                            seasonNumber = 1,
+                            seasonTitle = "Saison 1",
+                            seasonSlugTitle = "season-1-japanese",
+                            numberString = "13",
+                            number = 13,
+                            durationMs = 1_138_000,
+                            roles = listOf("main"),
+                            versions = """[{"guid":"GE00375153JAJP","original":true}]"""
+                        ),
+                        episode(
+                            id = "GE00385727ZHCN",
+                            seriesId = "GT00374496",
+                            seriesTitle = "Paw & Palaces",
+                            audioLocale = "zh-CN",
+                            subtitleLocales = listOf("fr-FR", "en-US"),
+                            seasonNumber = 2,
+                            seasonTitle = "Saison 1",
+                            seasonSlugTitle = "season-1-chinese",
+                            numberString = "13",
+                            number = 13,
+                            durationMs = 1_162_000,
+                            roles = listOf("dub"),
+                            versions = """[{"guid":"GE00385727ZHCN","original":false}]"""
+                        )
+                    ),
+                    seriesObjects = listOf(series(id = "GT00374496", title = "Paw & Palaces"))
+                )
+            )
+
+            // When
+            val episodes = platform.episodes()
+
+            // Then: both audio versions resolve to Season 1 Episode 13 with distinct origin flags
+            assertEquals(2, episodes.size)
+            val japanese = episodes.single { it.id == "GE00375153JAJP" }
+            val chinese = episodes.single { it.id == "GE00385727ZHCN" }
+            assertEquals(1, japanese.season)
+            assertEquals(13, japanese.number)
+            assertEquals(listOf(Locale.JA_JP), japanese.audioLocales)
+            assertTrue(japanese.isOriginal)
+            assertEquals(1, chinese.season)
+            assertEquals(13, chinese.number)
+            assertEquals(listOf(Locale.ZH_CN), chinese.audioLocales)
+            assertFalse(chinese.isOriginal)
+        }
+
+        @Test
+        @DisplayName("should extract the editorial season number from the localized season title")
+        fun `should extract the editorial season number from the localized season title`() = runTest {
+            // Given: the season slug carries no season token, only the localized season title does
+            val platform = platform(
+                smartHttpClient(
+                    browseObjects = listOf(
+                        episode(
+                            id = "EP1",
+                            seasonNumber = 4,
+                            seasonTitle = "Staffel 3",
+                            seasonSlugTitle = "one-piece-arc"
+                        )
+                    ),
+                    seriesObjects = listOf(series())
+                )
+            )
+
+            // When
+            val episode = platform.episodes().single()
+
+            // Then
+            assertEquals(3, episode.season)
+        }
+
+        @Test
+        @DisplayName("should fall back to season_number when slug and title carry no season number")
+        fun `should fall back to season number when slug and title carry no season number`() = runTest {
+            // Given: arc-named season with no season token in slug or localized title
+            val platform = platform(
+                smartHttpClient(
+                    browseObjects = listOf(
+                        episode(
+                            id = "EP1",
+                            seasonNumber = 2,
+                            seasonTitle = "Arc des chutes de Kegon",
+                            seasonSlugTitle = "tougen-anki--nikko-kegon-falls-arc"
+                        )
+                    ),
+                    seriesObjects = listOf(series())
+                )
+            )
+
+            // When
+            val episode = platform.episodes().single()
+
+            // Then
+            assertEquals(2, episode.season)
+        }
+
+        @Test
+        @DisplayName("should prioritize the series title season suffix over slug and season title")
+        fun `should prioritize the series title season suffix over slug and season title`() = runTest {
+            // Given
+            val platform = platform(
+                smartHttpClient(
+                    browseObjects = listOf(
+                        episode(
+                            id = "EP1",
+                            seriesTitle = "One Piece Saison 2",
+                            seasonNumber = 3,
+                            seasonTitle = "Saison 1",
+                            seasonSlugTitle = "season-1-japanese"
+                        )
+                    ),
+                    seriesObjects = listOf(series(title = "One Piece Saison 2"))
+                )
+            )
+
+            // When
+            val episode = platform.episodes().single()
+
+            // Then
+            assertEquals("One Piece", episode.anime.localizations.single().title)
+            assertEquals(2, episode.season)
+        }
+
+        @Test
+        @DisplayName("should ignore a non-positive editorial season number and fall back")
+        fun `should ignore a non-positive editorial season number and fall back`() = runTest {
+            // Given
+            val platform = platform(
+                smartHttpClient(
+                    browseObjects = listOf(
+                        episode(
+                            id = "EP1",
+                            seasonNumber = 2,
+                            seasonTitle = "Saison 0",
+                            seasonSlugTitle = "season-0-japanese"
+                        )
+                    ),
+                    seriesObjects = listOf(series())
+                )
+            )
+
+            // When
+            val episode = platform.episodes().single()
+
+            // Then
+            assertEquals(2, episode.season)
+        }
+
+        @Test
+        @DisplayName("should infer dub origin from roles when versions metadata is absent")
+        fun `should infer dub origin from roles when versions metadata is absent`() = runTest {
+            // Given
+            val platform = platform(
+                smartHttpClient(
+                    browseObjects = listOf(
+                        episode(id = "EP-MAIN", roles = listOf("main")),
+                        episode(id = "EP-DUB", roles = listOf("description", "dub")),
+                        episode(id = "EP-DEFAULT")
+                    ),
+                    seriesObjects = listOf(series())
+                )
+            )
+
+            // When
+            val episodes = platform.episodes()
+
+            // Then
+            assertTrue(episodes.single { it.id == "EP-MAIN" }.isOriginal)
+            assertFalse(episodes.single { it.id == "EP-DUB" }.isOriginal)
+            assertTrue(episodes.single { it.id == "EP-DEFAULT" }.isOriginal)
+        }
+    }
+
     private companion object {
         const val TOKEN_RESPONSE = """{"access_token":"test-access-token","expires_in":1800}"""
         const val EMPTY_RESPONSE = """{"data":[]}"""
@@ -1328,6 +1519,7 @@ class CrunchyrollPlatformTest {
          * @param premiumAvailableDate The ISO release date of the episode.
          * @param availabilityStarts The availability start date of the episode.
          * @param seasonNumber The season number of the episode.
+         * @param seasonTitle The localized title of the season.
          * @param seasonSlugTitle The season slug of the episode.
          * @param seriesSlugTitle The series slug of the episode.
          * @param numberString The raw episode number string.
@@ -1338,6 +1530,8 @@ class CrunchyrollPlatformTest {
          * @param description The description of the episode.
          * @param matureBlocked Whether the episode is mature blocked.
          * @param identifier The Crunchyroll identifier of the episode.
+         * @param roles Optional release roles such as `"main"` or `"dub"`.
+         * @param versions Optional raw JSON array of Crunchyroll version objects.
          * @param withImages Whether the episode carries its own images.
          * @return The JSON payload of the episode browse object.
          */
@@ -1350,6 +1544,7 @@ class CrunchyrollPlatformTest {
             premiumAvailableDate: String = "2026-01-10T08:00:00Z",
             availabilityStarts: String? = null,
             seasonNumber: Int? = 1,
+            seasonTitle: String? = null,
             seasonSlugTitle: String? = "one-piece",
             seriesSlugTitle: String? = "one-piece",
             numberString: String = "1",
@@ -1360,11 +1555,16 @@ class CrunchyrollPlatformTest {
             description: String? = "Episode description",
             matureBlocked: Boolean = false,
             identifier: String? = null,
+            roles: List<String>? = null,
+            versions: String? = null,
             withImages: Boolean = true
         ): String {
             val episodeImages = if (withImages) "\n      ${imagesJson("ep")}," else ""
             val metadataImages = if (withImages) """,
         ${imagesJson("ep-meta")}""" else ""
+            val rolesJson = roles?.joinToString(", ") { "\"$it\"" }
+                ?.let { "[$it]" }
+                ?: "null"
             return """
                 {
                   "id": "$id",
@@ -1382,6 +1582,7 @@ class CrunchyrollPlatformTest {
                     "availability_starts": ${availabilityStarts?.let { "\"$it\"" } ?: "null"},
                     "season_id": "SEASON1",
                     "season_number": ${seasonNumber ?: "null"},
+                    "season_title": ${seasonTitle?.let { "\"$it\"" } ?: "null"},
                     "season_slug_title": ${seasonSlugTitle?.let { "\"$it\"" } ?: "null"},
                     "episode": "$numberString",
                     "episode_number": ${number ?: "null"},
@@ -1390,7 +1591,9 @@ class CrunchyrollPlatformTest {
                     "duration_ms": $durationMs,
                     "description": ${description?.let { "\"$it\"" } ?: "null"},
                     "mature_blocked": $matureBlocked,
-                    "identifier": ${identifier?.let { "\"$it\"" } ?: "null"}$metadataImages
+                    "identifier": ${identifier?.let { "\"$it\"" } ?: "null"},
+                    "roles": $rolesJson,
+                    "versions": ${versions ?: "null"}$metadataImages
                   }
                 }
             """.trimIndent()

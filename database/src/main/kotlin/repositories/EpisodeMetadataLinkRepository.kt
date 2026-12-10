@@ -55,4 +55,13 @@ internal abstract class EpisodeMetadataLinkRepository :
      * @see [EpisodeMetadataLink]
      */
     abstract fun save(link: EpisodeMetadataLink): EpisodeMetadataLink
+
+    /**
+     * Deletes every metadata link owned by an episode.
+     *
+     * @param episodeId identifier of the episode whose metadata links are removed.
+     * @return the number of metadata link rows deleted.
+     * @see [EpisodeMetadataLink]
+     */
+    abstract fun deleteAllByEpisodeId(episodeId: Uuid): Int
 }

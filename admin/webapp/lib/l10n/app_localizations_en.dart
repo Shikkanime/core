@@ -330,4 +330,66 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get releaseDateReleased =>
       'Release date released to platform harvests';
+
+  @override
+  String selectedEpisodeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodes selected',
+      one: '1 episode selected',
+      zero: 'No episode selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get selectAllOnPage => 'Select all on this page';
+
+  @override
+  String get clearSelection => 'Clear selection';
+
+  @override
+  String get editReleaseDates => 'Edit release dates';
+
+  @override
+  String get bulkReleaseDatesTitle => 'Update release dates';
+
+  @override
+  String get baseReleaseDate => 'Start release date';
+
+  @override
+  String get selectDateTime => 'Select date and time';
+
+  @override
+  String get incrementalDates => 'Incremental (weekly)';
+
+  @override
+  String get incrementalDatesDescription =>
+      'Adds one week per episode and accounts for gaps in episode numbers.';
+
+  @override
+  String get releaseDatePreview => 'Scheduled dates';
+
+  @override
+  String get resetAdjustments => 'Reset adjustments';
+
+  @override
+  String weekGapBadge(int weeks) {
+    return '+${weeks}w';
+  }
+
+  @override
+  String get manualAdjustment => 'Adjusted manually';
+
+  @override
+  String releaseDatesUpdated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Release dates updated for $count episodes',
+      one: 'Release date updated for 1 episode',
+    );
+    return '$_temp0';
+  }
 }

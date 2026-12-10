@@ -3,23 +3,26 @@ package fr.shikkanime.database.repositories.impl
 import fr.shikkanime.core.TimeUtils
 import fr.shikkanime.database.DatabaseManager
 import fr.shikkanime.database.builders.impl.EpisodeReleaseMockKBuilder
+import fr.shikkanime.database.builders.impl.savedAnime
 import fr.shikkanime.database.builders.impl.savedEpisode
 import fr.shikkanime.database.entities.EpisodeTable
 import fr.shikkanime.database.repositories.EpisodeRepository
 import fr.shikkanime.models.Locale
+import fr.shikkanime.models.Platform
 import io.mockk.every
 import io.mockk.mockk
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
-import fr.shikkanime.models.Platform
 import kotlinx.datetime.LocalDateTime
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
 @DisplayName("tests for the episode release repository")
@@ -274,6 +277,209 @@ class EpisodeReleaseRepositoryImplTest {
             assertEquals(episode.id, found.episodeId)
             assertEquals("3001", found.platformId)
             assertEquals(Locale.FR_FR, found.audioLocale)
+        }
+    }
+
+    @Nested
+    @DisplayName("tests for the 'existsByEpisodeId' method")
+    inner class ExistsByEpisodeIdTests {
+        @Test
+        @DisplayName("should return false when the episode has no releases")
+        fun `should return false when the episode has no releases`() {
+            // Given
+            val episode = savedEpisode()
+
+            // When
+            val exists = transaction {
+                releaseRepository.existsByEpisodeId(requireNotNull(episode.id))
+            }
+
+            // Then
+            assertFalse(exists)
+        }
+
+        @Test
+        @DisplayName("should return true when the episode owns at least one release")
+        fun `should return true when the episode owns at least one release`() {
+            // Given
+            val episode = savedEpisode()
+            transaction {
+                releaseRepository.save(
+                    EpisodeReleaseMockKBuilder {
+                        id = Uuid.random()
+                        episodeId = episode.id
+                        platform = Platform.CRUNCHYROLL
+                        platformId = "GE00375153JAJP"
+                        url = "https://www.crunchyroll.com/fr/watch/GE00375153JAJP"
+                        audioLocale = Locale.JA_JP
+                        uncensored = false
+                        releaseDateTime = TimeUtils.now()
+                    }.build()
+                )
+            }
+
+            // When
+            val exists = transaction {
+                releaseRepository.existsByEpisodeId(requireNotNull(episode.id))
+            }
+
+            // Then
+            assertTrue(exists)
+        }
+    }
+
+    @Nested
+    @DisplayName("tests for the 'reassignPlatformReleases' method")
+    inner class ReassignPlatformReleasesTests {
+        @Test
+        @DisplayName("should move matching releases to target while keeping other releases on source")
+        fun `should move matching releases to target while keeping other releases on source`() {
+            // Given: season 1 owns the Japanese release and season 2 owns the Chinese release plus
+            // another platform release
+            val anime = savedAnime()
+            val targetEpisode = savedEpisode(anime = anime, season = 1, number = 13)
+            val sourceEpisode = savedEpisode(anime = anime, season = 2, number = 13)
+            val targetId = requireNotNull(targetEpisode.id)
+            val sourceId = requireNotNull(sourceEpisode.id)
+            transaction {
+                releaseRepository.save(
+                    EpisodeReleaseMockKBuilder {
+                        id = Uuid.random()
+                        episodeId = targetId
+                        platform = Platform.CRUNCHYROLL
+                        platformId = "GE00375153JAJP"
+                        url = "https://www.crunchyroll.com/fr/watch/GE00375153JAJP"
+                        audioLocale = Locale.JA_JP
+                        uncensored = false
+                        releaseDateTime = TimeUtils.now()
+                    }.build()
+                )
+                releaseRepository.save(
+                    EpisodeReleaseMockKBuilder {
+                        id = Uuid.random()
+                        episodeId = sourceId
+                        platform = Platform.CRUNCHYROLL
+                        platformId = "GE00385727ZHCN"
+                        url = "https://www.crunchyroll.com/fr/watch/GE00385727ZHCN"
+                        audioLocale = Locale.ZH_CN
+                        uncensored = false
+                        releaseDateTime = TimeUtils.now()
+                    }.build()
+                )
+                releaseRepository.save(
+                    EpisodeReleaseMockKBuilder {
+                        id = Uuid.random()
+                        episodeId = sourceId
+                        platform = Platform.ANIMATION_DIGITAL_NETWORK
+                        platformId = "9999"
+                        url = "https://example.test/9999"
+                        audioLocale = Locale.JA_JP
+                        uncensored = false
+                        releaseDateTime = TimeUtils.now()
+                    }.build()
+                )
+            }
+
+            // When
+            val moved = transaction {
+                releaseRepository.reassignPlatformReleases(
+                    sourceId,
+                    targetId,
+                    Platform.CRUNCHYROLL,
+                    "GE00385727ZHCN"
+                )
+            }
+
+            // Then: the Chinese release moved onto season 1 while the ADN release stayed on season 2
+            assertEquals(1, moved)
+            val byEpisode = transaction {
+                releaseRepository.findAllByEpisodeIds(listOf(targetId, sourceId))
+            }
+            assertEquals(
+                setOf("GE00375153JAJP", "GE00385727ZHCN"),
+                byEpisode[targetId].orEmpty().map { it.platformId }.toSet()
+            )
+            assertEquals(
+                setOf("9999"),
+                byEpisode[sourceId].orEmpty().map { it.platformId }.toSet()
+            )
+        }
+
+        @Test
+        @DisplayName("should deduplicate a release already owned by the target episode")
+        fun `should deduplicate a release already owned by the target episode`() {
+            // Given: both episodes already carry the same video and audio locale
+            val anime = savedAnime()
+            val targetEpisode = savedEpisode(anime = anime, season = 1, number = 13)
+            val sourceEpisode = savedEpisode(anime = anime, season = 2, number = 13)
+            val targetId = requireNotNull(targetEpisode.id)
+            val sourceId = requireNotNull(sourceEpisode.id)
+            transaction {
+                releaseRepository.save(
+                    EpisodeReleaseMockKBuilder {
+                        id = Uuid.random()
+                        episodeId = targetId
+                        platform = Platform.CRUNCHYROLL
+                        platformId = "GE00385727ZHCN"
+                        url = "https://www.crunchyroll.com/fr/watch/GE00385727ZHCN"
+                        audioLocale = Locale.ZH_CN
+                        uncensored = false
+                        releaseDateTime = TimeUtils.now()
+                    }.build()
+                )
+                releaseRepository.save(
+                    EpisodeReleaseMockKBuilder {
+                        id = Uuid.random()
+                        episodeId = sourceId
+                        platform = Platform.CRUNCHYROLL
+                        platformId = "GE00385727ZHCN"
+                        url = "https://www.crunchyroll.com/fr/watch/GE00385727ZHCN"
+                        audioLocale = Locale.ZH_CN
+                        uncensored = false
+                        releaseDateTime = TimeUtils.now()
+                    }.build()
+                )
+            }
+
+            // When
+            val processed = transaction {
+                releaseRepository.reassignPlatformReleases(
+                    sourceId,
+                    targetId,
+                    Platform.CRUNCHYROLL,
+                    "GE00385727ZHCN"
+                )
+            }
+
+            // Then: the duplicate source row is deleted and the target keeps its single row
+            assertEquals(1, processed)
+            assertFalse(transaction { releaseRepository.existsByEpisodeId(sourceId) })
+            assertEquals(
+                1,
+                transaction { releaseRepository.findAllByEpisodeIds(listOf(targetId))[targetId].orEmpty().size }
+            )
+        }
+
+        @Test
+        @DisplayName("should return zero when the source episode owns no matching platform release")
+        fun `should return zero when the source episode owns no matching platform release`() {
+            // Given
+            val anime = savedAnime()
+            val targetEpisode = savedEpisode(anime = anime, season = 1, number = 1)
+            val sourceEpisode = savedEpisode(anime = anime, season = 2, number = 1)
+
+            // When
+            val moved = transaction {
+                releaseRepository.reassignPlatformReleases(
+                    requireNotNull(sourceEpisode.id),
+                    requireNotNull(targetEpisode.id),
+                    Platform.CRUNCHYROLL,
+                    "MISSING"
+                )
+            }
+
+            // Then
+            assertEquals(0, moved)
         }
     }
 }

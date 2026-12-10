@@ -13,6 +13,7 @@ export 'package:shikkanime_admin/models/anime/anime_detail_model.proto.dart';
 export 'package:shikkanime_admin/models/anime/anime_localization_model.proto.dart';
 export 'package:shikkanime_admin/models/anime/anime_platform_model.proto.dart';
 export 'package:shikkanime_admin/models/anime/anime_summary_model.proto.dart';
+export 'package:shikkanime_admin/models/episode/bulk_release_dates_result_model.proto.dart';
 export 'package:shikkanime_admin/models/episode/episode_detail_model.proto.dart';
 export 'package:shikkanime_admin/models/episode/episode_localization_model.proto.dart';
 export 'package:shikkanime_admin/models/episode/episode_release_model.proto.dart';

@@ -568,4 +568,159 @@ class EpisodeRepositoryImplTest {
             assertNull(released)
         }
     }
+
+    @Nested
+    @DisplayName("tests for the 'saveManualReleaseDates' method")
+    inner class SaveManualReleaseDatesTests {
+        @Test
+        @DisplayName("should return an empty list when the update map is empty")
+        fun `should return an empty list when the update map is empty`() {
+            // Given
+            val updates = emptyMap<Uuid, LocalDateTime>()
+
+            // When
+            val updated = transaction { episodeRepository.saveManualReleaseDates(updates) }
+
+            // Then
+            assertTrue(updated.isEmpty())
+        }
+
+        @Test
+        @DisplayName("should pin the release dates of all matching episodes and protect them from harvests")
+        fun `should pin the release dates of all matching episodes and protect them from harvests`() {
+            // Given
+            val anime = savedAnime()
+            val animeId = requireNotNull(anime.id)
+            val originalDate = LocalDateTime(2026, 10, 1, 18, 0)
+            val firstSaved = transaction {
+                episodeRepository.save(
+                    episodeFixture(animeId, number = 1, releaseDateTime = originalDate).episode
+                )
+            }
+            val secondSaved = transaction {
+                episodeRepository.save(
+                    episodeFixture(animeId, number = 2, releaseDateTime = originalDate).episode
+                )
+            }
+            val untouchedSaved = transaction {
+                episodeRepository.save(
+                    episodeFixture(animeId, number = 3, releaseDateTime = originalDate).episode
+                )
+            }
+            val firstId = requireNotNull(firstSaved.id)
+            val secondId = requireNotNull(secondSaved.id)
+            val untouchedId = requireNotNull(untouchedSaved.id)
+            val pinnedFirst = LocalDateTime(2007, 4, 4, 21, 0)
+            val pinnedSecond = LocalDateTime(2007, 4, 11, 21, 0)
+
+            // When
+            val updated = transaction {
+                episodeRepository.saveManualReleaseDates(
+                    mapOf(firstId to pinnedFirst, secondId to pinnedSecond)
+                )
+            }
+
+            // Then
+            assertEquals(2, updated.size)
+            val updatedById = updated.associateBy { requireNotNull(it.id) }
+            assertEquals(pinnedFirst, updatedById.getValue(firstId).releaseDateTime)
+            assertTrue(updatedById.getValue(firstId).manualReleaseDate)
+            assertEquals(pinnedSecond, updatedById.getValue(secondId).releaseDateTime)
+            assertTrue(updatedById.getValue(secondId).manualReleaseDate)
+
+            val untouched = transaction { episodeRepository.findModelById(untouchedId) }
+            assertEquals(originalDate, assertNotNull(untouched).episode.releaseDateTime)
+            assertTrue(!untouched.episode.manualReleaseDate)
+
+            val platformDate = LocalDateTime(2026, 11, 2, 18, 0)
+            transaction {
+                episodeRepository.save(
+                    episodeFixture(animeId, number = 1, releaseDateTime = platformDate)
+                        .episode
+                        .copy(id = firstId)
+                )
+            }
+            val reloadedFirst = transaction { episodeRepository.findModelById(firstId) }
+            assertEquals(pinnedFirst, assertNotNull(reloadedFirst).episode.releaseDateTime)
+            assertTrue(reloadedFirst.episode.manualReleaseDate)
+        }
+
+        @Test
+        @DisplayName("should ignore unknown identifiers and update only existing episodes")
+        fun `should ignore unknown identifiers and update only existing episodes`() {
+            // Given
+            val anime = savedAnime()
+            val animeId = requireNotNull(anime.id)
+            val saved = transaction {
+                episodeRepository.save(episodeFixture(animeId, number = 1).episode)
+            }
+            val existingId = requireNotNull(saved.id)
+            val unknownId = Uuid.random()
+            val pinnedDate = LocalDateTime(2007, 4, 4, 21, 0)
+
+            // When
+            val updated = transaction {
+                episodeRepository.saveManualReleaseDates(
+                    mapOf(existingId to pinnedDate, unknownId to pinnedDate)
+                )
+            }
+
+            // Then
+            assertEquals(1, updated.size)
+            assertEquals(existingId, updated.single().id)
+            assertEquals(pinnedDate, updated.single().releaseDateTime)
+            assertTrue(updated.single().manualReleaseDate)
+        }
+
+        @Test
+        @DisplayName("should return an empty list when none of the identifiers exist")
+        fun `should return an empty list when none of the identifiers exist`() {
+            // Given
+            val updates = mapOf(
+                Uuid.random() to LocalDateTime(2007, 4, 4, 21, 0),
+                Uuid.random() to LocalDateTime(2007, 4, 11, 21, 0)
+            )
+
+            // When
+            val updated = transaction { episodeRepository.saveManualReleaseDates(updates) }
+
+            // Then
+            assertTrue(updated.isEmpty())
+        }
+    }
+
+    @Nested
+    @DisplayName("tests for the 'deleteById' method")
+    inner class DeleteByIdTests {
+        @Test
+        @DisplayName("should delete an existing episode and return true")
+        fun `should delete an existing episode and return true`() {
+            // Given
+            val anime = savedAnime()
+            val saved = transaction {
+                episodeRepository.save(episodeFixture(requireNotNull(anime.id), number = 1).episode)
+            }
+            val episodeId = requireNotNull(saved.id)
+
+            // When
+            val deleted = transaction { episodeRepository.deleteById(episodeId) }
+
+            // Then
+            assertTrue(deleted)
+            assertNull(transaction { episodeRepository.findModelById(episodeId) })
+        }
+
+        @Test
+        @DisplayName("should return false when no episode carries the identifier")
+        fun `should return false when no episode carries the identifier`() {
+            // Given
+            val unknown = Uuid.random()
+
+            // When
+            val deleted = transaction { episodeRepository.deleteById(unknown) }
+
+            // Then
+            assertEquals(false, deleted)
+        }
+    }
 }

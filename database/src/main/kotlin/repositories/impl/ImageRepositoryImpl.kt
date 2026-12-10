@@ -9,6 +9,7 @@ import fr.shikkanime.models.ImageType
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.koin.core.annotation.Single
 import kotlin.uuid.Uuid
 
@@ -82,4 +83,7 @@ internal class ImageRepositoryImpl : ImageRepository() {
             }
             ?.applyFlush()
             ?.toModel()
+
+    override fun deleteAllByEntityId(entityId: Uuid): Int =
+        ImageTable.deleteWhere { ImageTable.entityId eq entityId }
 }

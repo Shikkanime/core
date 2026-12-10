@@ -55,14 +55,15 @@ internal abstract class AnimeRepository : ChangeAwareRepository<Uuid, AnimeEntit
     abstract fun findModelsByIds(ids: List<Uuid>): Map<Uuid, Anime>
 
     /**
-     * Loads the anime aggregates carrying these normalized titles.
+     * Loads the anime aggregates matching these normalized titles, ignoring case.
      *
-     * The column is unique: one anime per normalized title. Every row is read in one query and
-     * composed with the same one-batch-read-per-relation strategy as the other finders; a title
-     * carried by no anime is simply absent from the result.
+     * Matching is case-insensitive on `normalizedTitle` so titles differing only by casing resolve
+     * to the same anime row. Every row is read in one query and composed with the same
+     * one-batch-read-per-relation strategy as the other finders; a title matched by no anime is
+     * simply absent from the result.
      *
      * @param titles normalized titles to look up.
-     * @return the matching animes with their children, indexed by normalized title.
+     * @return the matching animes with their children, indexed by their stored normalized title.
      * @see [AnimeWithChildren]
      */
     abstract fun findAllByNormalizedTitles(titles: List<String>): Map<String, AnimeWithChildren>
@@ -77,13 +78,14 @@ internal abstract class AnimeRepository : ChangeAwareRepository<Uuid, AnimeEntit
     abstract fun findModelById(id: Uuid): AnimeWithChildren?
 
     /**
-     * Loads the anime aggregate carrying this normalized title.
+     * Loads the anime aggregate matching this normalized title, ignoring case.
      *
-     * The column is unique: one anime per normalized title. A title really shared by two animes
-     * (a film named like its series) is an anomaly the ingestion reports, never a legal case.
+     * Matching is case-insensitive on `normalizedTitle` so titles differing only by casing resolve
+     * to the same anime row. A title really shared by two animes (a film named like its series) is
+     * an anomaly the ingestion reports, never a legal case.
      *
      * @param normalizedTitle normalized title to look up.
-     * @return the single anime carrying this title with its children, or null.
+     * @return the single anime matching this title with its children, or `null`.
      * @see [AnimeWithChildren]
      */
     abstract fun findByNormalizedTitle(normalizedTitle: String): AnimeWithChildren?
@@ -101,9 +103,11 @@ internal abstract class AnimeRepository : ChangeAwareRepository<Uuid, AnimeEntit
     /**
      * Persists the anime identity row and returns that row.
      *
-     * The anime carries no mutable column, so an already known anime is returned untouched. The
-     * children are upserted right after by the caller, which composes the aggregate from those
-     * fresh rows: composing them here would query what the caller immediately replaces.
+     * When an already stored anime is saved with a different `normalizedTitle` (for example when a
+     * higher priority source upgrades the casing), the stored `normalizedTitle` and `updatedAt`
+     * are refreshed in place; an unchanged row is left untouched. The children are upserted right
+     * after by the caller, which composes the aggregate from those fresh rows: composing them here
+     * would query what the caller immediately replaces.
      *
      * @param anime anime row to persist; its children are not written here.
      * @return the stored anime row.

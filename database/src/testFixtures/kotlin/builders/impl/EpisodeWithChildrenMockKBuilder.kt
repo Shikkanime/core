@@ -35,6 +35,7 @@ class EpisodeWithChildrenMockKBuilder(
         every { mockK.number } answers { mockK.episode.number }
         every { mockK.releaseDateTime } answers { mockK.episode.releaseDateTime }
         every { mockK.duration } answers { mockK.episode.duration }
+        every { mockK.manualReleaseDate } answers { mockK.episode.manualReleaseDate }
 
         every { mockK.copy(any(), any(), any(), any()) } answers {
             EpisodeWithChildren(

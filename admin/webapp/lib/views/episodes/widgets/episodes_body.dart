@@ -16,6 +16,7 @@ class EpisodesBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final localizations = AppLocalizations.of(context)!;
 
     if (viewModel.isLoading && viewModel.episodes.isEmpty) {
@@ -30,9 +31,40 @@ class EpisodesBody extends StatelessWidget {
       return EmptyStateView(message: localizations.noEpisodeStored);
     }
 
+    final pageSelectionState = viewModel.isCurrentPageAllSelected
+        ? true
+        : (viewModel.isCurrentPagePartiallySelected ? null : false);
+
     return Column(
       children: [
         if (viewModel.isLoading) const LinearProgressIndicator(minHeight: 2),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Row(
+            children: [
+              Checkbox(
+                tristate: true,
+                value: pageSelectionState,
+                onChanged: (_) => viewModel.toggleSelectCurrentPage(),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                localizations.selectAllOnPage,
+                style: theme.textTheme.bodyMedium,
+              ),
+              if (viewModel.hasSelection) ...[
+                const Spacer(),
+                Text(
+                  localizations.selectedEpisodeCount(viewModel.selectedCount),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const Divider(height: 1),
         Expanded(
           child: ListView.separated(
             itemCount: viewModel.episodes.length,
@@ -42,6 +74,8 @@ class EpisodesBody extends StatelessWidget {
 
               return ReleaseRow(
                 episode: episode,
+                selected: viewModel.isSelected(episode.id),
+                onToggleSelected: () => viewModel.toggleSelection(episode),
                 onTap: () => context.push(
                   Routes.episode(episode.id),
                   extra: episode.title,

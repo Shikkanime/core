@@ -261,6 +261,120 @@ class AnimeRepositoryImplTest {
             assertEquals(first.id, second.id)
             assertEquals(first.createdAt, second.createdAt)
         }
+
+        @Test
+        @DisplayName("should update the normalized title when saving an existing anime with a new casing")
+        fun `should update the normalized title when saving an existing anime with a new casing`() {
+            // Given
+            val animeId = Uuid.random()
+            val initial = AnimeMockKBuilder {
+                id = animeId
+                normalizedTitle = "RILAKKUMA"
+            }.build()
+            val upgraded = AnimeMockKBuilder {
+                id = animeId
+                normalizedTitle = "Rilakkuma"
+            }.build()
+            transaction { animeRepository.save(initial) }
+
+            // When
+            transaction { animeRepository.save(upgraded) }
+
+            // Then
+            val byId = assertNotNull(transaction { animeRepository.findModelById(animeId) })
+            val byTitle = assertNotNull(transaction { animeRepository.findByNormalizedTitle("rilakkuma") })
+            assertEquals("Rilakkuma", byId.anime.normalizedTitle)
+            assertEquals(animeId, byTitle.anime.id)
+            assertEquals("Rilakkuma", byTitle.anime.normalizedTitle)
+        }
+    }
+
+    @Nested
+    @DisplayName("tests for the 'findByNormalizedTitle' method")
+    inner class FindByNormalizedTitleTests {
+        @Test
+        @DisplayName("should find a stored anime when the lookup title differs only by case")
+        fun `should find a stored anime when the lookup title differs only by case`() {
+            // Given
+            val rilakkuma = AnimeMockKBuilder {
+                id = Uuid.random()
+                normalizedTitle = "Rilakkuma"
+            }.build()
+            val ubelBlatt = AnimeMockKBuilder {
+                id = Uuid.random()
+                normalizedTitle = "Übel Blatt"
+            }.build()
+            val onePieceRed = AnimeMockKBuilder {
+                id = Uuid.random()
+                normalizedTitle = "One Piece: Red"
+            }.build()
+            transaction {
+                animeRepository.save(rilakkuma)
+                animeRepository.save(ubelBlatt)
+                animeRepository.save(onePieceRed)
+            }
+
+            // When
+            val foundRilakkuma = transaction { animeRepository.findByNormalizedTitle("RILAKKUMA") }
+            val foundUbelBlatt = transaction { animeRepository.findByNormalizedTitle("ÜBEL BLATT") }
+            val foundOnePieceRed = transaction { animeRepository.findByNormalizedTitle("ONE PIECE: RED") }
+
+            // Then
+            assertEquals(rilakkuma.id, assertNotNull(foundRilakkuma).anime.id)
+            assertEquals(ubelBlatt.id, assertNotNull(foundUbelBlatt).anime.id)
+            assertEquals(onePieceRed.id, assertNotNull(foundOnePieceRed).anime.id)
+        }
+    }
+
+    @Nested
+    @DisplayName("tests for the 'findAllByNormalizedTitles' method")
+    inner class FindAllByNormalizedTitlesTests {
+        @Test
+        @DisplayName("should return an empty map when the title list is empty")
+        fun `should return an empty map when the title list is empty`() {
+            // Given
+            // When
+            val found = transaction { animeRepository.findAllByNormalizedTitles(emptyList()) }
+
+            // Then
+            assertTrue(found.isEmpty())
+        }
+
+        @Test
+        @DisplayName("should load stored animes matching by normalized title ignoring case in one batch read")
+        fun `should load stored animes matching by normalized title ignoring case in one batch read`() {
+            // Given
+            val rilakkuma = AnimeMockKBuilder {
+                id = Uuid.random()
+                normalizedTitle = "Rilakkuma"
+            }.build()
+            val ubelBlatt = AnimeMockKBuilder {
+                id = Uuid.random()
+                normalizedTitle = "Übel Blatt"
+            }.build()
+            val onePieceRed = AnimeMockKBuilder {
+                id = Uuid.random()
+                normalizedTitle = "One Piece: Red"
+            }.build()
+            transaction {
+                animeRepository.save(rilakkuma)
+                animeRepository.save(ubelBlatt)
+                animeRepository.save(onePieceRed)
+            }
+
+            // When
+            val found = transaction {
+                animeRepository.findAllByNormalizedTitles(
+                    listOf("RILAKKUMA", "ÜBEL BLATT", "ONE PIECE: RED", "Unknown")
+                )
+            }
+
+            // Then
+            assertEquals(3, found.size)
+            assertEquals(rilakkuma.id, assertNotNull(found["Rilakkuma"]).anime.id)
+            assertEquals(ubelBlatt.id, assertNotNull(found["Übel Blatt"]).anime.id)
+            assertEquals(onePieceRed.id, assertNotNull(found["One Piece: Red"]).anime.id)
+        }
     }
 
     @Nested

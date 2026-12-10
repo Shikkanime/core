@@ -9,6 +9,7 @@ import fr.shikkanime.models.MetadataPlatform
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.koin.core.annotation.Single
 import kotlin.uuid.Uuid
 
@@ -76,4 +77,7 @@ internal class EpisodeMetadataLinkRepositoryImpl(
             }
             .applyFlush()
             .toModel()
+
+    override fun deleteAllByEpisodeId(episodeId: Uuid): Int =
+        EpisodeMetadataLinkTable.deleteWhere { EpisodeMetadataLinkTable.episode eq episodeId }
 }

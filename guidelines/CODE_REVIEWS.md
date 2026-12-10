@@ -339,3 +339,48 @@ GoRouter createRouter() {
   return GoRouter(/* flat routes, NoTransitionPage tabs, CustomTransitionPage details */);
 }
 ```
+
+### 2026-12-05 — Case-insensitive anime lookup without a derived column on `anime`
+
+- **Where**: `database/src/main/kotlin/entities/AnimeEntity.kt`,
+  `database/src/main/kotlin/repositories/impl/AnimeRepositoryImpl.kt`,
+  `jobs/src/main/kotlin/services/HarvestIngestionService.kt`.
+- **Finding**: a derived `comparable_title` column was added to `anime` to deduplicate titles
+  differing only by case, when no new schema column was wanted.
+- **Fix**: reverted `AnimeTable`/`AnimeEntity` and fixtures; queried
+  `AnimeTable.normalizedTitle.lowerCase()` against `lowercase(Locale.ROOT)` in
+  `AnimeRepositoryImpl`, and grouped harvested episodes by `animeNormalizedTitle.lowercase(ROOT)`
+  in `HarvestIngestionService`. Convention recorded in `DATABASE.md` (*Anime identity*).
+
+```kotlin
+val lowerTitles = titles.map { it.lowercase(ROOT) }.distinct()
+val storedByLowerTitle = compose(
+    AnimeEntity.find { AnimeTable.normalizedTitle.lowerCase() inList lowerTitles }.toList()
+).associateBy { it.normalizedTitle.lowercase(ROOT) }
+```
+
+### 2026-12-05 — Controller DTO-to-Map conversion, single-pass `associateBy`, and inherited `findAllByIds`
+
+- **Where**: `admin/src/main/kotlin/controllers/EpisodeController.kt`,
+  `admin/src/main/kotlin/usecases/{EpisodeReleaseDateUseCase,impl/EpisodeReleaseDateUseCaseImpl}.kt`,
+  `database/src/main/kotlin/repositories/impl/{AnimeRepositoryImpl,EpisodeRepositoryImpl}.kt`.
+- **Finding**: (1) `EpisodeReleaseDateUseCase.updateAll` accepted `List<Pair<Uuid, LocalDateTime>>`
+  and manually deduplicated into a `LinkedHashMap` instead of taking a `Map<Uuid, LocalDateTime>`
+  built at the controller boundary; (2) `AnimeRepositoryImpl.findAllByNormalizedTitles` performed a
+  two-pass lookup map instead of returning `compose(...).associateBy(AnimeWithChildren::normalizedTitle)`;
+  (3) `EpisodeRepositoryImpl.saveManualReleaseDates` ran a raw `EpisodeEntity.find { EpisodeTable.id inList ... }`
+  query instead of reusing the inherited `EntityRepository.findAllByIds`.
+- **Fix**: converted `request.updates` to a `Map` in `EpisodeController.updateReleaseDates` (rejecting
+  duplicates via `updates.size != request.updates.size` with HTTP 400 before invoking the use case),
+  simplified `findAllByNormalizedTitles` to a single-pass `compose(...).associateBy(AnimeWithChildren::normalizedTitle)`
+  and updated its KDoc/tests, and switched `saveManualReleaseDates` to `findAllByIds(updates.keys.toList())`.
+  Convention recorded in `DATABASE.md` (*Custom "Upsert" DSL (`EntityRepository`)*).
+
+```kotlin
+val updates = request.updates.associate { it.episodeId to it.releaseDateTime }
+if (updates.size != request.updates.size)
+    return ResponseEntity.badRequest(MessageDto.error("Duplicate episode identifier in request."))
+compose(AnimeEntity.find { AnimeTable.normalizedTitle.lowerCase() inList lowerTitles }.toList())
+    .associateBy(AnimeWithChildren::normalizedTitle)
+val entities = findAllByIds(updates.keys.toList()).toList()
+```

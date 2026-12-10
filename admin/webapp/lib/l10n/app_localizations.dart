@@ -567,6 +567,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Release date released to platform harvests'**
   String get releaseDateReleased;
+
+  /// No description provided for @selectedEpisodeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No episode selected} =1{1 episode selected} other{{count} episodes selected}}'**
+  String selectedEpisodeCount(int count);
+
+  /// No description provided for @selectAllOnPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all on this page'**
+  String get selectAllOnPage;
+
+  /// No description provided for @clearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get clearSelection;
+
+  /// No description provided for @editReleaseDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit release dates'**
+  String get editReleaseDates;
+
+  /// No description provided for @bulkReleaseDatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update release dates'**
+  String get bulkReleaseDatesTitle;
+
+  /// No description provided for @baseReleaseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start release date'**
+  String get baseReleaseDate;
+
+  /// No description provided for @selectDateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Select date and time'**
+  String get selectDateTime;
+
+  /// No description provided for @incrementalDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Incremental (weekly)'**
+  String get incrementalDates;
+
+  /// No description provided for @incrementalDatesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds one week per episode and accounts for gaps in episode numbers.'**
+  String get incrementalDatesDescription;
+
+  /// No description provided for @releaseDatePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled dates'**
+  String get releaseDatePreview;
+
+  /// No description provided for @resetAdjustments.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset adjustments'**
+  String get resetAdjustments;
+
+  /// No description provided for @weekGapBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'+{weeks}w'**
+  String weekGapBadge(int weeks);
+
+  /// No description provided for @manualAdjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusted manually'**
+  String get manualAdjustment;
+
+  /// No description provided for @releaseDatesUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Release date updated for 1 episode} other{Release dates updated for {count} episodes}}'**
+  String releaseDatesUpdated(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -38,6 +38,7 @@ fun harvest(
  * @param audioLocales audio tracks the platform publishes.
  * @param uncensored whether the release is uncensored.
  * @param localizations localized texts published by the platform.
+ * @param isOriginal whether the release carries the original audio version.
  * @return the platform episode fixture.
  * @see [PlatformEpisodeMockKBuilder]
  */
@@ -59,7 +60,8 @@ fun harvestedEpisode(
             title = "Episode"
             description = "Episode description"
         }.build()
-    )
+    ),
+    isOriginal: Boolean = true
 ): PlatformEpisode =
     PlatformEpisodeMockKBuilder {
         this.anime = anime
@@ -74,6 +76,7 @@ fun harvestedEpisode(
         this.audioLocales = audioLocales
         this.uncensored = uncensored
         this.localizations = localizations
+        this.isOriginal = isOriginal
     }.build()
 
 /**

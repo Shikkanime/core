@@ -161,5 +161,40 @@
   "releaseDateOutOfSync": "The date matches no platform release",
   "releaseDateOverride": "Release override",
   "releaseDateUpdated": "Release date updated",
-  "releaseDateReleased": "Release date released to platform harvests"
+  "releaseDateReleased": "Release date released to platform harvests",
+  "selectedEpisodeCount": "{count, plural, =0{No episode selected} =1{1 episode selected} other{{count} episodes selected}}",
+  "@selectedEpisodeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectAllOnPage": "Select all on this page",
+  "clearSelection": "Clear selection",
+  "editReleaseDates": "Edit release dates",
+  "bulkReleaseDatesTitle": "Update release dates",
+  "baseReleaseDate": "Start release date",
+  "selectDateTime": "Select date and time",
+  "incrementalDates": "Incremental (weekly)",
+  "incrementalDatesDescription": "Adds one week per episode and accounts for gaps in episode numbers.",
+  "releaseDatePreview": "Scheduled dates",
+  "resetAdjustments": "Reset adjustments",
+  "weekGapBadge": "+{weeks}w",
+  "@weekGapBadge": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "manualAdjustment": "Adjusted manually",
+  "releaseDatesUpdated": "{count, plural, =1{Release date updated for 1 episode} other{Release dates updated for {count} episodes}}",
+  "@releaseDatesUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

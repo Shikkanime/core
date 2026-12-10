@@ -1,9 +1,11 @@
 package fr.shikkanime.admin.controllers
 
+import fr.shikkanime.admin.dtos.episode.AdminBulkReleaseDatesResultDto
 import fr.shikkanime.admin.dtos.episode.AdminEpisodeDetailDto
 import fr.shikkanime.admin.dtos.episode.AdminEpisodeSummaryDto
 import fr.shikkanime.admin.dtos.episode.AdminLatestEpisodeDto
 import fr.shikkanime.admin.dtos.episode.toAdminSummaryDto
+import fr.shikkanime.admin.dtos.requests.BulkUpdateEpisodeReleaseDatesRequest
 import fr.shikkanime.admin.dtos.requests.UpdateEpisodeReleaseDateRequest
 import fr.shikkanime.admin.usecases.EpisodeReleaseDateUseCase
 import fr.shikkanime.admin.usecases.FindEpisodeDetailUseCase
@@ -134,6 +136,46 @@ class EpisodeController(
         episodeReleaseDateUseCase.update(id, request.releaseDateTime)
             ?.let(ResponseEntity.Companion::ok)
             ?: ResponseEntity.notFound(MessageDto.error("Episode not found"))
+
+    /**
+     * Overrides the broadcast dates of several stored episodes in one transaction.
+     *
+     * Each matching episode is flagged as manually managed: platform harvests keep updating the
+     * other episode fields but never overwrite those dates again.
+     *
+     * @param request batch of episode identifiers paired with their pinned broadcast dates.
+     * @return the number of updated episodes, or an error message when the batch is invalid or
+     * none of the episodes exist.
+     * @see [EpisodeReleaseDateUseCase.updateAll]
+     */
+    @PatchMapping("/release-dates")
+    @Operation(
+        "Override release dates of multiple episodes",
+        description = "Pins the broadcast date of each provided episode in a single transaction: " +
+            "platform harvests keep updating the other episode fields but never overwrite them again.",
+        tags = ["Episodes"]
+    )
+    @ApiResponses([
+        ApiResponse(200, "The number of updated episodes", AdminBulkReleaseDatesResultDto::class),
+        ApiResponse(400, "The release date batch is invalid", ErrorMessageDto::class),
+        ApiResponse(404, "None of the provided episodes exist", ErrorMessageDto::class)
+    ])
+    fun updateReleaseDates(
+        @RequestBody @Valid request: BulkUpdateEpisodeReleaseDatesRequest
+    ): ResponseEntity<*> {
+        val updates = request.updates.associate { it.episodeId to it.releaseDateTime }
+        if (updates.size != request.updates.size)
+            return ResponseEntity.badRequest(MessageDto.error("Duplicate episode identifier in request."))
+
+        return try {
+            // Pin the broadcast dates of all provided episodes in a single transaction
+            episodeReleaseDateUseCase.updateAll(updates)
+                ?.let(ResponseEntity.Companion::ok)
+                ?: ResponseEntity.notFound(MessageDto.error("No matching episodes found"))
+        } catch (e: IllegalArgumentException) {
+            ResponseEntity.badRequest(MessageDto.error(e.message ?: "Invalid release date batch"))
+        }
+    }
 
     /**
      * Releases the manual management of the broadcast date of a stored episode.

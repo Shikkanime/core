@@ -22,7 +22,8 @@ data class PlatformEpisode(
     val url: String,
     val audioLocales: List<Locale>,
     val uncensored: Boolean,
-    val localizations: List<PlatformEpisodeLocalization>
+    val localizations: List<PlatformEpisodeLocalization>,
+    val isOriginal: Boolean = true
 ) {
     val platform: Platform
         get() = anime.platform

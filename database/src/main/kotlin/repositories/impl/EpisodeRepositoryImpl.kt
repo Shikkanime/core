@@ -205,6 +205,27 @@ internal class EpisodeRepositoryImpl(
             ?.applyFlush()
             ?.toModel()
 
+    override fun saveManualReleaseDates(updates: Map<Uuid, LocalDateTime>): List<Episode> {
+        if (updates.isEmpty())
+            return emptyList()
+
+        val entities = findAllByIds(updates.keys.toList())
+            .toList()
+        if (entities.isEmpty())
+            return emptyList()
+
+        val now = TimeUtils.now()
+        for (entity in entities) {
+            val dateTime = updates[entity.id.value] ?: continue
+            entity.releaseDateTime = dateTime
+            entity.manualReleaseDate = true
+            entity.updatedAt = now
+            entity.applyFlush()
+        }
+
+        return entities.map(EpisodeEntity::toModel)
+    }
+
     override fun clearManualReleaseDate(episodeId: Uuid): Episode? =
         findById(episodeId)
             .ifExists {
@@ -215,4 +236,8 @@ internal class EpisodeRepositoryImpl(
             }
             ?.applyFlush()
             ?.toModel()
+
+    override fun deleteById(id: Uuid): Boolean =
+        findById(id)
+            ?.also(EpisodeEntity::delete) != null
 }

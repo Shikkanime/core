@@ -24,6 +24,9 @@ import kotlin.uuid.Uuid
 
 
 private val SEASON_REGEX = Regex(""" Saison (\d+)""")
+private val SEASON_SLUG_REGEX = Regex("""(?:^|-)season-(\d+)(?:-|$)""", RegexOption.IGNORE_CASE)
+private val SEASON_TITLE_REGEX =
+    Regex("""\b(?:saison|season|staffel|sezon|temporada)\s+(\d+)\b""", RegexOption.IGNORE_CASE)
 private val TEASER_REGEX = Regex("""\b(?:teaser|pv|trailer)\b""", RegexOption.IGNORE_CASE)
 private val SPECIAL_EPISODE_REGEX = Regex("""^SP(\d+)$""")
 private val IDENTIFIER_REGEX = Regex("""^[^|]+\|([^|]+)\|[^|]+$""")
@@ -551,7 +554,7 @@ internal data class CrunchyrollBrowseObject(
             id = id,
             image = images?.fullHDThumbnail.orEmpty(),
             releaseDateTime = releaseDateTime,
-            season = forcedSeason ?: (metadata.seasonNumber ?: 1),
+            season = metadata.resolveSeason(forcedSeason),
             number = number,
             episodeType = episodeType,
             duration = (metadata.durationMs ?: 0L) / 1000L,
@@ -564,7 +567,8 @@ internal data class CrunchyrollBrowseObject(
                     title = title.sanitizeText(),
                     description = description.sanitizeText()
                 )
-            )
+            ),
+            isOriginal = metadata.isOriginalRelease(id)
         )
     }
 
@@ -628,6 +632,12 @@ internal data class CrunchyrollSeries(
 )
 
 @Serializable
+internal data class CrunchyrollVersion(
+    val guid: String? = null,
+    val original: Boolean? = null
+)
+
+@Serializable
 internal data class CrunchyrollEpisode(
     @SerialName("series_id")
     val seriesId: String? = null,
@@ -645,6 +655,8 @@ internal data class CrunchyrollEpisode(
     val availabilityStarts: String? = null,
     @SerialName("season_number")
     val seasonNumber: Int? = null,
+    @SerialName("season_title")
+    val seasonTitle: String? = null,
     @SerialName("season_slug_title")
     val seasonSlugTitle: String? = null,
     @SerialName("episode")
@@ -660,7 +672,9 @@ internal data class CrunchyrollEpisode(
     @SerialName("mature_blocked")
     val matureBlocked: Boolean? = null,
     @SerialName("identifier")
-    val identifier: String? = null
+    val identifier: String? = null,
+    val roles: List<String>? = null,
+    val versions: List<CrunchyrollVersion>? = null
 ) {
     val releaseDateTime: ZonedDateTime?
         get() = listOfNotNull(premiumAvailableDate, availabilityStarts)
@@ -669,6 +683,59 @@ internal data class CrunchyrollEpisode(
                     .getOrNull()
                     ?.takeIf { parsed -> parsed.year < SENTINEL_RELEASE_YEAR }
             }
+
+    /**
+     * Resolves the editorial season number of the episode.
+     *
+     * Crunchyroll assigns an auto-incrementing positional `season_number` to each season object
+     * under a series, so language-split seasons (such as `season-1-japanese` and
+     * `season-1-chinese`) receive distinct `season_number` values (`1` and `2`) despite both
+     * belonging to season `1`. Explicit season numbers are therefore prioritized in order: a
+     * season suffix extracted from the series title, then the language-independent season slug,
+     * then the localized season title, and finally `season_number` (defaulting to `1`).
+     *
+     * @param forcedSeason season extracted from the series title suffix, or `null` when absent.
+     * @return the resolved positive season number.
+     * @see [SEASON_SLUG_REGEX]
+     * @see [SEASON_TITLE_REGEX]
+     */
+    fun resolveSeason(forcedSeason: Int?): Int =
+        forcedSeason
+            ?: extractSeasonNumber(seasonSlugTitle, SEASON_SLUG_REGEX)
+            ?: extractSeasonNumber(seasonTitle, SEASON_TITLE_REGEX)
+            ?: (seasonNumber ?: 1)
+
+    /**
+     * Tells whether this browse entry represents the original audio version rather than a dub.
+     *
+     * Checks the matching entry in `versions` first, then falls back to `roles` (`"dub"` marks a
+     * dubbed release), and defaults to `true` when neither field is populated.
+     *
+     * @param episodeId Crunchyroll identifier of the episode browse object.
+     * @return `true` when the entry is the original audio release.
+     * @see [CrunchyrollVersion]
+     */
+    fun isOriginalRelease(episodeId: String): Boolean =
+        versions?.firstOrNull { it.guid == episodeId }
+            ?.original
+            ?: roles?.takeIf(List<String>::isNotEmpty)
+                ?.none { it.equals("dub", ignoreCase = true) }
+            ?: true
+
+    /**
+     * Extracts a positive season number from [value] using [regex].
+     *
+     * @param value raw season slug or localized season title.
+     * @param regex pattern whose first capture group carries the season number.
+     * @return the parsed positive season number, or `null` when absent or non-positive.
+     * @see [resolveSeason]
+     */
+    private fun extractSeasonNumber(value: String?, regex: Regex): Int? =
+        value?.let(regex::find)
+            ?.groupValues
+            ?.get(1)
+            ?.toIntOrNull()
+            ?.takeIf { it > 0 }
 
     /**
      * Resolves the number and the editorial type of the episode.

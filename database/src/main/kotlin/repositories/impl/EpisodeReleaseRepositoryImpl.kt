@@ -63,6 +63,11 @@ internal class EpisodeReleaseRepositoryImpl(
             .map(EpisodeReleaseEntity::toModel)
             .groupBy(EpisodeRelease::episodeId)
 
+    override fun existsByEpisodeId(episodeId: Uuid): Boolean =
+        EpisodeReleaseEntity.find { EpisodeReleaseTable.episode eq episodeId }
+            .limit(1)
+            .any()
+
     override fun save(release: EpisodeRelease): EpisodeRelease =
         findByKey(
             requireNotNull(release.episodeId),
@@ -88,4 +93,36 @@ internal class EpisodeReleaseRepositoryImpl(
             }
             .applyFlush()
             .toModel()
+
+    override fun reassignPlatformReleases(
+        sourceEpisodeId: Uuid,
+        targetEpisodeId: Uuid,
+        platform: Platform,
+        platformId: String
+    ): Int {
+        val releases = EpisodeReleaseEntity.find {
+            (EpisodeReleaseTable.episode eq sourceEpisodeId) and
+                (EpisodeReleaseTable.platform eq platform) and
+                (EpisodeReleaseTable.platformId eq platformId)
+        }
+            .toList()
+        if (releases.isEmpty())
+            return 0
+
+        val targetReference = episodeRepository.getReference(targetEpisodeId)
+        val now = TimeUtils.now()
+
+        for (release in releases) {
+            val duplicate = findByKey(targetEpisodeId, platform, platformId, release.audioLocale)
+            if (duplicate != null) {
+                release.delete()
+            } else {
+                release.episode = targetReference
+                release.updatedAt = now
+                release.applyFlush()
+            }
+        }
+
+        return releases.size
+    }
 }

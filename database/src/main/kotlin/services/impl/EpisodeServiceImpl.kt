@@ -3,10 +3,12 @@ package fr.shikkanime.database.services.impl
 import fr.shikkanime.core.pagination.Page
 import fr.shikkanime.core.pagination.PageRequest
 import fr.shikkanime.database.repositories.EpisodeLocalizationRepository
+import fr.shikkanime.database.repositories.EpisodeMetadataLinkRepository
 import fr.shikkanime.database.repositories.EpisodeReleaseRepository
 import fr.shikkanime.database.repositories.EpisodeRepository
 import fr.shikkanime.database.repositories.ImageRepository
 import fr.shikkanime.database.services.EpisodeService
+import fr.shikkanime.models.Episode
 import fr.shikkanime.models.EpisodeType
 import fr.shikkanime.models.EpisodeWithChildren
 import fr.shikkanime.models.Platform
@@ -20,7 +22,8 @@ internal class EpisodeServiceImpl(
     private val episodeRepository: EpisodeRepository,
     private val localizationRepository: EpisodeLocalizationRepository,
     private val releaseRepository: EpisodeReleaseRepository,
-    private val imageRepository: ImageRepository
+    private val imageRepository: ImageRepository,
+    private val metadataLinkRepository: EpisodeMetadataLinkRepository
 ) : EpisodeService {
 
     override fun findAllByAnimeId(animeId: Uuid): List<EpisodeWithChildren> =
@@ -89,9 +92,37 @@ internal class EpisodeServiceImpl(
         return findById(episodeId)
     }
 
+    override fun saveManualReleaseDates(updates: Map<Uuid, LocalDateTime>): List<Episode> =
+        // Pin all requested broadcast dates in one transaction without loading episode children
+        episodeRepository.saveManualReleaseDates(updates)
+
     override fun clearManualReleaseDate(episodeId: Uuid): EpisodeWithChildren? {
         episodeRepository.clearManualReleaseDate(episodeId) ?: return null
 
         return findById(episodeId)
+    }
+
+    override fun reassignPlatformReleases(
+        sourceEpisodeId: Uuid,
+        targetEpisodeId: Uuid,
+        platform: Platform,
+        platformId: String
+    ): Boolean {
+        if (sourceEpisodeId == targetEpisodeId)
+            return false
+
+        // Move the conflicting platform releases onto the canonical episode before any update runs
+        releaseRepository.reassignPlatformReleases(sourceEpisodeId, targetEpisodeId, platform, platformId)
+
+        // Keep the source episode when other platform releases still depend on it
+        if (releaseRepository.existsByEpisodeId(sourceEpisodeId))
+            return false
+
+        // Remove every dependent row of the orphaned episode before deleting the episode itself
+        metadataLinkRepository.deleteAllByEpisodeId(sourceEpisodeId)
+        localizationRepository.deleteAllByEpisodeId(sourceEpisodeId)
+        imageRepository.deleteAllByEntityId(sourceEpisodeId)
+
+        return episodeRepository.deleteById(sourceEpisodeId)
     }
 }

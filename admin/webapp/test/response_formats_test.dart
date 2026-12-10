@@ -20,9 +20,11 @@ import 'package:shikkanime_admin/models/anime/anime_summary_model.dart';
 import 'package:shikkanime_admin/models/enums/content_locale.dart';
 import 'package:shikkanime_admin/models/enums/image_type.dart';
 import 'package:shikkanime_admin/models/enums/platform.dart';
+import 'package:shikkanime_admin/models/episode/bulk_release_dates_result_model.dart';
 import 'package:shikkanime_admin/models/episode/episode_summary_model.dart';
 import 'package:shikkanime_admin/models/paged_result.dart';
 import 'package:shikkanime_admin/models/episode/episode_detail_model.dart';
+import 'package:shikkanime_admin/repositories/episode_repository.dart';
 import 'package:shikkanime_admin/viewmodels/settings_view_model.dart';
 import 'package:shikkanime_admin/views/settings/settings_view.dart';
 
@@ -149,6 +151,18 @@ void main() {
       expect(episode.releases.last.audioLocale, ContentLocale.JA_JP);
       expect(episode.releases.last.uncensored, isTrue);
     });
+
+    test('decodes the bulk release dates result', () {
+      // Field 1 (updatedCount), wire type 0 (varint), value 3 -> [0x08, 0x03].
+      final result = BulkReleaseDatesResultModel.fromJson(
+        decodeProtobuf(
+          Uint8List.fromList([0x08, 0x03]),
+          bulkReleaseDatesResultModelProtoSchema,
+        ),
+      );
+
+      expect(result.updatedCount, 3);
+    });
   });
 
   group('CBOR', () {
@@ -199,6 +213,15 @@ void main() {
       expect(episode.releases, hasLength(2));
       expect(episode.releases.last.audioLocale, ContentLocale.JA_JP);
       expect(episode.releases.last.uncensored, isTrue);
+    });
+
+    test('decodes the bulk release dates result', () {
+      final encoded = cbor.encode({'updatedCount': 4});
+      final result = BulkReleaseDatesResultModel.fromJson(
+        normalizeCbor(cbor.decode(encoded)) as Map<String, dynamic>,
+      );
+
+      expect(result.updatedCount, 4);
     });
   });
 
@@ -278,6 +301,87 @@ void main() {
 
       expect(result, isA<ApiSuccess<Map<String, dynamic>>>());
     });
+  });
+
+  group('EpisodeRepository.updateReleaseDates', () {
+    for (final format in ResponseFormat.values) {
+      test('decodes BulkReleaseDatesResultModel over ${format.name}', () async {
+        final settings = SettingsViewModel();
+        await settings.load();
+        await settings.select(format);
+
+        final client = MockClient((request) async {
+          expect(request.method, 'PATCH');
+          expect(request.url.path, '/v1/episodes/release-dates');
+          expect(request.headers['Accept'], format.acceptHeader);
+          expect(
+            request.headers['Content-Type'],
+            startsWith('application/json'),
+          );
+          expect(jsonDecode(request.body), {
+            'updates': [
+              {
+                'episodeId': 'ep-1',
+                'releaseDateTime': DateTime(
+                  2026,
+                  3,
+                  1,
+                  18,
+                  0,
+                ).toIso8601String(),
+              },
+              {
+                'episodeId': 'ep-2',
+                'releaseDateTime': DateTime(
+                  2026,
+                  3,
+                  8,
+                  18,
+                  0,
+                ).toIso8601String(),
+              },
+            ],
+          });
+
+          return switch (format) {
+            ResponseFormat.json => http.Response(
+              jsonEncode({'updatedCount': 2}),
+              200,
+              headers: {'content-type': 'application/json'},
+            ),
+            ResponseFormat.protobuf => http.Response.bytes(
+              Uint8List.fromList([0x08, 0x02]),
+              200,
+              headers: {'content-type': 'application/protobuf'},
+            ),
+            ResponseFormat.cbor => http.Response.bytes(
+              cbor.encode({'updatedCount': 2}),
+              200,
+              headers: {'content-type': 'application/cbor'},
+            ),
+          };
+        });
+
+        final repository = EpisodeRepository(
+          HttpClient(
+            settings,
+            client: client,
+            baseUrl: 'http://localhost:8081',
+          ),
+        );
+
+        final result = await repository.updateReleaseDates({
+          'ep-1': DateTime(2026, 3, 1, 18, 0),
+          'ep-2': DateTime(2026, 3, 8, 18, 0),
+        });
+
+        expect(result, isA<ApiSuccess<BulkReleaseDatesResultModel>>());
+        expect(
+          (result as ApiSuccess<BulkReleaseDatesResultModel>).data.updatedCount,
+          2,
+        );
+      });
+    }
   });
 
   group('settings screen', () {

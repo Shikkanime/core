@@ -20,7 +20,8 @@ import kotlin.uuid.Uuid
  *
  * @see [EpisodeWithChildren]
  */
-internal abstract class EpisodeRepository : ChangeAwareRepository<Uuid, EpisodeEntity, Episode>(EpisodeEntity) {
+internal abstract class EpisodeRepository :
+    ChangeAwareRepository<Uuid, EpisodeEntity, Episode>(EpisodeEntity) {
     /**
      * Loads every episode of an anime with its children.
      *
@@ -130,6 +131,20 @@ internal abstract class EpisodeRepository : ChangeAwareRepository<Uuid, EpisodeE
     abstract fun saveManualReleaseDate(episodeId: Uuid, releaseDateTime: LocalDateTime): Episode?
 
     /**
+     * Overrides the broadcast dates of several stored episodes in one batch.
+     *
+     * Each matching episode is flagged as manually managed, so subsequent platform harvests keep
+     * updating the other episode fields without overwriting its date again. Unknown identifiers
+     * are ignored.
+     *
+     * @param updates map associating each episode identifier with the broadcast date pinned by
+     * the administrator.
+     * @return the stored episode rows that matched and were updated.
+     * @see [Episode.manualReleaseDate]
+     */
+    abstract fun saveManualReleaseDates(updates: Map<Uuid, LocalDateTime>): List<Episode>
+
+    /**
      * Releases the manual management of the broadcast date of an episode.
      *
      * The current date is kept until a platform harvest replaces it.
@@ -139,4 +154,16 @@ internal abstract class EpisodeRepository : ChangeAwareRepository<Uuid, EpisodeE
      * @see [Episode.manualReleaseDate]
      */
     abstract fun clearManualReleaseDate(episodeId: Uuid): Episode?
+
+    /**
+     * Deletes an episode row by its identifier.
+     *
+     * Every child row referencing the episode must be removed or reassigned first so foreign key
+     * constraints stay satisfied.
+     *
+     * @param id identifier of the episode to delete.
+     * @return `true` when an episode carried this identifier and was deleted.
+     * @see [Episode]
+     */
+    abstract fun deleteById(id: Uuid): Boolean
 }

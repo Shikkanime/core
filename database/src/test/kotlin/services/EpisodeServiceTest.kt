@@ -9,6 +9,7 @@ import fr.shikkanime.database.builders.impl.EpisodeReleaseMockKBuilder
 import fr.shikkanime.database.builders.impl.EpisodeWithChildrenMockKBuilder
 import fr.shikkanime.database.builders.impl.ImageMockKBuilder
 import fr.shikkanime.database.repositories.EpisodeLocalizationRepository
+import fr.shikkanime.database.repositories.EpisodeMetadataLinkRepository
 import fr.shikkanime.database.repositories.EpisodeReleaseRepository
 import fr.shikkanime.database.repositories.EpisodeRepository
 import fr.shikkanime.database.repositories.ImageRepository
@@ -27,13 +28,16 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import io.mockk.slot
 import io.mockk.verify
+import kotlinx.datetime.LocalDateTime
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.extension.ExtendWith
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
 @ExtendWith(MockKExtension::class)
@@ -43,6 +47,7 @@ class EpisodeServiceTest {
     @MockK private lateinit var localizationRepository: EpisodeLocalizationRepository
     @MockK private lateinit var releaseRepository: EpisodeReleaseRepository
     @MockK private lateinit var imageRepository: ImageRepository
+    @MockK private lateinit var metadataLinkRepository: EpisodeMetadataLinkRepository
 
     @InjectMockKs private lateinit var episodeService: EpisodeServiceImpl
 
@@ -286,6 +291,146 @@ class EpisodeServiceTest {
 
             // Then
             assertEquals(page, found)
+        }
+    }
+
+    @Nested
+    @DisplayName("tests for the 'saveManualReleaseDates' method")
+    inner class SaveManualReleaseDatesTests {
+        @Test
+        @DisplayName("should delegate bulk manual release dates without touching child repositories")
+        fun `should delegate bulk manual release dates without touching child repositories`() {
+            // Given
+            val firstId = Uuid.random()
+            val secondId = Uuid.random()
+            val firstDate = LocalDateTime(2007, 4, 4, 21, 0)
+            val secondDate = LocalDateTime(2007, 4, 11, 21, 0)
+            val updates = mapOf(firstId to firstDate, secondId to secondDate)
+            val expected = listOf(
+                EpisodeMockKBuilder {
+                    id = firstId
+                    releaseDateTime = firstDate
+                    manualReleaseDate = true
+                }.build(),
+                EpisodeMockKBuilder {
+                    id = secondId
+                    releaseDateTime = secondDate
+                    manualReleaseDate = true
+                }.build()
+            )
+            every { episodeRepository.saveManualReleaseDates(updates) } returns expected
+
+            // When
+            val updated = episodeService.saveManualReleaseDates(updates)
+
+            // Then
+            assertEquals(expected, updated)
+            verify(exactly = 1) { episodeRepository.saveManualReleaseDates(updates) }
+            verify(exactly = 0) { imageRepository.findAllByEntityIds(any()) }
+            verify(exactly = 0) { localizationRepository.findAllByEpisodeIds(any()) }
+            verify(exactly = 0) { releaseRepository.findAllByEpisodeIds(any()) }
+        }
+    }
+
+    @Nested
+    @DisplayName("tests for the 'reassignPlatformReleases' method")
+    inner class ReassignPlatformReleasesTests {
+        @Test
+        @DisplayName("should reassign platform releases and delete the orphaned source episode")
+        fun `should reassign platform releases and delete the orphaned source episode`() {
+            // Given: the moved release is the last release attached to the source episode
+            val sourceId = Uuid.random()
+            val targetId = Uuid.random()
+            every {
+                releaseRepository.reassignPlatformReleases(
+                    sourceId,
+                    targetId,
+                    Platform.CRUNCHYROLL,
+                    "GE00385727ZHCN"
+                )
+            } returns 1
+            every { releaseRepository.existsByEpisodeId(sourceId) } returns false
+            every { metadataLinkRepository.deleteAllByEpisodeId(sourceId) } returns 1
+            every { localizationRepository.deleteAllByEpisodeId(sourceId) } returns 1
+            every { imageRepository.deleteAllByEntityId(sourceId) } returns 1
+            every { episodeRepository.deleteById(sourceId) } returns true
+
+            // When
+            val deleted = episodeService.reassignPlatformReleases(
+                sourceId,
+                targetId,
+                Platform.CRUNCHYROLL,
+                "GE00385727ZHCN"
+            )
+
+            // Then: the release moves and the orphaned source row plus its children are removed
+            assertTrue(deleted)
+            verify(exactly = 1) {
+                releaseRepository.reassignPlatformReleases(
+                    sourceId,
+                    targetId,
+                    Platform.CRUNCHYROLL,
+                    "GE00385727ZHCN"
+                )
+            }
+            verify(exactly = 1) { metadataLinkRepository.deleteAllByEpisodeId(sourceId) }
+            verify(exactly = 1) { localizationRepository.deleteAllByEpisodeId(sourceId) }
+            verify(exactly = 1) { imageRepository.deleteAllByEntityId(sourceId) }
+            verify(exactly = 1) { episodeRepository.deleteById(sourceId) }
+        }
+
+        @Test
+        @DisplayName("should keep the source episode when other releases remain attached")
+        fun `should keep the source episode when other releases remain attached`() {
+            // Given: another release still belongs to the source episode after reassignment
+            val sourceId = Uuid.random()
+            val targetId = Uuid.random()
+            every {
+                releaseRepository.reassignPlatformReleases(
+                    sourceId,
+                    targetId,
+                    Platform.CRUNCHYROLL,
+                    "GE00385727ZHCN"
+                )
+            } returns 1
+            every { releaseRepository.existsByEpisodeId(sourceId) } returns true
+
+            // When
+            val deleted = episodeService.reassignPlatformReleases(
+                sourceId,
+                targetId,
+                Platform.CRUNCHYROLL,
+                "GE00385727ZHCN"
+            )
+
+            // Then: only the release moves, the source episode and its children are preserved
+            assertFalse(deleted)
+            verify(exactly = 0) { metadataLinkRepository.deleteAllByEpisodeId(any()) }
+            verify(exactly = 0) { localizationRepository.deleteAllByEpisodeId(any()) }
+            verify(exactly = 0) { imageRepository.deleteAllByEntityId(any()) }
+            verify(exactly = 0) { episodeRepository.deleteById(any()) }
+        }
+
+        @Test
+        @DisplayName("should do nothing when the source and target episodes are identical")
+        fun `should do nothing when the source and target episodes are identical`() {
+            // Given
+            val episodeId = Uuid.random()
+
+            // When
+            val deleted = episodeService.reassignPlatformReleases(
+                episodeId,
+                episodeId,
+                Platform.CRUNCHYROLL,
+                "GE00385727ZHCN"
+            )
+
+            // Then
+            assertFalse(deleted)
+            verify(exactly = 0) {
+                releaseRepository.reassignPlatformReleases(any(), any(), any(), any())
+            }
+            verify(exactly = 0) { episodeRepository.deleteById(any()) }
         }
     }
 }

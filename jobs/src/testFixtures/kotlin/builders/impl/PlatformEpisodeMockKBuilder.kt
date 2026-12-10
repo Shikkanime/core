@@ -25,6 +25,7 @@ class PlatformEpisodeMockKBuilder(
     var audioLocales: List<Locale>? = null
     var uncensored: Boolean? = null
     var localizations: List<PlatformEpisodeLocalization>? = null
+    var isOriginal: Boolean? = null
 
     init {
         configuration(this)
@@ -44,6 +45,7 @@ class PlatformEpisodeMockKBuilder(
         audioLocales?.let { every { mockK.audioLocales } returns it }
         uncensored?.let { every { mockK.uncensored } returns it }
         localizations?.let { every { mockK.localizations } returns it }
+        isOriginal?.let { every { mockK.isOriginal } returns it }
 
         // The projection delegates read the anime member: a mock intercepts them too
         every { mockK.platform } answers { mockK.anime.platform }

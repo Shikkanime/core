@@ -1,5 +1,6 @@
 package fr.shikkanime.database.repositories.impl
 
+import fr.shikkanime.core.TimeUtils
 import fr.shikkanime.core.pagination.Page
 import fr.shikkanime.core.pagination.PageRequest
 import fr.shikkanime.database.entities.AnimeEntity
@@ -17,6 +18,7 @@ import fr.shikkanime.models.Platform
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.select
 import org.koin.core.annotation.Single
+import java.util.Locale.ROOT
 import kotlin.uuid.Uuid
 
 @Single(binds = [AnimeRepository::class])
@@ -111,6 +113,9 @@ internal class AnimeRepositoryImpl(
         return conditions.reduce { left, right -> left or right }
     }
 
+    override fun hasChanged(stored: AnimeEntity, candidate: Anime): Boolean =
+        stored.normalizedTitle != candidate.normalizedTitle
+
     override fun findAllModels(): List<AnimeWithChildren> =
         compose(
             super.findAll()
@@ -139,19 +144,26 @@ internal class AnimeRepositoryImpl(
             AnimeEntity.find { AnimeTable.id inList ids }
                 .associate { it.id.value to it.toModel() }
 
-    override fun findAllByNormalizedTitles(titles: List<String>): Map<String, AnimeWithChildren> =
-        compose(
-            AnimeEntity.find { AnimeTable.normalizedTitle inList titles }
+    override fun findAllByNormalizedTitles(titles: List<String>): Map<String, AnimeWithChildren> {
+        if (titles.isEmpty())
+            return emptyMap()
+
+        val lowerTitles = titles.map { it.lowercase(ROOT) }
+            .distinct()
+
+        return compose(
+            AnimeEntity.find { AnimeTable.normalizedTitle.lowerCase() inList lowerTitles }
                 .toList()
         )
             .associateBy(AnimeWithChildren::normalizedTitle)
+    }
 
     override fun findModelById(id: Uuid): AnimeWithChildren? =
         findById(id)
             ?.let(::composeOne)
 
     override fun findByNormalizedTitle(normalizedTitle: String): AnimeWithChildren? =
-        AnimeEntity.find { AnimeTable.normalizedTitle eq normalizedTitle }
+        AnimeEntity.find { AnimeTable.normalizedTitle.lowerCase() eq normalizedTitle.lowercase(ROOT) }
             .limit(1)
             .firstOrNull()
             ?.let(::composeOne)
@@ -171,6 +183,10 @@ internal class AnimeRepositoryImpl(
 
     override fun save(anime: Anime): Anime =
         anime.id?.let(::findById)
+            .ifExistsAndHasChanged(anime) { candidate ->
+                normalizedTitle = candidate.normalizedTitle
+                updatedAt = TimeUtils.now()
+            }
             .newIfNotExists(anime.id) {
                 normalizedTitle = anime.normalizedTitle
             }

@@ -5,10 +5,23 @@ import 'package:shikkanime_admin/models/episode/latest_episode_model.dart';
 
 /// One episode of the release list: its main title, then the anime, identity and date.
 class ReleaseRow extends StatelessWidget {
-  const ReleaseRow({super.key, required this.episode, required this.onTap});
+  /// Creates a release list row for [episode] with selection and drill-down callbacks.
+  const ReleaseRow({
+    super.key,
+    required this.episode,
+    required this.selected,
+    required this.onToggleSelected,
+    required this.onTap,
+  });
 
   /// Episode displayed by the row.
   final LatestEpisodeModel episode;
+
+  /// Whether this episode is currently selected for bulk editing.
+  final bool selected;
+
+  /// Toggles this episode's inclusion in the bulk edit selection.
+  final VoidCallback onToggleSelected;
 
   /// Opens the episode under its anime.
   final VoidCallback onTap;
@@ -32,6 +45,7 @@ class ReleaseRow extends StatelessWidget {
     return ListTile(
       dense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      leading: Checkbox(value: selected, onChanged: (_) => onToggleSelected()),
       title: Text(
         episode.title ?? identity,
         style: theme.textTheme.bodyLarge,

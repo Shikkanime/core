@@ -1,6 +1,7 @@
 import 'package:shikkanime_admin/core/network/api_result.dart';
 import 'package:shikkanime_admin/core/network/http_client.dart';
 import 'package:shikkanime_admin/core/network/schemas.dart';
+import 'package:shikkanime_admin/models/episode/bulk_release_dates_result_model.dart';
 import 'package:shikkanime_admin/models/episode/episode_detail_model.dart';
 import 'package:shikkanime_admin/models/episode/episode_summary_model.dart';
 import 'package:shikkanime_admin/models/episode/latest_episode_model.dart';
@@ -110,6 +111,40 @@ class EpisodeRepository {
         ApiSuccess<EpisodeDetailModel>(EpisodeDetailModel.fromJson(data)),
       ApiFailure<Map<String, dynamic>> failure =>
         ApiFailure<EpisodeDetailModel>(failure.error, failure.statusCode),
+    };
+  }
+
+  /// Overrides the broadcast dates of several episodes in a single transaction.
+  ///
+  /// Every updated episode is flagged as manually managed so platform harvests never replace it.
+  Future<ApiResult<BulkReleaseDatesResultModel>> updateReleaseDates(
+    Map<String, DateTime> updates,
+  ) async {
+    final response = await _httpClient.patch<Map<String, dynamic>>(
+      'v1/episodes/release-dates',
+      body: {
+        'updates': updates.entries
+            .map(
+              (entry) => {
+                'episodeId': entry.key,
+                'releaseDateTime': entry.value.toIso8601String(),
+              },
+            )
+            .toList(),
+      },
+      protoSchema: bulkReleaseDatesResultModelProtoSchema,
+    );
+
+    return switch (response) {
+      ApiSuccess<Map<String, dynamic>>(:final data) =>
+        ApiSuccess<BulkReleaseDatesResultModel>(
+          BulkReleaseDatesResultModel.fromJson(data),
+        ),
+      ApiFailure<Map<String, dynamic>> failure =>
+        ApiFailure<BulkReleaseDatesResultModel>(
+          failure.error,
+          failure.statusCode,
+        ),
     };
   }
 }

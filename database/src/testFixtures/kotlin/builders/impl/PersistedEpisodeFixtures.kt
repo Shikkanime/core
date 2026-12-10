@@ -17,16 +17,22 @@ import kotlin.uuid.Uuid
  * episode to hang their rows on, without mocking the episode repository itself.
  *
  * @param anime anime owning the episode, a fresh one when omitted.
+ * @param season season number of the persisted episode.
+ * @param number episode number of the persisted episode.
  * @return the episode model of the row just inserted.
  * @see [EpisodeEntity]
  * @see [EpisodeMockKBuilder]
  */
-fun savedEpisode(anime: Anime = savedAnime()): Episode {
+fun savedEpisode(
+    anime: Anime = savedAnime(),
+    season: Int = 1,
+    number: Int = 1
+): Episode {
     val episode = EpisodeMockKBuilder {
         id = Uuid.random()
         animeId = anime.id
-        season = 1
-        number = 1
+        this.season = season
+        this.number = number
         episodeType = EpisodeType.EPISODE
         releaseDateTime = TimeUtils.now()
         duration = 1440
@@ -36,8 +42,8 @@ fun savedEpisode(anime: Anime = savedAnime()): Episode {
     transaction {
         EpisodeEntity.new(episode.id) {
             this.anime = EntityID(requireNotNull(anime.id), AnimeTable)
-            season = episode.season
-            number = episode.number
+            this.season = episode.season
+            this.number = episode.number
             episodeType = episode.episodeType
             releaseDateTime = episode.releaseDateTime
             duration = episode.duration

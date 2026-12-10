@@ -55,7 +55,7 @@ Repositories encapsulate queries and entity mapping.
 
 ### Custom "Upsert" DSL (`EntityRepository`)
 
-Internal repositories extend `EntityRepository<UUID, ENTITY>` which provides standard methods (`findById`, `findAllByIds`) and an upsert DSL: `ifExists`, `newIfNotExists`, and `applyFlush`.
+Internal repositories extend `EntityRepository<UUID, ENTITY>` which provides standard methods (`findById`, `findAllByIds`) and an upsert DSL: `ifExists`, `newIfNotExists`, and `applyFlush`. Concrete repositories must reuse these inherited `EntityRepository` finders (`findById`, `findAllByIds`, `findAll`) instead of duplicating raw `Entity.find { Table.id inList ... }` queries.
 
 `ChangeAwareRepository` adds the change-gated upsert `ifExistsAndHasChanged(candidate, update)`:
 the update block runs only when the overridable `hasChanged(stored, candidate)` accepts the
@@ -128,9 +128,11 @@ the new platform dates.
 An anime is identified by its **normalized title**: `anime.normalized_title`, **unique**. The stored value is
 exactly the output of `normalizeTitle` (the historical `getShortName` rules) on the winning localized title -
 computed by `canonicalTitle`: the title shared by the most localizations, ties broken by `TITLE_LOCALE_PRIORITY`.
-A harvest looks the anime up on that column: one title, one anime, across platforms. A rename is a new title
-hence a new anime (both may be merged later), and a title really shared by two animes is reported as an
-anomaly. The title is derived from the localized ones - never entered by hand.
+A harvest looks the anime up on that column case-insensitively (`AnimeTable.normalizedTitle.lowerCase()`, matching
+`lowercase(Locale.ROOT)` in memory), so no derived lookup column is added to `anime` for case-insensitive matching:
+one title, one anime, across platforms. A rename is a new title hence a new anime (both may be merged later), and a
+title really shared by two animes is reported as an anomaly. The title is derived from the localized ones - never
+entered by hand.
 
 ## Episode identity
 An episode is identified by **`(anime, season, episode_type, number)`**, unique: a release harvested from two

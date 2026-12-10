@@ -321,4 +321,32 @@ class ImageRepositoryImplTest {
             assertEquals(ImageType.THUMBNAIL, found.type)
         }
     }
+
+    @Nested
+    @DisplayName("tests for the 'deleteAllByEntityId' method")
+    inner class DeleteAllByEntityIdTests {
+        @Test
+        @DisplayName("should delete every image owned by the entity")
+        fun `should delete every image owned by the entity`() {
+            // Given
+            val owner = Uuid.random()
+            transaction {
+                imageRepository.save(
+                    ImageMockKBuilder {
+                        id = Uuid.random()
+                        entityId = owner
+                        type = ImageType.BANNER
+                        url = "https://a"
+                    }.build()
+                )
+            }
+
+            // When
+            val deleted = transaction { imageRepository.deleteAllByEntityId(owner) }
+
+            // Then
+            assertEquals(1, deleted)
+            assertEquals(emptyList(), transaction { imageRepository.findAllByEntityId(owner) })
+        }
+    }
 }

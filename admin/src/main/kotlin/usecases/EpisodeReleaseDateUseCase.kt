@@ -1,5 +1,6 @@
 package fr.shikkanime.admin.usecases
 
+import fr.shikkanime.admin.dtos.episode.AdminBulkReleaseDatesResultDto
 import fr.shikkanime.admin.dtos.episode.AdminEpisodeDetailDto
 import kotlinx.datetime.LocalDateTime
 import kotlin.uuid.Uuid
@@ -20,6 +21,19 @@ interface EpisodeReleaseDateUseCase {
      * @see [AdminEpisodeDetailDto]
      */
     fun update(episodeId: Uuid, releaseDateTime: LocalDateTime): AdminEpisodeDetailDto?
+
+    /**
+     * Overrides the broadcast dates of several episodes in one transaction.
+     *
+     * Rejects empty batches and batches exceeding the maximum size with an
+     * [IllegalArgumentException]. Unknown episode identifiers are ignored; when none of
+     * the requested episodes exist, `null` is returned.
+     *
+     * @param updates map associating each episode identifier with its pinned broadcast date.
+     * @return the bulk update summary, or `null` when none of the provided episodes exist.
+     * @see [AdminBulkReleaseDatesResultDto]
+     */
+    fun updateAll(updates: Map<Uuid, LocalDateTime>): AdminBulkReleaseDatesResultDto?
 
     /**
      * Releases the manual management of the broadcast date of an episode.
