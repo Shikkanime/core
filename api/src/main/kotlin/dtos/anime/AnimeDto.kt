@@ -2,9 +2,11 @@ package fr.shikkanime.api.dtos.anime
 
 import fr.shikkanime.api.dtos.image.ImageDto
 import fr.shikkanime.api.dtos.image.toDto
+import fr.shikkanime.models.AgeRating
 import fr.shikkanime.models.AnimeLocalization
 import fr.shikkanime.models.AnimePlatform
 import fr.shikkanime.models.AnimeWithChildren
+import fr.shikkanime.models.Genre
 import fr.shikkanime.models.Image
 import kotlinx.serialization.Serializable
 import kotlin.uuid.Uuid
@@ -18,6 +20,9 @@ import kotlin.uuid.Uuid
 @Serializable
 data class AnimeDto(
     val id: Uuid,
+    val ageRating: AgeRating? = null,
+    val studio: String? = null,
+    val genres: List<Genre> = emptyList(),
     val localizations: List<AnimeLocalizationDto>,
     val platforms: List<AnimePlatformDto>,
     val images: List<ImageDto>
@@ -36,6 +41,9 @@ data class AnimeDto(
 fun AnimeWithChildren.toDto(): AnimeDto =
     AnimeDto(
         id = requireNotNull(id),
+        ageRating = ageRating,
+        studio = studio,
+        genres = genres.sortedBy(Genre::name),
         localizations = localizations.map(AnimeLocalization::toDto),
         platforms = platforms.map(AnimePlatform::toDto),
         images = images.map(Image::toDto)

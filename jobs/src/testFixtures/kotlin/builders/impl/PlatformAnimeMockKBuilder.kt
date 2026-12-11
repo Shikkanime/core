@@ -4,6 +4,8 @@ import fr.shikkanime.database.builders.TestBuilder
 import fr.shikkanime.jobs.platforms.models.PlatformAnime
 import fr.shikkanime.jobs.platforms.models.PlatformAnimeLocalization
 import fr.shikkanime.jobs.platforms.models.PlatformImage
+import fr.shikkanime.models.AgeRating
+import fr.shikkanime.models.Genre
 import fr.shikkanime.models.Platform
 import io.mockk.every
 import io.mockk.mockk
@@ -16,6 +18,10 @@ class PlatformAnimeMockKBuilder(
     var images: List<PlatformImage>? = null
     var localizations: List<PlatformAnimeLocalization>? = null
     var normalizedTitle: String? = null
+    var url: String? = null
+    var ageRating: AgeRating? = null
+    var studio: String? = null
+    var genres: Set<Genre> = emptySet()
 
     init {
         configuration(this)
@@ -27,6 +33,10 @@ class PlatformAnimeMockKBuilder(
         platform?.let { every { mockK.platform } returns it }
         images?.let { every { mockK.images } returns it }
         localizations?.let { every { mockK.localizations } returns it }
+        every { mockK.url } returns url
+        every { mockK.ageRating } returns ageRating
+        every { mockK.studio } returns studio
+        every { mockK.genres } returns genres
 
         every { mockK.toPlatformModel() } answers { callOriginal() }
         every { mockK.toModel() } answers { callOriginal() }

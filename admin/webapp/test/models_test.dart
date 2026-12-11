@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shikkanime_admin/models/anime/anime_detail_model.dart';
 import 'package:shikkanime_admin/models/anime/anime_summary_model.dart';
+import 'package:shikkanime_admin/models/enums/age_rating.dart';
+import 'package:shikkanime_admin/models/enums/genre.dart';
 import 'package:shikkanime_admin/models/enums/image_type.dart';
 import 'package:shikkanime_admin/models/enums/metadata_platform.dart';
 import 'package:shikkanime_admin/models/image/image_model.dart';
@@ -48,8 +50,15 @@ void main() {
         },
       ],
       'platforms': [
-        {'platform': 'CRUNCHYROLL', 'platformId': '1000'},
+        {
+          'platform': 'CRUNCHYROLL',
+          'platformId': '1000',
+          'url': 'https://www.crunchyroll.com/fr/series/1000',
+        },
       ],
+      'ageRating': 'AGE_16',
+      'studio': 'Studio Hibari',
+      'genres': ['ACTION', 'FANTASY'],
       'images': [
         {
           'type': 'BANNER',
@@ -80,6 +89,13 @@ void main() {
     );
     expect(anime.images.editableSlots.first.url, isEmpty);
     expect(anime.metadataLinks, isEmpty);
+    expect(anime.ageRating, AgeRating.AGE_16);
+    expect(anime.studio, 'Studio Hibari');
+    expect(anime.genres, [Genre.ACTION, Genre.FANTASY]);
+    expect(
+      anime.platforms.single.url,
+      'https://www.crunchyroll.com/fr/series/1000',
+    );
   });
 
   test('parses metadata links and builds their platform URLs', () {

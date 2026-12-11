@@ -9,7 +9,11 @@ import fr.shikkanime.jobs.platforms.StreamingPlatform
 import fr.shikkanime.jobs.platforms.exceptions.MissingAudioLocaleException
 import fr.shikkanime.jobs.platforms.exceptions.TeaserEpisodeException
 import fr.shikkanime.jobs.platforms.models.*
+import fr.shikkanime.jobs.platforms.parseAgeRating
+import fr.shikkanime.jobs.platforms.parseGenres
+import fr.shikkanime.jobs.platforms.sanitizeStudio
 import fr.shikkanime.jobs.platforms.sanitizeText
+import fr.shikkanime.jobs.platforms.sanitizeUrl
 import fr.shikkanime.models.*
 import io.ktor.http.*
 import kotlinx.datetime.LocalDate
@@ -533,7 +537,10 @@ internal data class AdnShow(
     private val image2x: String,
     private val imageHorizontal2x: String,
     val type: AdnType,
-    val genres: List<String>
+    val genres: List<String>,
+    val age: String? = null,
+    val url: String? = null,
+    val productionStudio: String? = null
 ) {
     val thumbnail: String by lazy(LazyThreadSafetyMode.NONE) {
         image2x.replace(DIMENSION_REGEX, "1080x1543")
@@ -594,7 +601,11 @@ internal data class AdnShow(
                     title = cleanedTitle,
                     description = summary.sanitizeText()
                 )
-            )
+            ),
+            url = sanitizeUrl(url),
+            ageRating = parseAgeRating(age),
+            studio = sanitizeStudio(productionStudio),
+            genres = parseGenres(genres)
         )
     }
 }

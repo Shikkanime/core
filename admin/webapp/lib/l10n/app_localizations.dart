@@ -640,6 +640,36 @@ abstract class AppLocalizations {
   /// **'Adjusted manually'**
   String get manualAdjustment;
 
+  /// No description provided for @ageRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Age rating'**
+  String get ageRating;
+
+  /// No description provided for @studio.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get studio;
+
+  /// No description provided for @genres.
+  ///
+  /// In en, this message translates to:
+  /// **'Genres'**
+  String get genres;
+
+  /// No description provided for @ageRatingName.
+  ///
+  /// In en, this message translates to:
+  /// **'{value, select, ALL{All ages} AGE_10{10+} AGE_12{12+} AGE_16{16+} AGE_18{18+} other{{value}}}'**
+  String ageRatingName(String value);
+
+  /// No description provided for @genreName.
+  ///
+  /// In en, this message translates to:
+  /// **'{value, select, ACTION{Action} ADVENTURE{Adventure} COMEDY{Comedy} DRAMA{Drama} ECCHI{Ecchi} FANTASY{Fantasy} HAREM{Harem} HISTORICAL{Historical} HORROR{Horror} ISEKAI{Isekai} JOSEI{Josei} KIDS{Kids} MARTIAL_ARTS{Martial arts} MECHA{Mecha} MILITARY{Military} MUSIC{Music} MYSTERY{Mystery} PSYCHOLOGICAL{Psychological} ROMANCE{Romance} SCHOOL{School} SCI_FI{Sci-Fi} SEINEN{Seinen} SHOJO{Shojo} SHONEN{Shonen} SLICE_OF_LIFE{Slice of life} SPORTS{Sports} SUPERNATURAL{Supernatural} THRILLER{Thriller} other{{value}}}'**
+  String genreName(String value);
+
   /// No description provided for @releaseDatesUpdated.
   ///
   /// In en, this message translates to:

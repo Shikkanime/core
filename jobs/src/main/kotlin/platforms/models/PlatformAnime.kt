@@ -14,7 +14,11 @@ data class PlatformAnime(
     val id: String,
     val platform: Platform,
     val images: List<PlatformImage>,
-    val localizations: List<PlatformAnimeLocalization>
+    val localizations: List<PlatformAnimeLocalization>,
+    val url: String? = null,
+    val ageRating: AgeRating? = null,
+    val studio: String? = null,
+    val genres: Set<Genre> = emptySet()
 ) {
     // Identity title this anime is looked up and deduplicated with, computed from its localizations
     val normalizedTitle: String by lazy { canonicalTitle(localizations.associate { it.locale to it.title }) }
@@ -35,7 +39,8 @@ data class PlatformAnime(
             updatedAt = null,
             animeId = null,
             platform = platform,
-            platformId = id
+            platformId = id,
+            url = url
         )
 
     /**
@@ -55,7 +60,10 @@ data class PlatformAnime(
                 id = null,
                 createdAt = null,
                 updatedAt = null,
-                normalizedTitle = normalizedTitle
+                normalizedTitle = normalizedTitle,
+                ageRating = ageRating,
+                studio = studio,
+                genres = genres
             ),
             images = images.map(PlatformImage::toModel),
             localizations = localizations.map(PlatformAnimeLocalization::toModel),

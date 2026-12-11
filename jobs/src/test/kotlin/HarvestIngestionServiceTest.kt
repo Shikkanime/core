@@ -811,5 +811,57 @@ class HarvestIngestionServiceTest {
                 savedEpisodes.map { it.releases.single().platformId }
             )
         }
+
+        @Test
+        @DisplayName("should merge genres, fill missing studio from lower priority source, and keep platform urls")
+        fun `should merge genres fill missing studio and keep platform urls`() {
+            // Given: Crunchyroll owns priority with no studio, Prime Video provides studio + extra genre
+            every { animeService.findAllByNormalizedTitles(any()) } returns emptyMap()
+            val savedAnime = slot<AnimeWithChildren>()
+            every { animeService.save(capture(savedAnime)) } answers { stored(firstArg()) }
+            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder().build()
+
+            val crunchyroll = harvestedAnime(
+                id = "GP5HJ84D2",
+                title = "TOUGEN ANKI",
+                platform = Platform.CRUNCHYROLL,
+                url = "https://www.crunchyroll.com/fr/series/GP5HJ84D2/tougen-anki",
+                ageRating = AgeRating.AGE_16,
+                studio = null,
+                genres = setOf(Genre.ACTION, Genre.SUPERNATURAL)
+            )
+            val prime = harvestedAnime(
+                id = "0LT5I796GDNEXFC0NA9A653MJR",
+                title = "TOUGEN ANKI",
+                platform = Platform.PRIME_VIDEO,
+                url = "https://www.primevideo.com/-/fr/detail/0LT5I796GDNEXFC0NA9A653MJR",
+                ageRating = AgeRating.AGE_12,
+                studio = "Studio Hibari",
+                genres = setOf(Genre.ACTION, Genre.FANTASY, Genre.HORROR)
+            )
+
+            // When
+            ingestionService.saveAll(
+                listOf(
+                    harvest(true, harvestedEpisode(crunchyroll, id = "EP-CR")),
+                    harvest(true, harvestedEpisode(prime, id = "EP-PV"))
+                )
+            )
+
+            // Then: Crunchyroll's ageRating wins, Prime fills studio, genres union, each link keeps its URL
+            assertEquals(AgeRating.AGE_16, savedAnime.captured.anime.ageRating)
+            assertEquals("Studio Hibari", savedAnime.captured.anime.studio)
+            assertEquals(
+                setOf(Genre.ACTION, Genre.SUPERNATURAL, Genre.FANTASY, Genre.HORROR),
+                savedAnime.captured.anime.genres
+            )
+            assertEquals(
+                mapOf(
+                    Platform.CRUNCHYROLL to "https://www.crunchyroll.com/fr/series/GP5HJ84D2/tougen-anki",
+                    Platform.PRIME_VIDEO to "https://www.primevideo.com/-/fr/detail/0LT5I796GDNEXFC0NA9A653MJR"
+                ),
+                savedAnime.captured.platforms.associate { it.platform to it.url }
+            )
+        }
     }
 }

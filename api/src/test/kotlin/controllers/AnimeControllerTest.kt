@@ -8,7 +8,9 @@ import fr.shikkanime.database.builders.impl.ImageMockKBuilder
 import fr.shikkanime.database.services.AnimeService
 import fr.shikkanime.ktor.ControllerBinder
 import fr.shikkanime.ktor.configureDefaultModules
+import fr.shikkanime.models.AgeRating
 import fr.shikkanime.models.Country
+import fr.shikkanime.models.Genre
 import fr.shikkanime.models.ImageType
 import fr.shikkanime.models.Platform
 import io.ktor.client.request.*
@@ -53,6 +55,9 @@ class AnimeControllerTest {
         anime = AnimeMockKBuilder {
             id = Uuid.random()
             normalizedTitle = "Title"
+            ageRating = AgeRating.AGE_16
+            studio = "Studio Hibari"
+            genres = setOf(Genre.ACTION, Genre.FANTASY)
         }.build()
         images = listOf(
             ImageMockKBuilder {
@@ -74,6 +79,7 @@ class AnimeControllerTest {
                 id = Uuid.random()
                 platform = Platform.ANIMATION_DIGITAL_NETWORK
                 platformId = "123"
+                url = "https://animationdigitalnetwork.com/video/123-title"
             }.build()
         )
     }.build()
@@ -122,6 +128,14 @@ class AnimeControllerTest {
                 // Then
                 assertEquals(HttpStatusCode.OK, response.status)
                 assertTrue(body.contains("/v1/images/$imageId?v="))
+                assertTrue(body.contains("\"ageRating\":\"AGE_16\""))
+                assertTrue(body.contains("\"studio\":\"Studio Hibari\""))
+                assertTrue(body.contains("\"genres\":[\"ACTION\",\"FANTASY\"]"))
+                assertTrue(
+                    body.contains(
+                        "\"url\":\"https://animationdigitalnetwork.com/video/123-title\""
+                    )
+                )
             }
 
         @Test

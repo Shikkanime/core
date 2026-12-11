@@ -17,6 +17,7 @@ internal object AnimePlatformTable : ShikkTable(ANIME_PLATFORM_TABLE_NAME) {
     )
     val platform = enumerationByName<Platform>("platform", 30)
     val platformId = varchar("platform_id", 255)
+    val url = varchar("url", 1000).nullable()
 
     init {
         // The unique key is the triple, never (platform, platform_id): several stored animes can
@@ -35,6 +36,7 @@ internal class AnimePlatformEntity(id: EntityID<Uuid>) :
     var anime by AnimePlatformTable.anime
     var platform by AnimePlatformTable.platform
     var platformId by AnimePlatformTable.platformId
+    var url by AnimePlatformTable.url
 
     override fun toModel(): AnimePlatform =
         AnimePlatform(
@@ -43,6 +45,7 @@ internal class AnimePlatformEntity(id: EntityID<Uuid>) :
             updatedAt = updatedAt,
             animeId = anime.value,
             platform = platform,
-            platformId = platformId
+            platformId = platformId,
+            url = url
         )
 }

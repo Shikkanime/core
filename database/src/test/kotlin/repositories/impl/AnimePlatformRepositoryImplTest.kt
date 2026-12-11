@@ -123,6 +123,58 @@ class AnimePlatformRepositoryImplTest {
 
             // Then
             assertEquals(first.id, second.id)
+            assertEquals(first.updatedAt, second.updatedAt)
+        }
+
+        @Test
+        @DisplayName("should persist and update the platform url when changed")
+        fun `should persist and update the platform url when changed`() {
+            // Given
+            val anime = savedAnime()
+            val first = transaction {
+                platformRepository.save(
+                    AnimePlatformMockKBuilder {
+                        id = Uuid.random()
+                        animeId = anime.id
+                        platform = Platform.CRUNCHYROLL
+                        platformId = "GP5HJ84D2"
+                        url = "https://www.crunchyroll.com/fr/series/GP5HJ84D2"
+                    }.build()
+                )
+            }
+
+            // When
+            val unchanged = transaction {
+                platformRepository.save(
+                    AnimePlatformMockKBuilder {
+                        id = Uuid.random()
+                        animeId = anime.id
+                        platform = Platform.CRUNCHYROLL
+                        platformId = "GP5HJ84D2"
+                        url = "https://www.crunchyroll.com/fr/series/GP5HJ84D2"
+                    }.build()
+                )
+            }
+            val updated = transaction {
+                platformRepository.save(
+                    AnimePlatformMockKBuilder {
+                        id = Uuid.random()
+                        animeId = anime.id
+                        platform = Platform.CRUNCHYROLL
+                        platformId = "GP5HJ84D2"
+                        url = "https://www.crunchyroll.com/fr/series/GP5HJ84D2/tougen-anki"
+                    }.build()
+                )
+            }
+
+            // Then
+            assertEquals(first.id, unchanged.id)
+            assertEquals(first.updatedAt, unchanged.updatedAt)
+            assertEquals(first.id, updated.id)
+            assertEquals(
+                "https://www.crunchyroll.com/fr/series/GP5HJ84D2/tougen-anki",
+                updated.url
+            )
         }
 
         @Test

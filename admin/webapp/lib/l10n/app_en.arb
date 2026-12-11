@@ -188,6 +188,25 @@
     }
   },
   "manualAdjustment": "Adjusted manually",
+  "ageRating": "Age rating",
+  "studio": "Studio",
+  "genres": "Genres",
+  "ageRatingName": "{value, select, ALL{All ages} AGE_10{10+} AGE_12{12+} AGE_16{16+} AGE_18{18+} other{{value}}}",
+  "@ageRatingName": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "genreName": "{value, select, ACTION{Action} ADVENTURE{Adventure} COMEDY{Comedy} DRAMA{Drama} ECCHI{Ecchi} FANTASY{Fantasy} HAREM{Harem} HISTORICAL{Historical} HORROR{Horror} ISEKAI{Isekai} JOSEI{Josei} KIDS{Kids} MARTIAL_ARTS{Martial arts} MECHA{Mecha} MILITARY{Military} MUSIC{Music} MYSTERY{Mystery} PSYCHOLOGICAL{Psychological} ROMANCE{Romance} SCHOOL{School} SCI_FI{Sci-Fi} SEINEN{Seinen} SHOJO{Shojo} SHONEN{Shonen} SLICE_OF_LIFE{Slice of life} SPORTS{Sports} SUPERNATURAL{Supernatural} THRILLER{Thriller} other{{value}}}",
+  "@genreName": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "releaseDatesUpdated": "{count, plural, =1{Release date updated for 1 episode} other{Release dates updated for {count} episodes}}",
   "@releaseDatesUpdated": {
     "placeholders": {

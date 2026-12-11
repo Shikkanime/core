@@ -1,7 +1,10 @@
 package fr.shikkanime.database.entities
 
+import fr.shikkanime.database.enumSet
+import fr.shikkanime.models.AgeRating
 import fr.shikkanime.models.Anime
 import fr.shikkanime.models.AnimeWithChildren
+import fr.shikkanime.models.Genre
 import fr.shikkanime.models.ModelConvertible
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.dao.UuidEntityClass
@@ -13,6 +16,9 @@ internal const val ANIME_TABLE_ID = ANIME_TABLE_NAME + ID
 internal object AnimeTable : ShikkTable(ANIME_TABLE_NAME) {
     val normalizedTitle = varchar("normalized_title", 255)
         .uniqueIndex()
+    val ageRating = enumerationByName<AgeRating>("age_rating", 20).nullable()
+    val studio = varchar("studio", 255).nullable()
+    val genres = enumSet<Genre>("genres", 1000).clientDefault { emptySet() }
 }
 
 internal class AnimeEntity(id: EntityID<Uuid>) :
@@ -21,6 +27,9 @@ internal class AnimeEntity(id: EntityID<Uuid>) :
     companion object : UuidEntityClass<AnimeEntity>(AnimeTable)
 
     var normalizedTitle by AnimeTable.normalizedTitle
+    var ageRating by AnimeTable.ageRating
+    var studio by AnimeTable.studio
+    var genres by AnimeTable.genres
 
     /**
      * Maps this row to the flat anime identity.
@@ -37,6 +46,9 @@ internal class AnimeEntity(id: EntityID<Uuid>) :
             id = id.value,
             createdAt = createdAt,
             updatedAt = updatedAt,
-            normalizedTitle = normalizedTitle
+            normalizedTitle = normalizedTitle,
+            ageRating = ageRating,
+            studio = studio,
+            genres = genres
         )
 }

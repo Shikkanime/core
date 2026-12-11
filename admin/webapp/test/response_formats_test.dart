@@ -17,7 +17,9 @@ import 'package:shikkanime_admin/core/settings/response_format.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
 import 'package:shikkanime_admin/models/anime/anime_detail_model.dart';
 import 'package:shikkanime_admin/models/anime/anime_summary_model.dart';
+import 'package:shikkanime_admin/models/enums/age_rating.dart';
 import 'package:shikkanime_admin/models/enums/content_locale.dart';
+import 'package:shikkanime_admin/models/enums/genre.dart';
 import 'package:shikkanime_admin/models/enums/image_type.dart';
 import 'package:shikkanime_admin/models/enums/platform.dart';
 import 'package:shikkanime_admin/models/episode/bulk_release_dates_result_model.dart';
@@ -120,6 +122,46 @@ void main() {
       expect(anime.localizations, hasLength(2));
       expect(anime.platforms, hasLength(2));
       expect(anime.images.first.type, ImageType.BANNER);
+      expect(anime.ageRating, isNull);
+      expect(anime.studio, isNull);
+      expect(anime.genres, isEmpty);
+      expect(anime.platforms.first.url, isNull);
+    });
+
+    test('decodes anime detail ageRating, studio, genres, and platform url', () {
+      final platformBytes = <int>[
+        0x08, 0x01, // field 1: CRUNCHYROLL
+        0x12, 0x04, ...utf8.encode('1000'), // field 2: platformId
+        0x1a, 0x0f, ...utf8.encode('https://cr.test'), // field 3: url
+      ];
+      final payload = Uint8List.fromList([
+        0x0a, 0x04, ...utf8.encode('id-1'), // field 1: id
+        0x12, 0x04, ...utf8.encode('Test'), // field 2: normalizedTitle
+        0x32, platformBytes.length, ...platformBytes, // field 6: platforms
+        0x48, 0x03, // field 9: AGE_16
+        0x52, 0x06, ...utf8.encode('Hibari'), // field 10: studio
+        0x58, 0x00, // field 11: ACTION
+        0x58, 0x05, // field 11: FANTASY
+      ]);
+
+      final anime = AnimeDetailModel.fromJson(
+        decodeProtobuf(payload, animeDetailModelProtoSchema),
+      );
+
+      expect(anime.ageRating, AgeRating.AGE_16);
+      expect(anime.studio, 'Hibari');
+      expect(anime.genres, [Genre.ACTION, Genre.FANTASY]);
+      expect(anime.platforms.single.url, 'https://cr.test');
+
+      final allAgesPayload = Uint8List.fromList([
+        0x0a, 0x04, ...utf8.encode('id-1'),
+        0x12, 0x04, ...utf8.encode('Test'),
+        0x48, 0x00, // field 9 explicitly ALL
+      ]);
+      final allAgesAnime = AnimeDetailModel.fromJson(
+        decodeProtobuf(allAgesPayload, animeDetailModelProtoSchema),
+      );
+      expect(allAgesAnime.ageRating, AgeRating.ALL);
     });
 
     test('decodes the episode page', () {

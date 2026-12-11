@@ -8,6 +8,7 @@ import 'package:shikkanime_admin/models/enums/image_type.dart';
 import 'package:shikkanime_admin/models/image/image_model.dart';
 import 'package:shikkanime_admin/views/anime_detail/widgets/image_artwork_row.dart';
 import 'package:shikkanime_admin/views/anime_detail/widgets/localization_block.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Cards of one anime: its identity, audit columns, platforms, translations and artwork.
 ///
@@ -49,6 +50,16 @@ class AnimeHeader extends StatelessWidget {
               children: [
                 DetailInfoRow(label: localizations.identifier, value: anime.id),
                 DetailInfoRow(
+                  label: localizations.ageRating,
+                  value: anime.ageRating == null
+                      ? '—'
+                      : localizations.ageRatingName(anime.ageRating!.name),
+                ),
+                DetailInfoRow(
+                  label: localizations.studio,
+                  value: anime.studio ?? '—',
+                ),
+                DetailInfoRow(
                   label: localizations.createdAt,
                   value: formatOptionalDateTime(anime.createdAt),
                 ),
@@ -56,6 +67,33 @@ class AnimeHeader extends StatelessWidget {
                   label: localizations.updatedAt,
                   value: formatOptionalDateTime(anime.updatedAt),
                 ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DetailSectionTitle(title: localizations.genres),
+                const SizedBox(height: 8),
+                if (anime.genres.isEmpty)
+                  const EmptyDetailValue()
+                else
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final genre in anime.genres)
+                        Chip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(localizations.genreName(genre.name)),
+                        ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -77,13 +115,27 @@ class AnimeHeader extends StatelessWidget {
                     runSpacing: 6,
                     children: [
                       for (final platform in anime.platforms)
-                        Chip(
-                          visualDensity: VisualDensity.compact,
-                          label: Text(
-                            '${localizations.platformName(platform.platform.name)} '
-                            '#${platform.platformId}',
+                        if (platform.url == null)
+                          Chip(
+                            visualDensity: VisualDensity.compact,
+                            label: Text(
+                              '${localizations.platformName(platform.platform.name)} '
+                              '#${platform.platformId}',
+                            ),
+                          )
+                        else
+                          ActionChip(
+                            visualDensity: VisualDensity.compact,
+                            avatar: const Icon(Icons.open_in_new, size: 16),
+                            label: Text(
+                              '${localizations.platformName(platform.platform.name)} '
+                              '#${platform.platformId}',
+                            ),
+                            onPressed: () => launchUrl(
+                              Uri.parse(platform.url!),
+                              webOnlyWindowName: '_blank',
+                            ),
                           ),
-                        ),
                     ],
                   ),
               ],

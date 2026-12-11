@@ -380,6 +380,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manualAdjustment => 'Adjusted manually';
 
   @override
+  String get ageRating => 'Age rating';
+
+  @override
+  String get studio => 'Studio';
+
+  @override
+  String get genres => 'Genres';
+
+  @override
+  String ageRatingName(String value) {
+    String _temp0 = intl.Intl.selectLogic(value, {
+      'ALL': 'All ages',
+      'AGE_10': '10+',
+      'AGE_12': '12+',
+      'AGE_16': '16+',
+      'AGE_18': '18+',
+      'other': '$value',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String genreName(String value) {
+    String _temp0 = intl.Intl.selectLogic(value, {
+      'ACTION': 'Action',
+      'ADVENTURE': 'Adventure',
+      'COMEDY': 'Comedy',
+      'DRAMA': 'Drama',
+      'ECCHI': 'Ecchi',
+      'FANTASY': 'Fantasy',
+      'HAREM': 'Harem',
+      'HISTORICAL': 'Historical',
+      'HORROR': 'Horror',
+      'ISEKAI': 'Isekai',
+      'JOSEI': 'Josei',
+      'KIDS': 'Kids',
+      'MARTIAL_ARTS': 'Martial arts',
+      'MECHA': 'Mecha',
+      'MILITARY': 'Military',
+      'MUSIC': 'Music',
+      'MYSTERY': 'Mystery',
+      'PSYCHOLOGICAL': 'Psychological',
+      'ROMANCE': 'Romance',
+      'SCHOOL': 'School',
+      'SCI_FI': 'Sci-Fi',
+      'SEINEN': 'Seinen',
+      'SHOJO': 'Shojo',
+      'SHONEN': 'Shonen',
+      'SLICE_OF_LIFE': 'Slice of life',
+      'SPORTS': 'Sports',
+      'SUPERNATURAL': 'Supernatural',
+      'THRILLER': 'Thriller',
+      'other': '$value',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String releaseDatesUpdated(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

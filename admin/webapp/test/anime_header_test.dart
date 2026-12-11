@@ -113,4 +113,49 @@ void main() {
       (ImageType.TITLE, 'https://cdn.example.com/title.png'),
     ]);
   });
+
+  testWidgets('renders age rating, studio, genre chips, and clickable platform links', (
+    tester,
+  ) async {
+    final anime = AnimeDetailModel.fromJson({
+      'id': 'anime-id',
+      'normalizedTitle': 'Tougen Anki',
+      'ageRating': 'AGE_16',
+      'studio': 'Studio Hibari',
+      'genres': ['ACTION', 'FANTASY'],
+      'localizations': <dynamic>[],
+      'images': <dynamic>[],
+      'platforms': [
+        {
+          'platform': 'ANIMATION_DIGITAL_NETWORK',
+          'platformId': '1311',
+          'url': 'https://animationdigitalnetwork.com/video/1311-tougen-anki',
+        },
+      ],
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: AnimeHeader(
+              anime: anime,
+              isSavingImage: false,
+              onUpdateImage: (_, _) async => null,
+              onResetImage: (_) async => null,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('16+'), findsOneWidget);
+    expect(find.text('Studio Hibari'), findsOneWidget);
+    expect(find.text('Action'), findsOneWidget);
+    expect(find.text('Fantasy'), findsOneWidget);
+    expect(find.byType(ActionChip), findsOneWidget);
+    expect(find.text('ADN #1311'), findsOneWidget);
+  });
 }

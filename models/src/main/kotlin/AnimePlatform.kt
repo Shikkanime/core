@@ -15,5 +15,6 @@ data class AnimePlatform(
     override val updatedAt: LocalDateTime?,
     val animeId: Uuid?,
     val platform: Platform,
-    val platformId: String
+    val platformId: String,
+    val url: String? = null
 ) : ShikkModel(id, createdAt, updatedAt)

@@ -7,9 +7,12 @@ import fr.shikkanime.jobs.SmartHttpClient
 import fr.shikkanime.jobs.SmartResponse
 import fr.shikkanime.jobs.platforms.models.PlatformAnime
 import fr.shikkanime.jobs.platforms.models.PlatformEpisode
+import fr.shikkanime.models.AgeRating
+import fr.shikkanime.models.AnimePlatform
 import fr.shikkanime.models.AnimeWithChildren
 import fr.shikkanime.models.Episode
 import fr.shikkanime.models.EpisodeWithChildren
+import fr.shikkanime.models.Genre
 import fr.shikkanime.models.Platform
 import fr.shikkanime.models.canonicalTitle
 import org.koin.core.annotation.Single
@@ -108,7 +111,8 @@ internal class HarvestIngestionService(
     private fun saveAnime(episodes: List<PlatformEpisode>, existing: AnimeWithChildren?): Uuid {
         val harvests = episodes.map(PlatformEpisode::anime)
             .distinctBy { it.platform to it.id }
-        val bestHarvested = harvests.minBy { it.platform.sortIndex }
+            .sortedBy { it.platform.sortIndex }
+        val bestHarvested = harvests.first()
         val storedSortIndex = existing?.platforms?.minOfOrNull { it.platform.sortIndex }
         val keepsStoredMetadata = storedSortIndex != null &&
             storedSortIndex < bestHarvested.platform.sortIndex
@@ -125,7 +129,13 @@ internal class HarvestIngestionService(
         val resolvedTitle = preservedTitle ?: model.anime.normalizedTitle
         val saved = animeService.save(
             model.copy(
-                anime = model.anime.copy(id = existing?.id, normalizedTitle = resolvedTitle),
+                anime = model.anime.copy(
+                    id = existing?.id,
+                    normalizedTitle = resolvedTitle,
+                    ageRating = resolveAgeRating(harvests, existing, keepsStoredMetadata),
+                    studio = resolveStudio(harvests, existing, keepsStoredMetadata),
+                    genres = mergeGenres(harvests, existing)
+                ),
                 // An empty child list persists nothing: the stored rows are neither rewritten nor deleted
                 images = if (keepsStoredMetadata)
                     emptyList()
@@ -136,11 +146,87 @@ internal class HarvestIngestionService(
                 else
                     model.localizations,
                 // Every source link is persisted, whatever source owns the metadata
-                platforms = harvests.map(PlatformAnime::toPlatformModel)
+                platforms = resolvePlatforms(harvests, existing)
             )
         )
 
         return requireNotNull(saved.id)
+    }
+
+    /**
+     * Resolves the canonical age rating according to source priority, keeping or falling back when a
+     * source omits it.
+     *
+     * @param sortedHarvests harvested shows ordered from best to lowest [Platform.sortIndex].
+     * @param existing stored anime aggregate, or `null` on creation.
+     * @param keepsStoredMetadata whether an even better stored platform owns editorial fields.
+     * @return resolved [AgeRating], or `null` when no source provides one.
+     */
+    private fun resolveAgeRating(
+        sortedHarvests: List<PlatformAnime>,
+        existing: AnimeWithChildren?,
+        keepsStoredMetadata: Boolean
+    ): AgeRating? =
+        if (keepsStoredMetadata)
+            existing?.ageRating ?: sortedHarvests.firstNotNullOfOrNull(PlatformAnime::ageRating)
+        else
+            sortedHarvests.firstNotNullOfOrNull(PlatformAnime::ageRating) ?: existing?.ageRating
+
+    /**
+     * Resolves the animation studio according to source priority, filling missing values from
+     * lower-priority platforms (such as Prime Video when Crunchyroll omits it).
+     *
+     * @param sortedHarvests harvested shows ordered from best to lowest [Platform.sortIndex].
+     * @param existing stored anime aggregate, or `null` on creation.
+     * @param keepsStoredMetadata whether an even better stored platform owns editorial fields.
+     * @return resolved studio name, or `null` when no source provides one.
+     */
+    private fun resolveStudio(
+        sortedHarvests: List<PlatformAnime>,
+        existing: AnimeWithChildren?,
+        keepsStoredMetadata: Boolean
+    ): String? =
+        if (keepsStoredMetadata)
+            existing?.studio ?: sortedHarvests.firstNotNullOfOrNull(PlatformAnime::studio)
+        else
+            sortedHarvests.firstNotNullOfOrNull(PlatformAnime::studio) ?: existing?.studio
+
+    /**
+     * Unions normalized genres across the stored aggregate and all harvested sources.
+     *
+     * @param harvests harvested shows of the current batch.
+     * @param existing stored anime aggregate, or `null` on creation.
+     * @return merged [Genre] set.
+     */
+    private fun mergeGenres(
+        harvests: List<PlatformAnime>,
+        existing: AnimeWithChildren?
+    ): Set<Genre> =
+        existing?.genres.orEmpty() + harvests.flatMap(PlatformAnime::genres)
+
+    /**
+     * Maps harvested platform links while preserving an already stored URL if the current harvest
+     * omits it.
+     *
+     * @param harvests harvested shows of the current batch.
+     * @param existing stored anime aggregate, or `null` on creation.
+     * @return platform source links ready to persist.
+     */
+    private fun resolvePlatforms(
+        harvests: List<PlatformAnime>,
+        existing: AnimeWithChildren?
+    ): List<AnimePlatform> {
+        val existingUrls = existing?.platforms
+            ?.associate { (it.platform to it.platformId) to it.url }
+            .orEmpty()
+
+        return harvests.map { harvested ->
+            val link = harvested.toPlatformModel()
+            if (link.url == null)
+                link.copy(url = existingUrls[link.platform to link.platformId])
+            else
+                link
+        }
     }
 
     /**

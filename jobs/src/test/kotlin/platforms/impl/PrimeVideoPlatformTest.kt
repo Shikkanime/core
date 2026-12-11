@@ -123,8 +123,11 @@ class PrimeVideoPlatformTest {
      * @param extraEpisode The key of an extra episode fixture to append, `null` for none.
      * @return The serialized page payload.
      */
-    private fun seriesPage(extraEpisode: String? = null): String =
-        """{"body":{"atf":{"state":${atfState(seasons = "{}")}},"btf":{"state":${btfState(
+    private fun seriesPage(
+        extraEpisode: String? = null,
+        header: String = seriesHeader()
+    ): String =
+        """{"body":{"atf":{"state":${atfState(header = header, seasons = "{}")}},"btf":{"state":${btfState(
             episodes = episodeEntities("episode1", "episode2") +
                 (extraEpisode?.let { "," + episodeEntities(it) }.orEmpty()),
             selves = selves("episode1", "episode2") +
@@ -210,13 +213,30 @@ class PrimeVideoPlatformTest {
     ): String =
         """{"pageTitleId":"$pageTitleId","detail":{"headerDetail":{"$pageTitleId":$header}},"seasons":$seasons}"""
 
-    private fun seriesHeader(): String =
-        """{"title":"Boruto - Naruto Next Generations","parentTitle":"Boruto - Naruto Next Generations",""" +
-            """"synopsis":"La suite de Naruto.","entityType":"TV Show","titleType":"season","seasonNumber":1,""" +
+    private fun seriesHeader(
+        ratingBadgeId: String? = null,
+        genres: List<Pair<String, String>> = emptyList(),
+        producers: List<String> = emptyList(),
+        studiosDistributor: List<String> = emptyList()
+    ): String {
+        val ratingJson = ratingBadgeId?.let {
+            ""","ratingBadge":{"id":"$it","displayText":"$it"}"""
+        }.orEmpty()
+        val genresJson = genres.joinToString(",") { (id, text) ->
+            """{"id":"$id","text":"$text"}"""
+        }
+        val producersJson = producers.joinToString(",") { """{"name":"$it"}""" }
+        val studiosJson = studiosDistributor.joinToString(",") { "\"$it\"" }
+        return """{"title":"Boruto - Naruto Next Generations",""" +
+            """"parentTitle":"Boruto - Naruto Next Generations",""" +
+            """"synopsis":"La suite de Naruto.","entityType":"TV Show","titleType":"season",""" +
+            """"seasonNumber":1,"genres":[$genresJson],""" +
+            """"contributors":{"producers":[$producersJson]},"studios":[$studiosJson]$ratingJson,""" +
             """"images":{"covershot":"https://m.media-amazon.com/images/covershot.jpg",""" +
             """"heroshot":"https://m.media-amazon.com/images/heroshot.jpg",""" +
             """"packshot":"https://m.media-amazon.com/images/packshot.jpg",""" +
             """"titleLogo":"https://m.media-amazon.com/images/titlelogo.png"}}"""
+    }
 
     private fun movieHeader(): String =
         """{"title":"One Piece Film : Red","synopsis":"Le film.","entityType":"Movie","titleType":"movie",""" +
@@ -658,6 +678,35 @@ class PrimeVideoPlatformTest {
             val episode = episodes.single { it.number == 4 }
             assertEquals(listOf(Locale.DE_DE, Locale.JA_JP).toSet(), episode.audioLocales.toSet())
             assertEquals(Country.DE, episode.localizations.single().country)
+        }
+
+        @Test
+        @DisplayName(
+            "should harvest age rating, producer studio, genres, and url while ignoring distributors"
+        )
+        fun shouldHarvestMetadataIgnoringDistributorStudios() = runTest {
+            // Given: Prime puts the distributor in `studios` and the animation studio in `contributors.producers`
+            val header = seriesHeader(
+                ratingBadgeId = "16+",
+                genres = listOf(
+                    "av_genre_anime" to "Anime",
+                    "av_genre_action" to "Action",
+                    "av_genre_fantasy" to "Fantastique",
+                    "av_genre_horror" to "Horreur"
+                ),
+                producers = listOf("Studio Hibari"),
+                studiosDistributor = listOf("Anime Digital Network")
+            )
+            val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPage(header = header)))
+
+            // When
+            val anime = harvest(client).first().anime
+
+            // Then
+            assertEquals(AgeRating.AGE_16, anime.ageRating)
+            assertEquals("Studio Hibari", anime.studio)
+            assertEquals("https://www.primevideo.com/-/fr/detail/$SHOW_ID", anime.url)
+            assertEquals(setOf(Genre.ACTION, Genre.FANTASY, Genre.HORROR), anime.genres)
         }
     }
 

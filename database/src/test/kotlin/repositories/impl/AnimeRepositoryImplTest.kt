@@ -14,7 +14,9 @@ import fr.shikkanime.database.entities.AnimeTable
 import fr.shikkanime.database.repositories.AnimeLocalizationRepository
 import fr.shikkanime.database.repositories.AnimePlatformRepository
 import fr.shikkanime.database.repositories.ImageRepository
+import fr.shikkanime.models.AgeRating
 import fr.shikkanime.models.AnimeWithChildren
+import fr.shikkanime.models.Genre
 import fr.shikkanime.models.ImageType
 import fr.shikkanime.models.Locale
 import fr.shikkanime.models.Platform
@@ -286,6 +288,48 @@ class AnimeRepositoryImplTest {
             assertEquals("Rilakkuma", byId.anime.normalizedTitle)
             assertEquals(animeId, byTitle.anime.id)
             assertEquals("Rilakkuma", byTitle.anime.normalizedTitle)
+        }
+
+        @Test
+        @DisplayName("should persist and update age rating, studio, and genres when changed")
+        fun `should persist and update age rating, studio, and genres when changed`() {
+            // Given
+            val animeId = Uuid.random()
+            val initial = AnimeMockKBuilder {
+                id = animeId
+                normalizedTitle = "Tougen Anki"
+                ageRating = AgeRating.AGE_16
+                studio = "Studio Hibari"
+                genres = setOf(Genre.ACTION, Genre.FANTASY)
+            }.build()
+            val first = transaction { animeRepository.save(initial) }
+
+            // When: unchanged save skips update
+            val unchanged = transaction { animeRepository.save(initial) }
+
+            // Then
+            assertEquals(first.updatedAt, unchanged.updatedAt)
+            assertEquals(AgeRating.AGE_16, unchanged.ageRating)
+            assertEquals("Studio Hibari", unchanged.studio)
+            assertEquals(setOf(Genre.ACTION, Genre.FANTASY), unchanged.genres)
+
+            // When: updated metadata applies cleanly
+            val updated = transaction {
+                animeRepository.save(
+                    AnimeMockKBuilder {
+                        id = animeId
+                        normalizedTitle = "Tougen Anki"
+                        ageRating = AgeRating.AGE_18
+                        studio = "Studio Hibari"
+                        genres = setOf(Genre.ACTION, Genre.FANTASY, Genre.HORROR)
+                    }.build()
+                )
+            }
+
+            // Then
+            assertEquals(AgeRating.AGE_18, updated.ageRating)
+            assertEquals("Studio Hibari", updated.studio)
+            assertEquals(setOf(Genre.ACTION, Genre.FANTASY, Genre.HORROR), updated.genres)
         }
     }
 

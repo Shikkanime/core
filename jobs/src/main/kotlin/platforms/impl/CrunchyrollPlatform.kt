@@ -7,7 +7,10 @@ import fr.shikkanime.jobs.platforms.StreamingPlatform
 import fr.shikkanime.jobs.platforms.exceptions.MissingAudioLocaleException
 import fr.shikkanime.jobs.platforms.exceptions.TeaserEpisodeException
 import fr.shikkanime.jobs.platforms.models.*
+import fr.shikkanime.jobs.platforms.parseAgeRating
+import fr.shikkanime.jobs.platforms.parseGenres
 import fr.shikkanime.jobs.platforms.sanitizeText
+import fr.shikkanime.jobs.platforms.sanitizeUrl
 import fr.shikkanime.models.*
 import io.ktor.http.*
 import kotlinx.coroutines.CancellationException
@@ -519,6 +522,11 @@ internal data class CrunchyrollBrowseObject(
         ).first.sanitizeText()
             ?: return null
         val artwork = images ?: seriesMetadata?.images
+        val seriesSlug = slugTitle?.takeIf(String::isNotBlank)
+        val seriesUrl = if (seriesSlug != null)
+            "$BASE_URL/${country.code.lowercase()}/series/$seriesId/$seriesSlug"
+        else
+            "$BASE_URL/${country.code.lowercase()}/series/$seriesId"
 
         return PlatformAnime(
             id = seriesId,
@@ -538,7 +546,11 @@ internal data class CrunchyrollBrowseObject(
                         firstNonBlank(description, seriesMetadata?.description)
                     ).sanitizeText()
                 )
-            )
+            ),
+            url = sanitizeUrl(seriesUrl),
+            ageRating = seriesMetadata?.resolveAgeRating(),
+            studio = null,
+            genres = seriesMetadata?.resolveGenres().orEmpty()
         )
     }
 
@@ -681,11 +693,45 @@ internal data class CrunchyrollMediaImage(
 )
 
 @Serializable
+internal data class CrunchyrollMaturityRating(
+    val rating: String? = null,
+    val level: String? = null
+)
+
+@Serializable
 internal data class CrunchyrollSeries(
     val title: String? = null,
     val description: String? = null,
-    val images: CrunchyrollImages? = null
-)
+    val images: CrunchyrollImages? = null,
+    @SerialName("extended_maturity_rating")
+    val extendedMaturityRating: CrunchyrollMaturityRating? = null,
+    @SerialName("maturity_ratings")
+    val maturityRatings: List<String> = emptyList(),
+    @SerialName("tenant_categories")
+    val tenantCategories: List<String> = emptyList(),
+    val keywords: List<String> = emptyList()
+) {
+    /**
+     * Resolves the canonical [AgeRating] from the structured CR rating first, falling back to
+     * legacy US TV ratings (`maturity_ratings`).
+     *
+     * @return the normalized [AgeRating], or `null` when absent.
+     */
+    fun resolveAgeRating(): AgeRating? =
+        parseAgeRating(extendedMaturityRating?.rating)
+            ?: parseAgeRating(extendedMaturityRating?.level)
+            ?: maturityRatings.firstNotNullOfOrNull(::parseAgeRating)
+
+    /**
+     * Resolves canonical genres from Crunchyroll's categories and descriptive keywords.
+     *
+     * Seasonal tags such as `summer-2025` are ignored by [parseGenres].
+     *
+     * @return deduplicated canonical [Genre] set.
+     */
+    fun resolveGenres(): Set<Genre> =
+        parseGenres(tenantCategories + keywords)
+}
 
 @Serializable
 internal data class CrunchyrollVersion(

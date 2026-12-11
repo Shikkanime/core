@@ -10,7 +10,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AnimePlatformDto(
     val platform: Platform,
-    val platformId: String
+    val platformId: String,
+    val url: String? = null
 )
 
 /**
@@ -23,5 +24,6 @@ data class AnimePlatformDto(
 fun AnimePlatform.toDto(): AnimePlatformDto =
     AnimePlatformDto(
         platform = platform,
-        platformId = platformId
+        platformId = platformId,
+        url = url
     )

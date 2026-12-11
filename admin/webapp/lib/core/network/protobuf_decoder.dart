@@ -104,7 +104,7 @@ dynamic _defaultValue(ProtoField field) {
     ProtoKind.string => field.nullable ? null : '',
     ProtoKind.integer => 0,
     ProtoKind.boolean => false,
-    ProtoKind.enumeration => field.enumValues!.first,
+    ProtoKind.enumeration => field.nullable ? null : field.enumValues!.first,
     ProtoKind.message => null,
   };
 }

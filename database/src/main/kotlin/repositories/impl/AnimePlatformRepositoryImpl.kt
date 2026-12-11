@@ -1,5 +1,6 @@
 package fr.shikkanime.database.repositories.impl
 
+import fr.shikkanime.core.TimeUtils
 import fr.shikkanime.database.entities.AnimePlatformEntity
 import fr.shikkanime.database.entities.AnimePlatformTable
 import fr.shikkanime.database.repositories.AnimePlatformRepository
@@ -40,6 +41,9 @@ internal class AnimePlatformRepositoryImpl(
             .limit(1)
             .firstOrNull()
 
+    override fun hasChanged(stored: AnimePlatformEntity, candidate: AnimePlatform): Boolean =
+        stored.url != candidate.url
+
     override fun findAllByAnimeIds(animeIds: List<Uuid>): Map<Uuid?, List<AnimePlatform>> =
         AnimePlatformEntity.find { AnimePlatformTable.anime inList animeIds }
             .map(AnimePlatformEntity::toModel)
@@ -51,11 +55,16 @@ internal class AnimePlatformRepositoryImpl(
             animePlatform.platform,
             animePlatform.platformId
         )
+            .ifExistsAndHasChanged(animePlatform) { candidate ->
+                url = candidate.url
+                updatedAt = TimeUtils.now()
+            }
             .newIfNotExists(animePlatform.id) {
                 // The row belongs to the anime its source link already references
                 this.anime = animeRepository.getReference(requireNotNull(animePlatform.animeId))
                 platform = animePlatform.platform
                 platformId = animePlatform.platformId
+                url = animePlatform.url
             }
             .applyFlush()
             .toModel()

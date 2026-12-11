@@ -21,4 +21,5 @@ const animePlatformModelProtoSchema = ProtoSchema({
     ],
   ),
   2: ProtoField('platformId', ProtoKind.string),
+  3: ProtoField('url', ProtoKind.string, nullable: true),
 });

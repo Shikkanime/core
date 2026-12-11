@@ -17,6 +17,7 @@ class AnimePlatformMockKBuilder(
     var animeId: Uuid? = null
     var platform: Platform? = null
     var platformId: String? = null
+    var url: String? = null
 
     init {
         configuration(this)
@@ -31,15 +32,17 @@ class AnimePlatformMockKBuilder(
         animeId?.let { every { mockK.animeId } returns it }
         platform?.let { every { mockK.platform } returns it }
         platformId?.let { every { mockK.platformId } returns it }
+        every { mockK.url } returns url
 
-        every { mockK.copy(any(), any(), any(), any(), any(), any()) } answers {
+        every { mockK.copy(any(), any(), any(), any(), any(), any(), any()) } answers {
             AnimePlatform(
                 id = firstArg(),
                 createdAt = secondArg(),
                 updatedAt = thirdArg(),
                 animeId = arg(3),
                 platform = arg(4),
-                platformId = arg(5)
+                platformId = arg(5),
+                url = arg(6)
             )
         }
 

@@ -6,7 +6,11 @@ import fr.shikkanime.jobs.SmartResponse
 import fr.shikkanime.jobs.platforms.StreamingPlatform
 import fr.shikkanime.jobs.platforms.exceptions.MissingAudioLocaleException
 import fr.shikkanime.jobs.platforms.models.*
+import fr.shikkanime.jobs.platforms.parseAgeRating
+import fr.shikkanime.jobs.platforms.parseGenres
+import fr.shikkanime.jobs.platforms.sanitizeStudio
 import fr.shikkanime.jobs.platforms.sanitizeText
+import fr.shikkanime.jobs.platforms.sanitizeUrl
 import fr.shikkanime.ktor.defaultJson
 import fr.shikkanime.models.*
 import io.ktor.client.HttpClient
@@ -315,6 +319,12 @@ class PrimeVideoPlatform(
                     .firstOrNull(String::isNotBlank)
                     ?.let { cdnImage(it, CDN_THUMBNAIL_FROM_4X3) },
             logoImage = showImages?.titleLogo?.takeIf(String::isNotBlank),
+            ageRating = parseAgeRating(header.ratingBadge?.id)
+                ?: parseAgeRating(header.ratingBadge?.displayText),
+            studio = header.contributors?.producers?.firstNotNullOfOrNull {
+                sanitizeStudio(it.name)
+            },
+            genres = parseGenres(header.genres.flatMap { listOfNotNull(it.id, it.text) }),
             isMovie = header.entityType == "Movie" || header.titleType == "movie"
         )
 
@@ -491,7 +501,7 @@ class PrimeVideoPlatform(
         country: Country,
         language: String
     ): List<PlatformEpisode> {
-        val anime = show.toPlatformAnime(country) ?: return emptyList()
+        val anime = show.toPlatformAnime(country, language) ?: return emptyList()
 
         return show.seasons.flatMap { season ->
             season.episodes.mapNotNull { card ->
@@ -776,10 +786,14 @@ class PrimeVideoPlatform(
      * Converts a harvested show into the platform anime domain entity.
      *
      * @param country Target country distribution, used as the key of the produced localization.
+     * @param language Page language segment used in the canonical Prime Video detail URL.
      * @return The normalized [PlatformAnime], or `null` when the show carries no usable title.
      * @see [PlatformAnime]
      */
-    private fun PvShowData.toPlatformAnime(country: Country): PlatformAnime? {
+    private fun PvShowData.toPlatformAnime(
+        country: Country,
+        language: String
+    ): PlatformAnime? {
         val animeTitle = (parentTitle ?: title)?.sanitizeText() ?: return null
 
         return PlatformAnime(
@@ -798,7 +812,11 @@ class PrimeVideoPlatform(
                     title = animeTitle,
                     description = synopsis.sanitizeText()
                 )
-            )
+            ),
+            url = sanitizeUrl("$BASE_URL/-/$language/detail/$compactId"),
+            ageRating = ageRating,
+            studio = studio,
+            genres = genres
         )
     }
 
@@ -901,6 +919,9 @@ private data class PvShowData(
     val carouselImage: String?,
     val thumbnailImage: String?,
     val logoImage: String?,
+    val ageRating: AgeRating? = null,
+    val studio: String? = null,
+    val genres: Set<Genre> = emptySet(),
     val isMovie: Boolean,
     val seasons: List<PvSeasonData> = emptyList()
 )
@@ -994,7 +1015,32 @@ internal data class PrimeVideoHeader(
     val releaseDate: String? = null,
     val audioTracks: List<String> = emptyList(),
     val subtitles: List<String> = emptyList(),
-    val images: PrimeVideoImages? = null
+    val images: PrimeVideoImages? = null,
+    val ratingBadge: PrimeVideoRatingBadge? = null,
+    val genres: List<PrimeVideoGenre> = emptyList(),
+    val contributors: PrimeVideoContributors? = null
+)
+
+@Serializable
+internal data class PrimeVideoRatingBadge(
+    val id: String? = null,
+    val displayText: String? = null
+)
+
+@Serializable
+internal data class PrimeVideoGenre(
+    val id: String? = null,
+    val text: String? = null
+)
+
+@Serializable
+internal data class PrimeVideoContributors(
+    val producers: List<PrimeVideoContributor> = emptyList()
+)
+
+@Serializable
+internal data class PrimeVideoContributor(
+    val name: String? = null
 )
 
 @Serializable

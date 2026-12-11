@@ -200,7 +200,10 @@ class AnimationDigitalNetworkPlatformTest {
         showImageHorizontal2x: String = "https://image.animationdigitalnetwork.com/" +
             "show/$showId/100x100/landscape-with-logo",
         showType: AdnType = AdnType.EPS,
-        showGenres: List<String> = listOf("Animation japonaise", "Action")
+        showGenres: List<String> = listOf("Animation japonaise", "Action"),
+        showAge: String? = "16+",
+        showUrl: String? = "https://animationdigitalnetwork.com/video/$showId-one-piece",
+        showProductionStudio: String? = "Toei Animation"
     ): String = """
         {
           "id": $id,
@@ -224,7 +227,10 @@ class AnimationDigitalNetworkPlatformTest {
             "image2x": "https://image.animationdigitalnetwork.com/show/$showId/100x100/portrait-with-logo",
             "imageHorizontal2x": "$showImageHorizontal2x",
             "type": "${showType.name}",
-            "genres": [${showGenres.joinToString(", ") { "\"$it\"" }}]
+            "genres": [${showGenres.joinToString(", ") { "\"$it\"" }}],
+            "age": ${showAge?.let { "\"$it\"" } ?: "null"},
+            "url": ${showUrl?.let { "\"$it\"" } ?: "null"},
+            "productionStudio": ${showProductionStudio?.let { "\"$it\"" } ?: "null"}
           }
         }
     """.trimIndent()
@@ -1468,6 +1474,48 @@ class AnimationDigitalNetworkPlatformTest {
 
             // Then the platform does not implement the simulcast filter yet, unlike master
             assertEquals(listOf("1"), episodes.map(PlatformEpisode::id))
+        }
+
+        @Test
+        @DisplayName("should harvest show age rating, studio, normalized genres, and url")
+        fun `should harvest show age rating studio normalized genres and url`() = runTest {
+            // Given
+            val platform = platform(
+                smartHttpClient(
+                    calendar(
+                        video(
+                            1,
+                            showId = 1311,
+                            showTitle = "TOUGEN ANKI",
+                            showAge = "16+",
+                            showUrl = "https://animationdigitalnetwork.com/video/1311-tougen-anki",
+                            showProductionStudio = "Studio Hibari",
+                            showGenres = listOf(
+                                "Animation japonaise",
+                                "Action",
+                                "Comédie",
+                                "Fantasy",
+                                "Seinen"
+                            )
+                        )
+                    )
+                )
+            )
+
+            // When
+            val anime = platform.episodes().single().anime
+
+            // Then
+            assertEquals(AgeRating.AGE_16, anime.ageRating)
+            assertEquals("Studio Hibari", anime.studio)
+            assertEquals(
+                "https://animationdigitalnetwork.com/video/1311-tougen-anki",
+                anime.url
+            )
+            assertEquals(
+                setOf(Genre.ACTION, Genre.COMEDY, Genre.FANTASY, Genre.SEINEN),
+                anime.genres
+            )
         }
     }
 }

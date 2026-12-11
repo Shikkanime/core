@@ -95,16 +95,24 @@ fun harvestedAnime(
     title: String = "Title",
     description: String = "Description",
     platform: Platform = Platform.ANIMATION_DIGITAL_NETWORK,
-    image: String = "https://example.test/banner.png"
+    image: String = "https://example.test/banner.png",
+    url: String? = null,
+    ageRating: AgeRating? = null,
+    studio: String? = null,
+    genres: Set<Genre> = emptySet()
 ): PlatformAnime =
     PlatformAnimeMockKBuilder {
         this.id = id
         this.platform = platform
         normalizedTitle = canonicalTitle(mapOf(Country.FR.defaultLocale to title))
+        this.url = url
+        this.ageRating = ageRating
+        this.studio = studio
+        this.genres = genres
         images = listOf(
             PlatformImageMockKBuilder {
                 type = ImageType.BANNER
-                url = image
+                this.url = image
             }.build()
         )
         localizations = listOf(

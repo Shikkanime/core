@@ -1246,6 +1246,69 @@ class CrunchyrollPlatformTest {
         }
 
         @Test
+        @DisplayName(
+            "should prefer extended_maturity_rating, filter seasonal tags, and build series url"
+        )
+        fun `should map crunchyroll age rating genres and url`() = runTest {
+            // Given
+            val platform = platform(
+                smartHttpClient(
+                    browseObjects = listOf(episode(id = "EP1", seriesId = "GP5HJ84D2")),
+                    seriesObjects = listOf(
+                        series(
+                            id = "GP5HJ84D2",
+                            title = "TOUGEN ANKI",
+                            slugTitle = "tougen-anki",
+                            extendedMaturityRating = "16",
+                            maturityRatings = listOf("TV-14"),
+                            tenantCategories = listOf("Supernaturel", "Action", "Shônen"),
+                            keywords = listOf("summer-2025", "fall-2025", "shonen")
+                        )
+                    )
+                )
+            )
+
+            // When
+            val anime = platform.episodes().single().anime
+
+            // Then
+            assertEquals(AgeRating.AGE_16, anime.ageRating)
+            assertNull(anime.studio)
+            assertEquals(
+                "https://www.crunchyroll.com/fr/series/GP5HJ84D2/tougen-anki",
+                anime.url
+            )
+            assertEquals(setOf(Genre.SUPERNATURAL, Genre.ACTION, Genre.SHONEN), anime.genres)
+        }
+
+        @Test
+        @DisplayName("should fall back to maturity_ratings and url without slug when absent")
+        fun `should fall back to maturity ratings and url without slug`() = runTest {
+            // Given
+            val platform = platform(
+                smartHttpClient(
+                    browseObjects = listOf(episode(id = "EP1", seriesId = "GP5HJ84D2")),
+                    seriesObjects = listOf(
+                        series(
+                            id = "GP5HJ84D2",
+                            title = "TOUGEN ANKI",
+                            slugTitle = "",
+                            extendedMaturityRating = null,
+                            maturityRatings = listOf("TV-14")
+                        )
+                    )
+                )
+            )
+
+            // When
+            val anime = platform.episodes().single().anime
+
+            // Then
+            assertEquals(AgeRating.AGE_12, anime.ageRating)
+            assertEquals("https://www.crunchyroll.com/fr/series/GP5HJ84D2", anime.url)
+        }
+
+        @Test
         @DisplayName("should reuse the same anime instance for episodes of the same series")
         fun `should reuse the same anime instance for episodes of the same series`() = runTest {
             // Given
@@ -1616,21 +1679,36 @@ class CrunchyrollPlatformTest {
             id: String = "SERIES1",
             title: String = "One Piece",
             description: String? = "Tagline\\r\\n\\r\\nPirates summary",
-            withImages: Boolean = true
+            withImages: Boolean = true,
+            slugTitle: String? = "one-piece",
+            extendedMaturityRating: String? = null,
+            maturityRatings: List<String> = emptyList(),
+            tenantCategories: List<String> = emptyList(),
+            keywords: List<String> = emptyList()
         ): String {
             val images = if (withImages) "${imagesJson("series-$id")}," else ""
+            val extendedJson = extendedMaturityRating
+                ?.let { """{"system":"cr-tv","rating":"$it","level":"M2"}""" }
+                ?: "null"
+            val maturityJson = maturityRatings.joinToString(", ") { "\"$it\"" }
+            val categoriesJson = tenantCategories.joinToString(", ") { "\"$it\"" }
+            val keywordsJson = keywords.joinToString(", ") { "\"$it\"" }
             return """
                 {
                   "id": "$id",
                   "title": "$title",
-                  "slug_title": "one-piece",
+                  "slug_title": ${slugTitle?.let { "\"$it\"" } ?: "null"},
                   "description": ${description?.let { "\"$it\"" } ?: "null"},
                   $images
               "series_metadata": {
                 "id": "$id",
                 "title": "$title",
-                "slug_title": "one-piece",
-                "description": ${description?.let { "\"$it\"" } ?: "null"}
+                "slug_title": ${slugTitle?.let { "\"$it\"" } ?: "null"},
+                "description": ${description?.let { "\"$it\"" } ?: "null"},
+                "extended_maturity_rating": $extendedJson,
+                "maturity_ratings": [$maturityJson],
+                "tenant_categories": [$categoriesJson],
+                "keywords": [$keywordsJson]
               }
             }
         """.trimIndent()

@@ -34,7 +34,7 @@ internal class SetEnumColumnTransformer<T : Enum<T>>(
             ?: error("'$name' can't be associated with any value from ${enumClass.qualifiedName}")
 
     override fun unwrap(value: Set<T>): String =
-        value.joinToString(separator = ",") { it.name }
+        value.sortedBy(Enum<T>::name).joinToString(separator = ",") { it.name }
 
     override fun wrap(value: String): Set<T> =
         if (value.isBlank())
@@ -51,6 +51,9 @@ internal class SetEnumColumnTransformer<T : Enum<T>>(
  * @return the column exposing a [Set] of the enum type.
  * @see [SetEnumColumnTransformer]
  */
-internal inline fun <reified T : Enum<T>> Table.enumSet(name: String): Column<Set<T>> =
-    registerColumn(name, VarCharColumnType())
+internal inline fun <reified T : Enum<T>> Table.enumSet(
+    name: String,
+    length: Int = 255
+): Column<Set<T>> =
+    registerColumn(name, VarCharColumnType(colLength = length))
         .transform(SetEnumColumnTransformer(T::class))

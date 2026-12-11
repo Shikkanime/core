@@ -14,6 +14,7 @@ AnimePlatformModel _$AnimePlatformModelFromJson(Map<String, dynamic> json) =>
         unknownValue: Platform.unknown,
       ),
       json['platformId'] as String,
+      json['url'] as String?,
     );
 
 const _$PlatformEnumMap = {

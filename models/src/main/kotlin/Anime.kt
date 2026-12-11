@@ -16,5 +16,8 @@ data class Anime(
     override val id: Uuid?,
     override val createdAt: LocalDateTime?,
     override val updatedAt: LocalDateTime?,
-    val normalizedTitle: String
+    val normalizedTitle: String,
+    val ageRating: AgeRating? = null,
+    val studio: String? = null,
+    val genres: Set<Genre> = emptySet()
 ) : ShikkModel(id, createdAt, updatedAt)

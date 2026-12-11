@@ -11,8 +11,9 @@ class AnimePlatformModel {
   @JsonKey(unknownEnumValue: Platform.unknown)
   final Platform platform;
   final String platformId;
+  final String? url;
 
-  const AnimePlatformModel(this.platform, this.platformId);
+  const AnimePlatformModel(this.platform, this.platformId, [this.url]);
 
   factory AnimePlatformModel.fromJson(Map<String, dynamic> json) =>
       _$AnimePlatformModelFromJson(json);
