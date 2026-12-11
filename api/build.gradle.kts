@@ -7,6 +7,10 @@ plugins {
 
 application {
     mainClass.set("fr.shikkanime.api.ApplicationKt")
+    applicationDefaultJvmArgs = listOf(
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djava.awt.headless=true"
+    )
 }
 
 dependencies {

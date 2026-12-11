@@ -128,6 +128,8 @@ Configure the proxy via environment variables (all optional):
   - Production Alpine image (`Dockerfile`): `libwebp` (`apk add --no-cache libwebp`).
   - Debian / Ubuntu / CI (`.github/actions/setup/action.yml`): `webp` (`apt-get install -y webp`,
     which ships `libwebp.so.7`).
+  - macOS local development: `webp` (`brew install webp`), automatically discovered in
+    `/opt/homebrew/lib` and `/usr/local/lib`.
 
 ## 4. Adding a New Codec (e.g. AVIF)
 
