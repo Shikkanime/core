@@ -5,6 +5,7 @@ import fr.shikkanime.media.ImageFormat
 import fr.shikkanime.media.validateDimensions
 import fr.shikkanime.media.validateInputSize
 import java.awt.image.BufferedImage
+import java.awt.image.DataBufferInt
 import java.io.IOException
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
@@ -109,6 +110,7 @@ object WebPNativeCodec : NativeImageCodec {
     private const val VP8X_ANIMATION_FLAG = 0x02
     private const val VP8X_MIN_LENGTH = 21
     private const val QUALITY_SCALE = 100f
+    private const val OPAQUE_ALPHA_MASK = 0xFF000000.toInt()
 
     private val LITTLE_ENDIAN_INT = ValueLayout.JAVA_INT_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN)
     private val RIFF_SIGNATURE = byteArrayOf(
@@ -191,8 +193,10 @@ object WebPNativeCodec : NativeImageCodec {
         val height = dimensions.height
         val stride = width * 4
         val outputSize = stride.toLong() * height.toLong()
+        val image = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
+        val pixels = (image.raster.dataBuffer as DataBufferInt).data
 
-        val pixels = Arena.ofConfined().use { arena ->
+        Arena.ofConfined().use { arena ->
             val input = arena.allocateFrom(ValueLayout.JAVA_BYTE, *bytes)
             val output = arena.allocate(outputSize)
 
@@ -206,13 +210,9 @@ object WebPNativeCodec : NativeImageCodec {
             if (decodedPtr == MemorySegment.NULL)
                 throw IOException("Failed to decode WebP image")
 
-            val result = IntArray(width * height)
-            MemorySegment.copy(output, LITTLE_ENDIAN_INT, 0, result, 0, result.size)
-            result
+            MemorySegment.copy(output, LITTLE_ENDIAN_INT, 0, pixels, 0, pixels.size)
         }
 
-        val image = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
-        image.setRGB(0, 0, width, height, pixels, 0, width)
         return image
     }
 
@@ -222,8 +222,7 @@ object WebPNativeCodec : NativeImageCodec {
         val height = image.height
         validateDimensions(width, height)
 
-        val pixels = IntArray(width * height)
-        image.getRGB(0, 0, width, height, pixels, 0, width)
+        val pixels = extractBgraPixels(image)
         val stride = width * 4
         val scaledQuality = (quality.coerceIn(0f, 1f) * QUALITY_SCALE)
 
@@ -254,6 +253,28 @@ object WebPNativeCodec : NativeImageCodec {
                 if (rawPtr != MemorySegment.NULL)
                     lib.webPFree.invoke(rawPtr)
             }
+        }
+    }
+
+    /**
+     * Extracts packed sRGB ARGB pixel ints (little-endian BGRA bytes) from [image], reading the
+     * backing [DataBufferInt] directly for standard `TYPE_INT_ARGB` and `TYPE_INT_RGB` rasters.
+     *
+     * @param image Source raster image.
+     * @return Pixel buffer of length `image.width * image.height`.
+     */
+    private fun extractBgraPixels(image: BufferedImage): IntArray {
+        val expectedLength = image.width * image.height
+        val buffer = (image.raster.dataBuffer as? DataBufferInt)?.data
+        if (buffer != null && buffer.size == expectedLength) {
+            if (image.type == BufferedImage.TYPE_INT_ARGB)
+                return buffer
+            if (image.type == BufferedImage.TYPE_INT_RGB)
+                return IntArray(expectedLength) { index -> buffer[index] or OPAQUE_ALPHA_MASK }
+        }
+
+        return IntArray(expectedLength).also {
+            image.getRGB(0, 0, image.width, image.height, it, 0, image.width)
         }
     }
 

@@ -9,6 +9,9 @@ import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
 
+private const val SUBSAMPLING_OVERSAMPLE_MARGIN = 3
+private const val MAX_SUBSAMPLING_FACTOR = 4
+
 /**
  * High-level image transcoding facade built on top of standard `javax.imageio.ImageIO` and
  * [ImageResizer].
@@ -74,10 +77,85 @@ object ImageConverter {
         lossless: Boolean = false
     ): ByteArray {
         validateInputSize(sourceBytes.size)
-        val decoded = ImageIO.read(ByteArrayInputStream(sourceBytes))
-            ?: throw IOException("Unsupported or unreadable image input")
+        val decoded = decodeForTarget(sourceBytes, width, height)
         val resized = ImageResizer.resize(decoded, width, height)
         return encode(resized, targetFormat, quality, lossless)
+    }
+
+    /**
+     * Decodes [sourceBytes], applying safe uniform `ImageIO` source subsampling when the encoded
+     * image is much larger than `targetWidth x targetHeight`.
+     *
+     * Leaving at least a [SUBSAMPLING_OVERSAMPLE_MARGIN]x margin above the target keeps high-frequency
+     * lineart crisp for the final [ImageResizer] downscale while cutting decode memory and CPU.
+     *
+     * @param sourceBytes Encoded source image bytes.
+     * @param targetWidth Target width in pixels (`<= 0` when proportional or original).
+     * @param targetHeight Target height in pixels (`<= 0` when proportional or original).
+     * @return Decoded [BufferedImage].
+     * @throws IOException If no `ImageIO` reader accepts [sourceBytes] or decoding fails.
+     */
+    private fun decodeForTarget(
+        sourceBytes: ByteArray,
+        targetWidth: Int,
+        targetHeight: Int
+    ): BufferedImage {
+        val stream = ImageIO.createImageInputStream(ByteArrayInputStream(sourceBytes))
+            ?: throw IOException("Unsupported or unreadable image input")
+
+        return stream.use { input ->
+            val readers = ImageIO.getImageReaders(input)
+            if (!readers.hasNext())
+                throw IOException("Unsupported or unreadable image input")
+
+            val reader = readers.next()
+            try {
+                reader.setInput(input, true, true)
+                val srcWidth = reader.getWidth(0)
+                val srcHeight = reader.getHeight(0)
+                validateDimensions(srcWidth, srcHeight)
+
+                val factor = computeSubsamplingFactor(srcWidth, srcHeight, targetWidth, targetHeight)
+                val param = reader.defaultReadParam
+                if (factor > 1)
+                    param.setSourceSubsampling(factor, factor, 0, 0)
+
+                reader.read(0, param) ?: throw IOException("Unsupported or unreadable image input")
+            } catch (e: IOException) {
+                throw e
+            } catch (e: Exception) {
+                throw IOException("Unsupported or unreadable image input", e)
+            } finally {
+                reader.dispose()
+            }
+        }
+    }
+
+    /**
+     * Computes a uniform subsampling factor in `1..MAX_SUBSAMPLING_FACTOR` preserving aspect ratio.
+     *
+     * @param srcWidth Source image width.
+     * @param srcHeight Source image height.
+     * @param targetWidth Target width in pixels (`<= 0` when unspecified).
+     * @param targetHeight Target height in pixels (`<= 0` when unspecified).
+     * @return Subsampling factor (`1` skips subsampling).
+     */
+    private fun computeSubsamplingFactor(
+        srcWidth: Int,
+        srcHeight: Int,
+        targetWidth: Int,
+        targetHeight: Int
+    ): Int {
+        val raw = when {
+            targetWidth > 0 && targetHeight > 0 -> minOf(
+                srcWidth / (targetWidth * SUBSAMPLING_OVERSAMPLE_MARGIN),
+                srcHeight / (targetHeight * SUBSAMPLING_OVERSAMPLE_MARGIN)
+            )
+            targetWidth > 0 -> srcWidth / (targetWidth * SUBSAMPLING_OVERSAMPLE_MARGIN)
+            targetHeight > 0 -> srcHeight / (targetHeight * SUBSAMPLING_OVERSAMPLE_MARGIN)
+            else -> 1
+        }
+        return raw.coerceIn(1, MAX_SUBSAMPLING_FACTOR)
     }
 
     /**

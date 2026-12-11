@@ -106,6 +106,40 @@ class ImageConverterTest {
     }
 
     @Test
+    @DisplayName("should subsample large JPEG and transparent PNG inputs to exact target dimensions")
+    fun `should subsample large JPEG and transparent PNG inputs to exact target dimensions`() {
+        // Given
+        val largeJpeg = encodeSample(2400, 1350, "jpeg")
+        val largePng = encodeSample(2400, 600, "png", withAlpha = true)
+
+        // When
+        val smallBannerWebp = ImageConverter.convert(
+            sourceBytes = largeJpeg,
+            targetFormat = ImageFormat.WEBP,
+            width = 320,
+            height = 180
+        )
+        val smallTitleWebp = ImageConverter.convert(
+            sourceBytes = largePng,
+            targetFormat = ImageFormat.WEBP,
+            width = 240,
+            height = -1
+        )
+        val bannerDecoded = ImageIO.read(ByteArrayInputStream(smallBannerWebp))
+        val titleDecoded = ImageIO.read(ByteArrayInputStream(smallTitleWebp))
+
+        // Then
+        assertNotNull(bannerDecoded)
+        assertEquals(320, bannerDecoded.width)
+        assertEquals(180, bannerDecoded.height)
+        assertNotNull(titleDecoded)
+        assertEquals(240, titleDecoded.width)
+        assertEquals(60, titleDecoded.height)
+        assertEquals(0, (titleDecoded.getRGB(5, 5) ushr 24) and 0xFF)
+        assertEquals(255, (titleDecoded.getRGB(235, 5) ushr 24) and 0xFF)
+    }
+
+    @Test
     @DisplayName("should reject empty or unreadable input bytes")
     fun `should reject empty or unreadable input bytes`() {
         assertThrows<IOException> { ImageConverter.convert(ByteArray(0)) }

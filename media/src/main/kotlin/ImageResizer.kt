@@ -1,14 +1,13 @@
 package fr.shikkanime.media
 
 import fr.shikkanime.models.ImageType
-import java.awt.Graphics2D
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Pure Java2D image resizer supporting proportional scaling and progressive bicubic downscaling.
+ * Pure Java2D image resizer supporting proportional scaling and progressive multi-step scaling.
  *
  * Preserves alpha transparency when present on the source image and computes proportional
  * dimensions whenever either target axis is non-positive (such as [ImageType.CAROUSEL] or
@@ -115,59 +114,52 @@ object ImageResizer {
         while (width > targetWidth * 2 || height > targetHeight * 2) {
             width = if (width > targetWidth * 2) max(targetWidth, width / 2) else targetWidth
             height = if (height > targetHeight * 2) max(targetHeight, height / 2) else targetHeight
-            current = drawScaled(current, width, height, imageType)
+            current = drawScaled(
+                current,
+                width,
+                height,
+                imageType,
+                RenderingHints.VALUE_INTERPOLATION_BILINEAR
+            )
         }
 
-        return if (current.width == targetWidth && current.height == targetHeight)
-            current
+        if (current.width == targetWidth && current.height == targetHeight)
+            return current
+
+        val finalInterpolation = if (current.width < targetWidth || current.height < targetHeight)
+            RenderingHints.VALUE_INTERPOLATION_BICUBIC
         else
-            drawScaled(current, targetWidth, targetHeight, imageType)
+            RenderingHints.VALUE_INTERPOLATION_BILINEAR
+
+        return drawScaled(current, targetWidth, targetHeight, imageType, finalInterpolation)
     }
 
     /**
-     * Renders [source] once into a new [BufferedImage] of size `width x height` with bicubic
-     * interpolation.
+     * Renders [source] once into a new [BufferedImage] of size `width x height` using
+     * [interpolation].
      *
      * @param source Source raster image.
      * @param width Target width in pixels.
      * @param height Target height in pixels.
      * @param imageType Target [BufferedImage] pixel layout.
+     * @param interpolation Java2D [RenderingHints.KEY_INTERPOLATION] hint value.
      * @return Newly rendered [BufferedImage].
      */
     private fun drawScaled(
         source: BufferedImage,
         width: Int,
         height: Int,
-        imageType: Int
+        imageType: Int,
+        interpolation: Any
     ): BufferedImage {
         val output = BufferedImage(width, height, imageType)
         val graphics = output.createGraphics()
         try {
-            applyQualityHints(graphics)
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, interpolation)
             graphics.drawImage(source, 0, 0, width, height, null)
         } finally {
             graphics.dispose()
         }
         return output
-    }
-
-    /**
-     * Configures high-quality bicubic rendering hints on [graphics].
-     *
-     * @param graphics Target [Graphics2D] context.
-     */
-    private fun applyQualityHints(graphics: Graphics2D) {
-        graphics.setRenderingHint(
-            RenderingHints.KEY_INTERPOLATION,
-            RenderingHints.VALUE_INTERPOLATION_BICUBIC
-        )
-        graphics.setRenderingHint(
-            RenderingHints.KEY_RENDERING,
-            RenderingHints.VALUE_RENDER_QUALITY
-        )
-        graphics.setRenderingHint(
-            RenderingHints.KEY_ANTIALIASING,
-            RenderingHints.VALUE_ANTIALIAS_ON
-        )
     }
 }
