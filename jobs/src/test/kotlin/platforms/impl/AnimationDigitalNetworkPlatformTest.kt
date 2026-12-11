@@ -116,6 +116,8 @@ class AnimationDigitalNetworkPlatformTest {
             this.genres = genres
             thumbnail = "https://image.animationdigitalnetwork.com/show/$id/1080x1543/portrait"
             banner = "https://image.animationdigitalnetwork.com/show/$id/1920x1080/landscape"
+            carousel = "https://image.animationdigitalnetwork.com/show/$id/1920x1080/carousel"
+            titleLogo = "https://image.animationdigitalnetwork.com/show/$id/1920x1080/logo"
         }.build()
 
     /**
@@ -1368,6 +1370,74 @@ class AnimationDigitalNetworkPlatformTest {
                 "https://image.animationdigitalnetwork.com/" +
                     "show/1/1920x1080/landscape-with-logo.width=1920,height=1080,quality=100",
                 anime.images.single { it.type == ImageType.BANNER }.url
+            )
+        }
+
+        @Test
+        @DisplayName("should map anime carousel and title from show imageHorizontal2x")
+        fun `should map anime carousel and title from show imageHorizontal2x`() = runTest {
+            // Given
+            val platform = platform(
+                smartHttpClient(
+                    calendar(
+                        video(
+                            1,
+                            showImageHorizontal2x = "https://image.animationdigitalnetwork.com/" +
+                                "show/1/640x360/landscape-with-logo"
+                        )
+                    )
+                )
+            )
+
+            // When
+            val images = platform
+                .episodes()
+                .single()
+                .anime.images
+
+            // Then
+            assertEquals(
+                "https://image.animationdigitalnetwork.com/" +
+                    "show/1/1920x1080/landscape.width=1920,height=1080,quality=100",
+                images.single { it.type == ImageType.CAROUSEL }.url
+            )
+            assertEquals(
+                "https://image.animationdigitalnetwork.com/" +
+                    "show/1/1920x1080/logo.width=1920,quality=100",
+                images.single { it.type == ImageType.TITLE }.url
+            )
+        }
+
+        @Test
+        @DisplayName("should map legacy license url into carousel and title")
+        fun `should map legacy license url into carousel and title`() = runTest {
+            // Given
+            val platform = platform(
+                smartHttpClient(
+                    calendar(
+                        video(
+                            1,
+                            showImageHorizontal2x = "https://image.animationdigitalnetwork.com/" +
+                                "show/1/license_640x360.jpg"
+                        )
+                    )
+                )
+            )
+
+            // When
+            val images = platform
+                .episodes()
+                .single()
+                .anime.images
+
+            // Then
+            assertEquals(
+                "https://image.animationdigitalnetwork.com/show/1/carousel169_1920x1080.jpg",
+                images.single { it.type == ImageType.CAROUSEL }.url
+            )
+            assertEquals(
+                "https://image.animationdigitalnetwork.com/show/1/title_1920x1080.jpg",
+                images.single { it.type == ImageType.TITLE }.url
             )
         }
     }

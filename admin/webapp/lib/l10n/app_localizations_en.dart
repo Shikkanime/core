@@ -276,6 +276,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String imageTypeName(String value) {
     String _temp0 = intl.Intl.selectLogic(value, {
       'BANNER': 'Banner',
+      'CAROUSEL': 'Carousel',
       'THUMBNAIL': 'Thumbnail',
       'TITLE': 'Title',
       'other': '$value',

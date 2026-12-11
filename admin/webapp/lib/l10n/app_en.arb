@@ -134,7 +134,7 @@
       }
     }
   },
-  "imageTypeName": "{value, select, BANNER{Banner} THUMBNAIL{Thumbnail} TITLE{Title} other{{value}}}",
+  "imageTypeName": "{value, select, BANNER{Banner} CAROUSEL{Carousel} THUMBNAIL{Thumbnail} TITLE{Title} other{{value}}}",
   "@imageTypeName": {
     "placeholders": {
       "value": {

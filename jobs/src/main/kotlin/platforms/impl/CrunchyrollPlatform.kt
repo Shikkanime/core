@@ -486,6 +486,10 @@ internal data class CrunchyrollBrowseObject(
     @SerialName("episode_metadata")
     val episodeMetadata: CrunchyrollEpisode? = null
 ) {
+    val fullHDCarousel: String
+        get() = "https://imgsrv.crunchyroll.com/cdn-cgi/image/format=png,quality=100," +
+            "width=1920/keyart/$id-backdrop_wide"
+
     val fullHDTitle: String
         get() = "https://imgsrv.crunchyroll.com/cdn-cgi/image/format=png,quality=100," +
             "width=1920/keyart/$id-title_logo-en-us"
@@ -522,6 +526,7 @@ internal data class CrunchyrollBrowseObject(
             images = listOfNotNull(
                 artwork?.fullHDImage?.let { PlatformImage(ImageType.THUMBNAIL, it) },
                 artwork?.fullHDBanner?.let { PlatformImage(ImageType.BANNER, it) },
+                fullHDCarousel.takeIf { id.isNotBlank() }?.let { PlatformImage(ImageType.CAROUSEL, it) },
                 fullHDTitle.takeIf { id.isNotBlank() }?.let { PlatformImage(ImageType.TITLE, it) }
             ),
             localizations = listOf(

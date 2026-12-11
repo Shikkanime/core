@@ -307,6 +307,8 @@ class PrimeVideoPlatform(
             synopsis = header.synopsis,
             bannerImage = showImages?.covershot
                 ?.let { cdnImage(it, CDN_BANNER) },
+            carouselImage = showImages?.heroshot
+                ?.let { cdnImage(it, CDN_BANNER) },
             thumbnailImage = thumbnails[showId]
                 ?.let { cdnImage(it, CDN_THUMBNAIL) }
                 ?: listOfNotNull(showImages?.packshot, showImages?.titleshot)
@@ -786,6 +788,7 @@ class PrimeVideoPlatform(
             images = listOfNotNull(
                 bannerImage?.let { PlatformImage(ImageType.BANNER, it) },
                 thumbnailImage?.let { PlatformImage(ImageType.THUMBNAIL, it) },
+                carouselImage?.let { PlatformImage(ImageType.CAROUSEL, it) },
                 logoImage?.let { PlatformImage(ImageType.TITLE, it) }
             ),
             localizations = listOf(
@@ -883,6 +886,7 @@ class PrimeVideoPlatform(
  * @param parentTitle The parent title of the show, preferred over [title] when present.
  * @param synopsis The synopsis of the show.
  * @param bannerImage The landscape key art of the show.
+ * @param carouselImage The wide backdrop artwork of the show.
  * @param thumbnailImage The portrait poster of the show.
  * @param logoImage The transparent title logo of the show.
  * @param isMovie Whether the show is a movie rather than a series.
@@ -894,6 +898,7 @@ private data class PvShowData(
     val parentTitle: String?,
     val synopsis: String?,
     val bannerImage: String?,
+    val carouselImage: String?,
     val thumbnailImage: String?,
     val logoImage: String?,
     val isMovie: Boolean,

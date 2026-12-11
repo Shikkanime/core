@@ -487,7 +487,7 @@ abstract class AppLocalizations {
   /// No description provided for @imageTypeName.
   ///
   /// In en, this message translates to:
-  /// **'{value, select, BANNER{Banner} THUMBNAIL{Thumbnail} TITLE{Title} other{{value}}}'**
+  /// **'{value, select, BANNER{Banner} CAROUSEL{Carousel} THUMBNAIL{Thumbnail} TITLE{Title} other{{value}}}'**
   String imageTypeName(String value);
 
   /// No description provided for @metadataLinks.

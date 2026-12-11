@@ -545,6 +545,18 @@ internal data class AdnShow(
             .replace(LANDSCAPE_WITH_LOGO_REGEX, "/landscape-with-logo.$WIDTH_1920_HEIGHT_1080_QUALITY_100")
     }
 
+    val carousel: String by lazy(LazyThreadSafetyMode.NONE) {
+        imageHorizontal2x.replace("license_", "carousel169_")
+            .replace(DIMENSION_REGEX, "1920x1080")
+            .replace(LANDSCAPE_WITH_LOGO_REGEX, "/landscape.$WIDTH_1920_HEIGHT_1080_QUALITY_100")
+    }
+
+    val titleLogo: String by lazy(LazyThreadSafetyMode.NONE) {
+        imageHorizontal2x.replace("license_", "title_")
+            .replace(DIMENSION_REGEX, "1920x1080")
+            .replace(LANDSCAPE_WITH_LOGO_REGEX, "/logo.width=1920,quality=100")
+    }
+
     val isAnimation: Boolean
         get() =
             genres.any { it.contains("Animation") }
@@ -571,7 +583,9 @@ internal data class AdnShow(
             platform = Platform.ANIMATION_DIGITAL_NETWORK,
             images = listOf(
                 PlatformImage(type = ImageType.THUMBNAIL, url = thumbnail),
-                PlatformImage(type = ImageType.BANNER, url = banner)
+                PlatformImage(type = ImageType.BANNER, url = banner),
+                PlatformImage(type = ImageType.CAROUSEL, url = carousel),
+                PlatformImage(type = ImageType.TITLE, url = titleLogo)
             ),
             localizations = listOf(
                 PlatformAnimeLocalization(

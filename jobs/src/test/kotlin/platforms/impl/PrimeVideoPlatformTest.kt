@@ -214,6 +214,7 @@ class PrimeVideoPlatformTest {
         """{"title":"Boruto - Naruto Next Generations","parentTitle":"Boruto - Naruto Next Generations",""" +
             """"synopsis":"La suite de Naruto.","entityType":"TV Show","titleType":"season","seasonNumber":1,""" +
             """"images":{"covershot":"https://m.media-amazon.com/images/covershot.jpg",""" +
+            """"heroshot":"https://m.media-amazon.com/images/heroshot.jpg",""" +
             """"packshot":"https://m.media-amazon.com/images/packshot.jpg",""" +
             """"titleLogo":"https://m.media-amazon.com/images/titlelogo.png"}}"""
 
@@ -373,6 +374,8 @@ class PrimeVideoPlatformTest {
                     ImageType.THUMBNAIL to
                         "https://m.media-amazon.com/images/" +
                             "packshot._UR3120,2340_CR780,0,1560,2340_.jpg",
+                    ImageType.CAROUSEL to
+                        "https://m.media-amazon.com/images/heroshot._UR1920,1080_.jpg",
                     ImageType.TITLE to "https://m.media-amazon.com/images/titlelogo.png"
                 ),
                 anime.images.map { it.type to it.url }

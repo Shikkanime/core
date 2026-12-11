@@ -150,6 +150,7 @@ class _ImageArtworkRowState extends State<ImageArtworkRow> {
                 style: theme.textTheme.bodySmall,
                 decoration: InputDecoration(
                   isDense: true,
+                  hintText: localizations.url,
                   border: const OutlineInputBorder(),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 8,

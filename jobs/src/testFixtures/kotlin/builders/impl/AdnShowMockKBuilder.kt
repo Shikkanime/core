@@ -28,6 +28,8 @@ internal class AdnShowMockKBuilder(
     var genres: List<String>? = null
     var thumbnail: String? = null
     var banner: String? = null
+    var carousel: String? = null
+    var titleLogo: String? = null
 
     init {
         configuration(this)
@@ -44,6 +46,8 @@ internal class AdnShowMockKBuilder(
         genres?.let { every { mockK.genres } returns it }
         thumbnail?.let { every { mockK.thumbnail } returns it }
         banner?.let { every { mockK.banner } returns it }
+        carousel?.let { every { mockK.carousel } returns it }
+        titleLogo?.let { every { mockK.titleLogo } returns it }
 
         every { mockK.toPlatformAnime(any(), any()) } answers { callOriginal() }
 

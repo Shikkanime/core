@@ -1236,6 +1236,10 @@ class CrunchyrollPlatformTest {
                 images.single { it.type == ImageType.BANNER }.url
             )
             assertTrue(
+                images.single { it.type == ImageType.CAROUSEL }.url
+                    .contains("keyart/SERIES1-backdrop_wide")
+            )
+            assertTrue(
                 images.single { it.type == ImageType.TITLE }.url
                     .contains("keyart/SERIES1-title_logo")
             )

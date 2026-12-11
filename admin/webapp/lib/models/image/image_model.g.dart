@@ -19,6 +19,7 @@ ImageModel _$ImageModelFromJson(Map<String, dynamic> json) => ImageModel(
 const _$ImageTypeEnumMap = {
   ImageType.THUMBNAIL: 'THUMBNAIL',
   ImageType.BANNER: 'BANNER',
+  ImageType.CAROUSEL: 'CAROUSEL',
   ImageType.TITLE: 'TITLE',
   ImageType.unknown: 'unknown',
 };

@@ -158,4 +158,31 @@ void main() {
 
     expect(field.enabled, isFalse);
   });
+
+  testWidgets('submits a newly entered url on an empty carousel slot', (
+    tester,
+  ) async {
+    String? submitted;
+
+    await tester.pumpWidget(
+      wrap(
+        row(
+          image: const ImageModel(ImageType.CAROUSEL, ''),
+          onSubmit: (url) async {
+            submitted = url;
+            return null;
+          },
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.edit), findsNothing);
+    expect(find.byIcon(Icons.undo), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'https://carousel');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(submitted, 'https://carousel');
+  });
 }

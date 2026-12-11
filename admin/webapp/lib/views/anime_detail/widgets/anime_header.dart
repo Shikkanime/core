@@ -4,6 +4,7 @@ import 'package:shikkanime_admin/core/widgets/detail_widgets.dart';
 import 'package:shikkanime_admin/core/widgets/metadata_link_chips.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
 import 'package:shikkanime_admin/models/anime/anime_detail_model.dart';
+import 'package:shikkanime_admin/models/enums/image_type.dart';
 import 'package:shikkanime_admin/models/image/image_model.dart';
 import 'package:shikkanime_admin/views/anime_detail/widgets/image_artwork_row.dart';
 import 'package:shikkanime_admin/views/anime_detail/widgets/localization_block.dart';
@@ -138,16 +139,16 @@ class AnimeHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                if (anime.images.isEmpty)
-                  const EmptyDetailValue()
-                else
-                  for (final image in anime.images.displayOrder)
-                    ImageArtworkRow(
-                      image: image,
-                      enabled: !isSavingImage,
-                      onSubmit: (url) => onUpdateImage(image, url),
-                      onReset: () => onResetImage(image),
-                    ),
+                for (final image in anime.images.editableSlots)
+                  ImageArtworkRow(
+                    key: image.type == ImageType.unknown
+                        ? null
+                        : ValueKey(image.type),
+                    image: image,
+                    enabled: !isSavingImage,
+                    onSubmit: (url) => onUpdateImage(image, url),
+                    onReset: () => onResetImage(image),
+                  ),
               ],
             ),
           ),

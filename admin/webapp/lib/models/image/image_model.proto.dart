@@ -12,7 +12,7 @@ const imageModelProtoSchema = ProtoSchema({
   1: ProtoField(
     'type',
     ProtoKind.enumeration,
-    enumValues: ['THUMBNAIL', 'BANNER', 'TITLE'],
+    enumValues: ['THUMBNAIL', 'BANNER', 'CAROUSEL', 'TITLE'],
   ),
   2: ProtoField('url', ProtoKind.string),
   3: ProtoField('manual', ProtoKind.boolean),

@@ -3,6 +3,7 @@ import 'package:shikkanime_admin/models/anime/anime_detail_model.dart';
 import 'package:shikkanime_admin/models/anime/anime_summary_model.dart';
 import 'package:shikkanime_admin/models/enums/image_type.dart';
 import 'package:shikkanime_admin/models/enums/metadata_platform.dart';
+import 'package:shikkanime_admin/models/image/image_model.dart';
 import 'package:shikkanime_admin/models/metadata/metadata_link_model.dart';
 import 'package:shikkanime_admin/models/paged_result.dart';
 
@@ -51,13 +52,28 @@ void main() {
       ],
       'images': [
         {'type': 'BANNER', 'url': 'https://cdn.example.com/banner.jpg'},
+        {'type': 'CAROUSEL', 'url': 'https://cdn.example.com/carousel.jpg'},
+        {'type': 'TITLE', 'url': 'https://cdn.example.com/title.png'},
       ],
     });
 
     expect(anime.createdAt, DateTime(2025, 1, 1, 10));
     expect(anime.updatedAt, isNull);
     expect(anime.localizations.single.description, 'Gomu Gomu no Mi');
-    expect(anime.images.single.type, ImageType.BANNER);
+    expect(
+      anime.images.map((image) => image.type),
+      [ImageType.BANNER, ImageType.CAROUSEL, ImageType.TITLE],
+    );
+    expect(
+      anime.images.editableSlots.map((image) => image.type),
+      [
+        ImageType.THUMBNAIL,
+        ImageType.BANNER,
+        ImageType.CAROUSEL,
+        ImageType.TITLE,
+      ],
+    );
+    expect(anime.images.editableSlots.first.url, isEmpty);
     expect(anime.metadataLinks, isEmpty);
   });
 

@@ -71,6 +71,28 @@ class AnimeImageUseCaseTest {
         }
 
         @Test
+        @DisplayName("should override a carousel artwork")
+        fun `should override a carousel artwork`() {
+            // Given
+            val animeId = Uuid.random()
+            val stored = ImageMockKBuilder {
+                entityId = animeId
+                type = ImageType.CAROUSEL
+                url = "https://carousel"
+                manual = true
+            }.build()
+            every { animeService.saveManualImage(animeId, ImageType.CAROUSEL, "https://carousel") } returns stored
+
+            // When
+            val result = animeImageUseCase.update(animeId, ImageType.CAROUSEL, "https://carousel")
+
+            // Then
+            assertEquals(ImageType.CAROUSEL, result?.type)
+            assertEquals("https://carousel", result?.url)
+            assertTrue(result?.manual == true)
+        }
+
+        @Test
         @DisplayName("should return null when the anime does not exist")
         fun `should return null when the anime does not exist`() {
             // Given

@@ -9,4 +9,4 @@
 ///
 /// [unknown] is a client-side fallback for a value the server does not know yet; it is never
 /// sent on the wire and excluded from the Protobuf enum values.
-enum ImageType { THUMBNAIL, BANNER, TITLE, unknown }
+enum ImageType { THUMBNAIL, BANNER, CAROUSEL, TITLE, unknown }
