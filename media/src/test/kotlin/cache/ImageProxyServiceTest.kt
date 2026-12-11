@@ -153,4 +153,41 @@ class ImageProxyServiceTest {
         assertEquals(2, fetchCount.get())
         assertNotEquals(first.etag, second.etag)
     }
+
+    @Test
+    @DisplayName("should coalesce requests snapped to the same tier and separate distinct tiers")
+    fun `should coalesce requests snapped to the same tier and separate distinct tiers`() {
+        // Given
+        val fetchCount = AtomicInteger(0)
+        val pngBytes = samplePng()
+        val service = ImageProxyService(
+            config = ImageProxyConfig(cacheDir = tempDir),
+            fetcher = ImageSourceFetcher {
+                fetchCount.incrementAndGet()
+                pngBytes
+            },
+            startCleanupScheduler = false
+        )
+        val url = "https://cdn.example.test/tiered.png"
+
+        // When
+        val small80 = service.resolve(url, ImageType.THUMBNAIL, requestedWidth = 80)
+        val small200 = service.resolve(url, ImageType.THUMBNAIL, requestedWidth = 200)
+        val medium400 = service.resolve(url, ImageType.THUMBNAIL, requestedWidth = 400)
+
+        val decodedSmall = ImageIO.read(ByteArrayInputStream(small80.bytes))
+        val decodedMedium = ImageIO.read(ByteArrayInputStream(medium400.bytes))
+
+        // Then
+        assertEquals(2, fetchCount.get())
+        assertEquals(small80.etag, small200.etag)
+        assertContentEquals(small80.bytes, small200.bytes)
+        assertNotEquals(small80.etag, medium400.etag)
+        assertNotNull(decodedSmall)
+        assertEquals(200, decodedSmall.width)
+        assertEquals(300, decodedSmall.height)
+        assertNotNull(decodedMedium)
+        assertEquals(400, decodedMedium.width)
+        assertEquals(600, decodedMedium.height)
+    }
 }

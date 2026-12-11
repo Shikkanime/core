@@ -31,6 +31,7 @@ import java.io.IOException
 import java.nio.file.Path
 import javax.imageio.ImageIO
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
@@ -166,5 +167,69 @@ class ImageControllerTest {
 
             // Then
             assertEquals(HttpStatusCode.BadGateway, response.status)
+        }
+
+    @Test
+    @DisplayName("should snap requested width onto per-type tiers and reject non-positive width")
+    fun `should snap requested width onto per-type tiers and reject non-positive width`() =
+        testApplication {
+            // Given
+            val bannerId = Uuid.random()
+            val thumbnailId = Uuid.random()
+            val banner = ImageMockKBuilder {
+                id = bannerId
+                type = ImageType.BANNER
+                url = "https://cdn.example.test/banner.png"
+            }.build()
+            val thumbnail = ImageMockKBuilder {
+                id = thumbnailId
+                type = ImageType.THUMBNAIL
+                url = "https://cdn.example.test/thumb.png"
+            }.build()
+            every { imageService.findById(bannerId) } returns banner
+            every { imageService.findById(thumbnailId) } returns thumbnail
+            val pngBytes = samplePng()
+            val proxy = ImageProxyService(
+                config = ImageProxyConfig(cacheDir = tempDir),
+                fetcher = ImageSourceFetcher { pngBytes },
+                startCleanupScheduler = false
+            )
+            val canonicalHash = imageVersionHash(banner.url, banner.type, ImageFormat.WEBP)
+            val tierHash = imageVersionHash(banner.url, banner.type, ImageFormat.WEBP, 160)
+
+            application {
+                configureDefaultModules()
+                registerController(proxy)
+            }
+
+            // When & Then
+            val bannerResized = client.get("/v1/images/$bannerId?v=$canonicalHash&w=160")
+            val decodedBanner = ImageIO.read(ByteArrayInputStream(bannerResized.readRawBytes()))
+            assertEquals(HttpStatusCode.OK, bannerResized.status)
+            assertNotEquals(canonicalHash, tierHash)
+            assertEquals("\"$tierHash\"", bannerResized.headers[HttpHeaders.ETag])
+            assertNotNull(decodedBanner)
+            assertEquals(320, decodedBanner.width)
+            assertEquals(180, decodedBanner.height)
+
+            val thumbResized = client.get("/v1/images/$thumbnailId?w=80")
+            val decodedThumb = ImageIO.read(ByteArrayInputStream(thumbResized.readRawBytes()))
+            assertEquals(HttpStatusCode.OK, thumbResized.status)
+            assertNotNull(decodedThumb)
+            assertEquals(200, decodedThumb.width)
+            assertEquals(300, decodedThumb.height)
+
+            val tier304 = client.get("/v1/images/$bannerId?v=$canonicalHash&w=160") {
+                header(HttpHeaders.IfNoneMatch, "\"$tierHash\"")
+            }
+            assertEquals(HttpStatusCode.NotModified, tier304.status)
+
+            val wrongEtag = client.get("/v1/images/$bannerId?v=$canonicalHash&w=160") {
+                header(HttpHeaders.IfNoneMatch, "\"$canonicalHash\"")
+            }
+            assertEquals(HttpStatusCode.OK, wrongEtag.status)
+
+            assertEquals(HttpStatusCode.BadRequest, client.get("/v1/images/$bannerId?w=0").status)
+            assertEquals(HttpStatusCode.BadRequest, client.get("/v1/images/$bannerId?w=-10").status)
         }
 }

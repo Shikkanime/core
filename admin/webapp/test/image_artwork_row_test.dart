@@ -209,6 +209,11 @@ void main() {
     );
     await tester.pump();
     expect(find.byType(ArtworkPreview), findsOneWidget);
-    expect(find.byType(Image), findsOneWidget);
+    final widget = tester.widget<Image>(find.byType(Image));
+    final networkImage = widget.image as NetworkImage;
+    final uri = Uri.parse(networkImage.url);
+    expect(uri.path, '/v1/images/id-1');
+    expect(uri.queryParameters['v'], 'abc');
+    expect(int.tryParse(uri.queryParameters['w'] ?? ''), greaterThan(0));
   });
 }

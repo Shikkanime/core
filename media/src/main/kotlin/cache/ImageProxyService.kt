@@ -1,6 +1,7 @@
 package fr.shikkanime.media.cache
 
 import fr.shikkanime.media.ImageConverter
+import fr.shikkanime.media.ImageDimensions
 import fr.shikkanime.media.ImageFormat
 import fr.shikkanime.models.Image
 import fr.shikkanime.models.ImageType
@@ -63,26 +64,38 @@ class ImageProxyService(
      * or fetching, resizing, and transcoding once across concurrent callers on miss.
      *
      * @param image Stored artwork metadata carrying source URL and [ImageType].
+     * @param requestedWidth Optional desired display width snapped to role-specific tiers.
      * @return Resolved [ResolvedImage] ready for HTTP streaming.
      * @throws IOException If the image failed recently, cannot be fetched, or cannot be transcoded.
+     * @throws IllegalArgumentException If [requestedWidth] is non-null and `<= 0`.
      * @see [ImageConverter.convert]
+     * @see [targetImageDimensions]
      */
-    fun resolve(image: Image): ResolvedImage =
-        resolve(image.url, image.type)
+    fun resolve(image: Image, requestedWidth: Int? = null): ResolvedImage =
+        resolve(image.url, image.type, requestedWidth)
 
     /**
-     * Resolves [url] resized to [type] in [ImageProxyConfig.targetFormat], serving from
-     * [ImageDiskCache] on hit or fetching, resizing, and transcoding once across concurrent callers.
+     * Resolves [url] resized to [type] (or the matching width tier for [requestedWidth]) in
+     * [ImageProxyConfig.targetFormat], serving from [ImageDiskCache] on hit or fetching, resizing,
+     * and transcoding once across concurrent callers.
      *
      * @param url Upstream HTTP(S) source URL.
      * @param type Target [ImageType] carrying canonical dimensions.
+     * @param requestedWidth Optional desired display width snapped to role-specific tiers.
      * @return Resolved [ResolvedImage] ready for HTTP streaming.
      * @throws IOException If the image failed recently, cannot be fetched, or cannot be transcoded.
+     * @throws IllegalArgumentException If [requestedWidth] is non-null and `<= 0`.
      * @see [ImageConverter.convert]
+     * @see [targetImageDimensions]
      */
-    fun resolve(url: String, type: ImageType): ResolvedImage {
+    fun resolve(
+        url: String,
+        type: ImageType,
+        requestedWidth: Int? = null
+    ): ResolvedImage {
+        val target = targetImageDimensions(type, requestedWidth)
         val format = config.targetFormat
-        val key = imageCacheKey(url, type, format)
+        val key = imageCacheKey(url, type, format, requestedWidth)
         val etag = "\"${key.take(16)}\""
 
         diskCache.get(key, format)?.let { bytes ->
@@ -90,7 +103,7 @@ class ImageProxyService(
         }
 
         checkNegativeCache(key)
-        return resolveWithSingleFlight(url, type, key, etag, format)
+        return resolveWithSingleFlight(url, target, key, etag, format)
     }
 
     /**
@@ -125,7 +138,7 @@ class ImageProxyService(
      * Coalesces concurrent cache misses for the same [key] onto a single fetch-and-transcode call.
      *
      * @param url Upstream source URL.
-     * @param type Target [ImageType] carrying canonical dimensions.
+     * @param target Target [ImageDimensions] for the resolved variant.
      * @param key 64-character cache key.
      * @param etag Quoted HTTP entity tag for the variant.
      * @param format Target [ImageFormat].
@@ -133,7 +146,7 @@ class ImageProxyService(
      */
     private fun resolveWithSingleFlight(
         url: String,
-        type: ImageType,
+        target: ImageDimensions,
         key: String,
         etag: String,
         format: ImageFormat
@@ -144,7 +157,7 @@ class ImageProxyService(
             return awaitFuture(existingFuture)
 
         try {
-            val resolved = fetchConvertAndStore(url, type, key, etag, format)
+            val resolved = fetchConvertAndStore(url, target, key, etag, format)
             ownedFuture.complete(resolved)
             return resolved
         } catch (e: Throwable) {
@@ -176,7 +189,7 @@ class ImageProxyService(
      * persists the result atomically.
      *
      * @param url Upstream source URL.
-     * @param type Target [ImageType] carrying canonical dimensions.
+     * @param target Target [ImageDimensions] for resizing.
      * @param key 64-character cache key.
      * @param etag Quoted HTTP entity tag for the variant.
      * @param format Target [ImageFormat].
@@ -184,7 +197,7 @@ class ImageProxyService(
      */
     private fun fetchConvertAndStore(
         url: String,
-        type: ImageType,
+        target: ImageDimensions,
         key: String,
         etag: String,
         format: ImageFormat
@@ -198,8 +211,9 @@ class ImageProxyService(
             val converted = encodeSemaphore.withPermit {
                 ImageConverter.convert(
                     sourceBytes = rawBytes,
-                    type = type,
                     targetFormat = format,
+                    width = target.width,
+                    height = target.height,
                     quality = config.quality
                 )
             }

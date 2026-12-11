@@ -97,9 +97,11 @@ and exposed through `MediaModule` (`@KoinApplication(modules = [..., MediaModule
 by `ImageDiskCache`:
 
 - **On-demand transcoding + single-flight**: `GET /v1/images/{id}` (mounted in both `:api` and
-  `:admin`) resolves the stored `Image` row, checks `If-None-Match` ETags before reading disk, and
-  only downloads/transcodes on cache miss. Concurrent misses for the same key share a single
-  `CompletableFuture`, and parallel encodings are capped by a semaphore.
+  `:admin`) resolves the stored `Image` row, optionally snaps `?w=<px>` onto per-`ImageType` width
+  tiers (`THUMBNAIL`: 200/400/780/1560, `BANNER` & `CAROUSEL`: 320/640/1280/1920, `TITLE`:
+  240/480/960/1920; omitted = canonical size, `<= 0` = HTTP 400), checks `If-None-Match` ETags
+  before reading disk, and only downloads/transcodes on cache miss. Concurrent misses for the same
+  key share a single `CompletableFuture`, and parallel encodings are capped by a semaphore.
 - **Deterministic invalidation**: cache keys and `?v=` query hashes are SHA-256 digests of
   `"<url>|<width>x<height>|<format>"`. Updating an artwork URL in DB or switching `IMAGE_FORMAT`
   automatically produces a new cache key and URL, allowing `Cache-Control: public, max-age=31536000,

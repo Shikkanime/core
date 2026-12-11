@@ -20,6 +20,8 @@ class ArtworkPreview extends StatelessWidget {
     final width = isPortrait ? 40.0 : 80.0;
     final height = isPortrait ? 60.0 : 45.0;
     final preview = image.previewUrl;
+    final targetWidth = (width * MediaQuery.devicePixelRatioOf(context)).ceil();
+    final separator = preview != null && preview.contains('?') ? '&' : '?';
 
     Widget placeholder() => Container(
       width: width,
@@ -41,7 +43,7 @@ class ArtworkPreview extends StatelessWidget {
         child: preview == null || preview.isEmpty
             ? placeholder()
             : Image.network(
-                '${EnvConfig.apiBaseUrl}$preview',
+                '${EnvConfig.apiBaseUrl}$preview${separator}w=$targetWidth',
                 width: width,
                 height: height,
                 fit: image.type == ImageType.TITLE
