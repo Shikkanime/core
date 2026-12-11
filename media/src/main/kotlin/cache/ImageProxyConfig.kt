@@ -4,7 +4,7 @@ import fr.shikkanime.media.ImageConverter
 import fr.shikkanime.media.ImageFormat
 import java.nio.file.Path
 
-private const val DEFAULT_CACHE_DIR = "/app/data/images"
+private const val DEFAULT_CACHE_DIR = "data/images"
 private const val DEFAULT_TTL_DAYS = 14L
 private const val DEFAULT_MAX_MB = 512L
 private const val BYTES_PER_MIB = 1024L * 1024L

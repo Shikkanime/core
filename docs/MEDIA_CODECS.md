@@ -114,7 +114,7 @@ Configure the proxy via environment variables (all optional):
 
 | Variable | Default | Description |
 |---|---|---|
-| `IMAGE_CACHE_DIR` | `/app/data/images` | Directory holding transcoded cache files |
+| `IMAGE_CACHE_DIR` | `data/images` | Directory holding transcoded cache files (`/app/data/images` in Docker) |
 | `IMAGE_CACHE_TTL_DAYS` | `14` | Idle days before an unaccessed entry is evicted |
 | `IMAGE_CACHE_MAX_MB` | `512` | Maximum disk budget in MiB before LRU pruning |
 | `IMAGE_FORMAT` | `WEBP` | Target `ImageFormat` served by the proxy |
