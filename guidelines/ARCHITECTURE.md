@@ -31,8 +31,9 @@ Respect the multi-module project layers and responsibilities:
 - Models must be immutable (`data class` with `val`).
 
 ### `:media` (Image Processing & Codecs)
-- Zero-dependency native image transcoding module built on JDK 25 FFM (`java.lang.foreign`), Java2D, and `javax.imageio.spi`.
+- Native image transcoding and proxy module with zero third-party image/codec libraries, built on JDK 25 FFM (`java.lang.foreign`), Java2D, and `javax.imageio.spi`.
 - Registers native codecs (currently WebP via `libwebp`, extensible to AVIF) with `ImageIO` via `META-INF/services/` and provides `ImageResizer` and `ImageConverter` against `:models`'s `ImageType`.
+- Exposes `MediaModule` (`@Module @ComponentScan("fr.shikkanime.media")`) for Koin injection in application modules (same pattern as `DatabaseModule`).
 
 ### `:database` (Persistence Layer)
 - Manages database access using Exposed and `DatabaseWrapper`.

@@ -7,6 +7,7 @@ import fr.shikkanime.ktor.ControllerBinder
 import fr.shikkanime.ktor.IController
 import fr.shikkanime.ktor.configureDefaultModules
 import fr.shikkanime.ktor.configureSwaggerRoute
+import fr.shikkanime.media.MediaModule
 import fr.shikkanime.media.cache.ImageProxyService
 import io.ktor.server.application.*
 import io.ktor.server.cio.*
@@ -15,24 +16,13 @@ import io.ktor.server.routing.*
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.KoinApplication
 import org.koin.core.annotation.Module
-import org.koin.core.annotation.Single
 import org.koin.plugin.module.dsl.startKoin
 
 @Module
 @ComponentScan("fr.shikkanime.api")
-class AppModule {
-    /**
-     * Provides the shared on-demand image proxy service to controllers.
-     *
-     * @return the process-wide [ImageProxyService] configured from environment variables.
-     * @see [ImageProxyService]
-     */
-    @Suppress("unused")
-    @Single
-    fun imageProxyService(): ImageProxyService = ImageProxyService()
-}
+class AppModule
 
-@KoinApplication(modules = [AppModule::class, DatabaseModule::class])
+@KoinApplication(modules = [AppModule::class, DatabaseModule::class, MediaModule::class])
 class MyApp
 
 /**

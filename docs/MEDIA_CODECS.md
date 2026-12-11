@@ -1,13 +1,14 @@
 # Media Codecs and Image Conversion
 
 This guide explains how the `:media` module provides native `javax.imageio.ImageIO` reading and
-writing, resizing, and format conversion with zero external Maven dependencies, and how to plug in
+writing, resizing, and format conversion with zero third-party codec libraries, and how to plug in
 a new image codec (such as AVIF) cleanly.
 
 ## 1. Architecture
 
-The `:media` module depends only on `:models` (for `ImageType`) and the standard JDK 25 platform
-(`java.desktop` for `BufferedImage` / `ImageIO` and `java.lang.foreign` for Project Panama FFM):
+The `:media` module depends on `:models` (for `ImageType`), `shikkanimeFrameworkKoin` (exposing
+`MediaModule` like `DatabaseModule`), and the standard JDK 25 platform (`java.desktop` for
+`BufferedImage` / `ImageIO` and `java.lang.foreign` for Project Panama FFM):
 
 - **`ImageFormat`**: Registry of supported target formats (`WEBP`, `PNG`, `JPEG`) carrying format
   name, extension, and MIME type.
@@ -91,8 +92,9 @@ val titleWebp = ImageConverter.convert(
 ### On-demand image proxy and bounded disk cache
 
 Instead of pre-converting every harvested image at server startup, `:media` provides
-`ImageProxyService` (`media/src/main/kotlin/cache/ImageProxyService.kt`) backed by
-`ImageDiskCache`:
+`ImageProxyService` (`media/src/main/kotlin/cache/ImageProxyService.kt`), annotated with `@Single`
+and exposed through `MediaModule` (`@KoinApplication(modules = [..., MediaModule::class])`), backed
+by `ImageDiskCache`:
 
 - **On-demand transcoding + single-flight**: `GET /v1/images/{id}` (mounted in both `:api` and
   `:admin`) resolves the stored `Image` row, checks `If-None-Match` ETags before reading disk, and

@@ -4,6 +4,7 @@ import fr.shikkanime.media.ImageConverter
 import fr.shikkanime.media.ImageFormat
 import fr.shikkanime.models.Image
 import fr.shikkanime.models.ImageType
+import org.koin.core.annotation.Single
 import java.io.IOException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -37,6 +38,7 @@ class ResolvedImage(
  * @see [ImageProxyConfig]
  * @see [ImageConverter]
  */
+@Single
 class ImageProxyService(
     val config: ImageProxyConfig = ImageProxyConfig.fromEnv(),
     private val fetcher: ImageSourceFetcher = HttpImageSourceFetcher(),

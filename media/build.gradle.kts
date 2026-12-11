@@ -1,9 +1,11 @@
 plugins {
     id("buildsrc.convention.kotlin-jvm")
+    alias(libs.plugins.shikkanimeFrameworkKoin)
 }
 
 dependencies {
     api(project(":models"))
+    implementation(libs.shikkanimeFrameworkKoin)
     testImplementation(kotlin("test"))
     testImplementation(libs.bundles.testEcosystem)
 }
