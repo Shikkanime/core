@@ -51,7 +51,11 @@ void main() {
         {'platform': 'CRUNCHYROLL', 'platformId': '1000'},
       ],
       'images': [
-        {'type': 'BANNER', 'url': 'https://cdn.example.com/banner.jpg'},
+        {
+          'type': 'BANNER',
+          'url': 'https://cdn.example.com/banner.jpg',
+          'previewUrl': '/v1/images/img-1?v=abc',
+        },
         {'type': 'CAROUSEL', 'url': 'https://cdn.example.com/carousel.jpg'},
         {'type': 'TITLE', 'url': 'https://cdn.example.com/title.png'},
       ],
@@ -64,6 +68,7 @@ void main() {
       anime.images.map((image) => image.type),
       [ImageType.BANNER, ImageType.CAROUSEL, ImageType.TITLE],
     );
+    expect(anime.images.first.previewUrl, '/v1/images/img-1?v=abc');
     expect(
       anime.images.editableSlots.map((image) => image.type),
       [

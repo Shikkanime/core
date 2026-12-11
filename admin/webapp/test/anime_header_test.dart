@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shikkanime_admin/core/widgets/artwork_preview.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
 import 'package:shikkanime_admin/models/anime/anime_detail_model.dart';
 import 'package:shikkanime_admin/models/enums/image_type.dart';
@@ -90,6 +91,8 @@ void main() {
     );
     expect(find.text('Carousel — '), findsOneWidget);
     expect(find.text('Title — '), findsOneWidget);
+    expect(find.byType(ArtworkPreview), findsNWidgets(4));
+    expect(find.textContaining('CORS'), findsNothing);
 
     await tester.enterText(
       find.byType(TextField).at(2),

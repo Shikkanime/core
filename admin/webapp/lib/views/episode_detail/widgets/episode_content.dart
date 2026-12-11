@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shikkanime_admin/core/format/formatters.dart';
 import 'package:shikkanime_admin/core/format/labels.dart';
+import 'package:shikkanime_admin/core/widgets/artwork_preview.dart';
 import 'package:shikkanime_admin/core/widgets/detail_widgets.dart';
 import 'package:shikkanime_admin/core/widgets/image_type_icon.dart';
 import 'package:shikkanime_admin/core/widgets/metadata_link_chips.dart';
@@ -195,22 +196,17 @@ class EpisodeContent extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 DetailSectionTitle(title: localizations.artwork),
-                const SizedBox(height: 4),
-                Text(
-                  localizations.artworkNotDisplayed,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
                 const SizedBox(height: 8),
                 if (episode.images.isEmpty)
                   const EmptyDetailValue()
                 else
                   for (final image in episode.images.displayOrder)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.only(bottom: 8),
                       child: Row(
                         children: [
+                          ArtworkPreview(image: image),
+                          const SizedBox(width: 10),
                           Tooltip(
                             message: localizations.imageTypeName(
                               image.type.name,

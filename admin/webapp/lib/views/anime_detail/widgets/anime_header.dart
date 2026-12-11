@@ -35,7 +35,6 @@ class AnimeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final localizations = AppLocalizations.of(context)!;
 
     return Column(
@@ -131,13 +130,6 @@ class AnimeHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 DetailSectionTitle(title: localizations.artwork),
-                const SizedBox(height: 4),
-                Text(
-                  localizations.artworkNotDisplayed,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
                 const SizedBox(height: 8),
                 for (final image in anime.images.editableSlots)
                   ImageArtworkRow(

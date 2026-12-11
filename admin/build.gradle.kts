@@ -167,6 +167,7 @@ tasks.matching { it.name in setOf("installDist", "distZip", "distTar") }.configu
 
 dependencies {
     implementation(project(":models"))
+    implementation(project(":media"))
     implementation(project(":database"))
     implementation(libs.shikkanimeFrameworkCore)
     implementation(libs.shikkanimeFrameworkKtor)
@@ -174,5 +175,13 @@ dependencies {
 
     testImplementation(kotlin("test"))
     testImplementation(libs.bundles.testEcosystem)
+    testImplementation(libs.shikkanimeFrameworkKtorTest)
     testImplementation(testFixtures(project(":database")))
+}
+
+tasks.test {
+    jvmArgs(
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djava.awt.headless=true"
+    )
 }

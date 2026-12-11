@@ -17,7 +17,14 @@ class ImageModel {
   @JsonKey(defaultValue: false)
   final bool manual;
 
-  const ImageModel(this.type, this.url, {this.manual = false});
+  final String? previewUrl;
+
+  const ImageModel(
+    this.type,
+    this.url, {
+    this.manual = false,
+    this.previewUrl,
+  });
 
   factory ImageModel.fromJson(Map<String, dynamic> json) =>
       _$ImageModelFromJson(json);

@@ -14,6 +14,7 @@ ImageModel _$ImageModelFromJson(Map<String, dynamic> json) => ImageModel(
   ),
   json['url'] as String,
   manual: json['manual'] as bool? ?? false,
+  previewUrl: json['previewUrl'] as String?,
 );
 
 const _$ImageTypeEnumMap = {

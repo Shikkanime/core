@@ -12,6 +12,7 @@ import fr.shikkanime.models.Country
 import fr.shikkanime.models.ImageType
 import fr.shikkanime.models.Platform
 import io.ktor.client.request.*
+import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.routing.*
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.extension.ExtendWith
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
 @ExtendWith(MockKExtension::class)
@@ -114,9 +116,12 @@ class AnimeControllerTest {
 
                 // When
                 val response = client.get("/v1/animes/${anime.anime.id}")
+                val body = response.bodyAsText()
+                val imageId = anime.images.single().id
 
                 // Then
                 assertEquals(HttpStatusCode.OK, response.status)
+                assertTrue(body.contains("/v1/images/$imageId?v="))
             }
 
         @Test

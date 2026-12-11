@@ -1,12 +1,15 @@
 package fr.shikkanime.api
 
+import fr.shikkanime.api.routes.imageRoutes
 import fr.shikkanime.database.DatabaseManager
 import fr.shikkanime.database.DatabaseModule
 import fr.shikkanime.framework.koin.applyTransactionalProxies
 import fr.shikkanime.ktor.ControllerBinder
-import fr.shikkanime.ktor.configureSwaggerRoute
 import fr.shikkanime.ktor.IController
 import fr.shikkanime.ktor.configureDefaultModules
+import fr.shikkanime.ktor.configureSwaggerRoute
+import fr.shikkanime.media.cache.ImageProxyService
+import io.ktor.server.application.*
 import io.ktor.server.cio.*
 import io.ktor.server.engine.*
 import io.ktor.server.routing.*
@@ -38,15 +41,18 @@ fun main() {
     val koin = startKoin<MyApp>().koin
     applyTransactionalProxies(koin)
 
+    val imageProxyService = ImageProxyService()
     val port =
         System.getenv("PORT")?.toIntOrNull()
             ?: 8080
 
     embeddedServer(CIO, port = port) {
         configureDefaultModules()
+        monitor.subscribe(ApplicationStopped) { imageProxyService.close() }
 
         routing {
             configureSwaggerRoute("Shikkanime API", "1.0.0")
+            imageRoutes(koin.get(), imageProxyService)
 
             ControllerBinder.register(
                 this@routing,

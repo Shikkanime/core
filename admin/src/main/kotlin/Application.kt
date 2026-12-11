@@ -1,5 +1,6 @@
 package fr.shikkanime.admin
 
+import fr.shikkanime.admin.routes.imageRoutes
 import fr.shikkanime.admin.usecases.CreateAdminUserUseCase
 import fr.shikkanime.core.LoggerFactory
 import fr.shikkanime.database.DatabaseManager
@@ -9,6 +10,8 @@ import fr.shikkanime.ktor.ControllerBinder
 import fr.shikkanime.ktor.IController
 import fr.shikkanime.ktor.configureDefaultModules
 import fr.shikkanime.ktor.configureSwaggerRoute
+import fr.shikkanime.media.cache.ImageProxyService
+import io.ktor.server.application.*
 import io.ktor.server.cio.*
 import io.ktor.server.engine.*
 import io.ktor.server.routing.*
@@ -46,17 +49,20 @@ fun main() {
     applyTransactionalProxies(koin)
     koin.get<CreateAdminUserUseCase>().execute()
 
+    val imageProxyService = ImageProxyService()
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8081
     logger.info("Starting Admin HTTP Server on port $port...")
 
     embeddedServer(CIO, port = port) {
         configureDefaultModules()
+        monitor.subscribe(ApplicationStopped) { imageProxyService.close() }
 
         routing {
             configureSwaggerRoute("Admin API", "1.0-SNAPSHOT")
 
             // The administration interface is served by the same origin as its API
             webApp()
+            imageRoutes(koin.get(), imageProxyService)
 
             ControllerBinder.register(
                 this@routing,

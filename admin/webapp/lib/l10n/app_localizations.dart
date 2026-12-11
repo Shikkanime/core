@@ -226,12 +226,6 @@ abstract class AppLocalizations {
   /// **'No artwork'**
   String get noArtwork;
 
-  /// No description provided for @artworkNotDisplayed.
-  ///
-  /// In en, this message translates to:
-  /// **'Artwork URLs are listed but not displayed: the image host does not allow requests from this origin (CORS).'**
-  String get artworkNotDisplayed;
-
   /// No description provided for @releaseDate.
   ///
   /// In en, this message translates to:

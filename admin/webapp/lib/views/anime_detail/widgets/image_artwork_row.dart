@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shikkanime_admin/core/widgets/artwork_preview.dart';
 import 'package:shikkanime_admin/core/widgets/image_type_icon.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
 import 'package:shikkanime_admin/models/image/image_model.dart';
@@ -110,9 +111,11 @@ class _ImageArtworkRowState extends State<ImageArtworkRow> {
     final localizations = AppLocalizations.of(context)!;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
+          ArtworkPreview(image: image),
+          const SizedBox(width: 10),
           if (image.manual) ...[
             Tooltip(
               message: localizations.manualArtwork,

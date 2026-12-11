@@ -76,10 +76,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noArtwork => 'No artwork';
 
   @override
-  String get artworkNotDisplayed =>
-      'Artwork URLs are listed but not displayed: the image host does not allow requests from this origin (CORS).';
-
-  @override
   String get releaseDate => 'Release date';
 
   @override

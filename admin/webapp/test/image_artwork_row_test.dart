@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shikkanime_admin/core/widgets/artwork_preview.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
 import 'package:shikkanime_admin/models/enums/image_type.dart';
 import 'package:shikkanime_admin/models/image/image_model.dart';
@@ -184,5 +185,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(submitted, 'https://carousel');
+  });
+
+  testWidgets('renders ArtworkPreview placeholder when previewUrl is absent and Image when set', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(row(image: const ImageModel(ImageType.THUMBNAIL, 'https://a'))),
+    );
+    expect(find.byType(ArtworkPreview), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+
+    await tester.pumpWidget(
+      wrap(
+        row(
+          image: const ImageModel(
+            ImageType.THUMBNAIL,
+            'https://a',
+            previewUrl: '/v1/images/id-1?v=abc',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(ArtworkPreview), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
   });
 }

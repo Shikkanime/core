@@ -7,6 +7,10 @@ abstract final class EnvConfig {
   static String get apiBaseUrl {
     const configured = String.fromEnvironment('API_BASE_URL');
 
-    return configured.isNotEmpty ? configured : Uri.base.origin;
+    if (configured.isNotEmpty) return configured;
+
+    return Uri.base.isScheme('http') || Uri.base.isScheme('https')
+        ? Uri.base.origin
+        : '';
   }
 }

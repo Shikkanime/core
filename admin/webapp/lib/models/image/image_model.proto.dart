@@ -16,4 +16,5 @@ const imageModelProtoSchema = ProtoSchema({
   ),
   2: ProtoField('url', ProtoKind.string),
   3: ProtoField('manual', ProtoKind.boolean),
+  4: ProtoField('previewUrl', ProtoKind.string, nullable: true),
 });

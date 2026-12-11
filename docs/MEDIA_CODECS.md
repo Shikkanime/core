@@ -88,6 +88,35 @@ val titleWebp = ImageConverter.convert(
   height proportionally because those roles declare `height = -1`.
 - Alpha transparency is preserved whenever the source `ColorModel.hasAlpha()` is `true`.
 
+### On-demand image proxy and bounded disk cache
+
+Instead of pre-converting every harvested image at server startup, `:media` provides
+`ImageProxyService` (`media/src/main/kotlin/cache/ImageProxyService.kt`) backed by
+`ImageDiskCache`:
+
+- **On-demand transcoding + single-flight**: `GET /v1/images/{id}` (mounted in both `:api` and
+  `:admin`) resolves the stored `Image` row, checks `If-None-Match` ETags before reading disk, and
+  only downloads/transcodes on cache miss. Concurrent misses for the same key share a single
+  `CompletableFuture`, and parallel encodings are capped by a semaphore.
+- **Deterministic invalidation**: cache keys and `?v=` query hashes are SHA-256 digests of
+  `"<url>|<width>x<height>|<format>"`. Updating an artwork URL in DB or switching `IMAGE_FORMAT`
+  automatically produces a new cache key and URL, allowing `Cache-Control: public, max-age=31536000,
+  immutable`.
+- **Automatic TTL + LRU eviction**: `ImageDiskCache` touches `mtime` lazily (at most once per hour)
+  on reads and runs an hourly background cleanup that removes orphaned `.tmp.` files, evicts files
+  idle longer than `ttlDays`, and prunes least-recently-used entries down to 80% of `maxCacheBytes`.
+- **Negative cache**: failed upstream downloads are cached briefly (`120s` by default) to avoid
+  hammering broken external hosts.
+
+Configure the proxy via environment variables (all optional):
+
+| Variable | Default | Description |
+|---|---|---|
+| `IMAGE_CACHE_DIR` | `/app/data/images` | Directory holding transcoded cache files |
+| `IMAGE_CACHE_TTL_DAYS` | `14` | Idle days before an unaccessed entry is evicted |
+| `IMAGE_CACHE_MAX_MB` | `512` | Maximum disk budget in MiB before LRU pruning |
+| `IMAGE_FORMAT` | `WEBP` | Target `ImageFormat` served by the proxy |
+
 ## 3. Runtime Requirements
 
 - **JDK module**: The trimmed runtime JRE in `Dockerfile` must include `java.desktop` in `jlink`.

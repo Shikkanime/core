@@ -22,7 +22,6 @@
   "updatedAt": "Updated",
   "artwork": "Artwork",
   "noArtwork": "No artwork",
-  "artworkNotDisplayed": "Artwork URLs are listed but not displayed: the image host does not allow requests from this origin (CORS).",
   "releaseDate": "Release date",
   "duration": "Duration",
   "season": "Season",

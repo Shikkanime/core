@@ -33,7 +33,9 @@ class AnimeImageUseCaseTest {
         fun `should return the overridden image when the anime exists`() {
             // Given
             val animeId = Uuid.random()
+            val imageId = Uuid.random()
             val stored = ImageMockKBuilder {
+                id = imageId
                 entityId = animeId
                 type = ImageType.THUMBNAIL
                 url = "https://manual"
@@ -48,6 +50,7 @@ class AnimeImageUseCaseTest {
             assertEquals(ImageType.THUMBNAIL, result?.type)
             assertEquals("https://manual", result?.url)
             assertTrue(result?.manual == true)
+            assertTrue(result.previewUrl?.startsWith("/v1/images/$imageId?v=") == true)
         }
 
         @Test
