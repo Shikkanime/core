@@ -8,6 +8,12 @@ dependencies {
     testImplementation(libs.bundles.testEcosystem)
 }
 
+tasks.register<Sync>("installDist") {
+    from(tasks.jar)
+    from(configurations.runtimeClasspath)
+    into(layout.buildDirectory.dir("install/media/lib"))
+}
+
 tasks.test {
     jvmArgs(
         "--enable-native-access=ALL-UNNAMED",

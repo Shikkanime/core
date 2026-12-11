@@ -40,9 +40,8 @@ jdk.zipfs \
         --strip-debug --no-header-files --no-man-pages --compress=zip-6 \
         --output /opt/jre
 
-# Shared runtime of every module image: the trimmed JRE, the schema provisioner, and an entrypoint
-# that provisions the schema before starting the module.
-FROM alpine:3.22 AS runtime
+# Shared JRE and native image runtime used by every module image and by media-check.
+FROM alpine:3.22 AS jre-runtime
 
 ENV JAVA_HOME=/opt/java \
     PATH=/opt/java/bin:$PATH \
@@ -53,14 +52,16 @@ COPY --from=jre /opt/jre /opt/java
 
 WORKDIR /app
 
-COPY --from=builder /src/database/build/install/database ./database
-COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN apk add --no-cache libwebp \
     && addgroup -S app \
     && adduser -S -G app app \
-    && chmod +x /usr/local/bin/entrypoint.sh \
     && mkdir -p /app/data \
     && chown -R app:app /app
+
+FROM jre-runtime AS runtime
+COPY --from=builder /src/database/build/install/database ./database
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
 USER app
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
@@ -89,3 +90,25 @@ RUN rm -f ./jobs/bin/*.bat
 # application image.
 FROM runtime AS database
 ENV MODULE_NAME=database
+
+# Standalone verification stages for native ImageIO codecs inside the exact production runtime
+# (not pushed as a release image).
+FROM eclipse-temurin:25-jdk-alpine AS media-builder
+WORKDIR /src
+COPY gradlew gradle.properties settings.gradle.kts ./
+COPY gradle ./gradle
+COPY buildSrc ./buildSrc
+COPY models ./models
+COPY media ./media
+# Gradle 9 requires every subproject directory declared in settings.gradle.kts to exist.
+RUN mkdir -p database jobs api admin site && chmod +x gradlew
+ARG GITHUB_ACTOR
+ARG GITHUB_TOKEN
+RUN --mount=type=cache,target=/root/.gradle \
+    GITHUB_ACTOR="${GITHUB_ACTOR}" GITHUB_TOKEN="${GITHUB_TOKEN}" \
+    ./gradlew --no-daemon :media:installDist
+
+FROM jre-runtime AS media-check
+COPY --from=media-builder --chown=app:app /src/media/build/install/media/lib ./media/lib
+USER app
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -cp '/app/media/lib/*' fr.shikkanime.media.MediaSelfCheckKt"]

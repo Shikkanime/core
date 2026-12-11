@@ -171,6 +171,29 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  media-docker-check:
+    name: Media Docker check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and run native media self-check in Alpine container
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker buildx build \
+            --target media-check \
+            --build-arg GITHUB_ACTOR \
+            --build-arg GITHUB_TOKEN \
+            --load \
+            -t shikkanime/core-media-check:local \
+            .
+          docker run --rm shikkanime/core-media-check:local
+
   docker-images:
     name: Docker images (${{ matrix.platform }})
     # Packaging, not a review gate: a pull request proves the code, master proves the images.
@@ -208,6 +231,22 @@ jobs:
 
       - name: Show the built images
         run: docker image ls --filter 'reference=shikkanime/*' --format '{{.Repository}}:{{.Tag}} {{.Size}}'
+
+      # Proves native FFM WebP and headless ImageIO inside the exact production Alpine + jlink JRE
+      # on both amd64 and arm64 runners.
+      - name: Run native media self-check in production runtime
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker buildx build \
+            --target media-check \
+            --build-arg GITHUB_ACTOR \
+            --build-arg GITHUB_TOKEN \
+            --load \
+            -t shikkanime/core-media-check:local \
+            .
+          docker run --rm shikkanime/core-media-check:local
 
       # Proves the runtime of an image end to end: JRE, schema provisioner and the Liquibase
       # wiring, without any service to keep alive.

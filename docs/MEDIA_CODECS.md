@@ -167,3 +167,16 @@ changing callers.
   quality scaling, non-interference with PNG/JPEG `ImageIO.read`, corrupted/animated input
   rejection, and `ImageConverter` resizing. Run `./gradlew :media:test` and `uv run
   tools/check_complexity.py media/src/main/kotlin`.
+- **Container verification**: `MediaSelfCheck` (`media/src/main/kotlin/MediaSelfCheck.kt`) runs
+  the full runtime suite inside the exact `alpine:3.22` + `jlink` runtime via the `media-check`
+  stage of `Dockerfile`. CI runs it on pull requests (`media-docker-check`), on `master` for both
+  `amd64` and `arm64` (`docker-images`), and as a gate before publishing release images. Verify
+  locally with:
+
+```bash
+docker build --target media-check \
+  --build-arg GITHUB_ACTOR="$GITHUB_ACTOR" \
+  --build-arg GITHUB_TOKEN="$GITHUB_TOKEN" \
+  -t shikkanime/core-media-check:local .
+docker run --rm shikkanime/core-media-check:local
+```
