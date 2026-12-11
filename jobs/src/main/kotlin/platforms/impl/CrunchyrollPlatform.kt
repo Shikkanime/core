@@ -178,71 +178,122 @@ class CrunchyrollPlatform(
         browseObjects: List<CrunchyrollBrowseObject>,
         country: Country
     ): List<PlatformEpisode> {
-        val episodeEntries = browseObjects.mapNotNull { browseObject ->
-            if (browseObject.id.isBlank())
-                return@mapNotNull null
-            browseObject.episodeMetadata?.let { metadata -> browseObject to metadata }
-        }
+        val episodeEntries = browseObjects
+            .filter { it.id.isNotBlank() }
+            .mapNotNull { browseObject ->
+                browseObject.episodeMetadata?.let { metadata -> browseObject to metadata }
+            }
 
         if (episodeEntries.isEmpty())
             return emptyList()
 
-        val seriesById = fetchSeriesObjects(
-            country,
-            episodeEntries.mapNotNull { it.second.seriesId?.takeIf(String::isNotBlank) }.toSet()
-        )
-
+        val seriesIds = episodeEntries
+            .mapNotNull { it.second.seriesId?.takeIf(String::isNotBlank) }
+            .toSet()
+        val seriesById = fetchSeriesObjects(country, seriesIds)
         val animes = mutableMapOf<String, PlatformAnime>()
 
         return episodeEntries.mapNotNull { (browseObject, metadata) ->
-            val seriesId = metadata.seriesId?.takeIf(String::isNotBlank)
-                ?: return@mapNotNull null
-            val series = seriesById[seriesId]
-            if (series == null) {
-                logger.warning(
-                    "Skipping Crunchyroll episode ${browseObject.id}: series $seriesId not found"
-                )
-                return@mapNotNull null
-            }
-
-            val anime = animes[seriesId] ?: run {
-                val resolved = series.toPlatformAnime(seriesId, metadata.seriesTitle, country)
-                if (resolved == null) {
-                    logger.fine(
-                        "Skipping Crunchyroll episode ${browseObject.id}: " +
-                            "series $seriesId has no title"
-                    )
-                    return@mapNotNull null
-                }
-                resolved.also { animes[seriesId] = it }
-            }
-
-            var conversionFailed = false
-            val episode = try {
-                browseObject.toPlatformEpisode(metadata, anime, series, country)
-            } catch (e: TeaserEpisodeException) {
-                logger.fine(e.message)
-                conversionFailed = true
-                null
-            } catch (e: MissingAudioLocaleException) {
-                logger.warning(e.message)
-                conversionFailed = true
-                null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logger.warning(
-                    "Skipping Crunchyroll episode ${browseObject.id}: ${e.message}"
-                )
-                conversionFailed = true
-                null
-            }
-
-            if (episode == null && !conversionFailed)
-                logger.fine("Crunchyroll episode ${browseObject.id} filtered out")
-
-            episode
+            convertBrowseEntry(browseObject, metadata, seriesById, animes, country)
         }
+    }
+
+    /**
+     * Converts a single browse entry and its episode metadata into a [PlatformEpisode].
+     *
+     * Validates the parent series, resolves or reuses the cached [PlatformAnime], and shields
+     * the harvest from per-episode mapping errors while propagating coroutine cancellations.
+     *
+     * @param browseObject The raw browse object of the episode.
+     * @param metadata The episode metadata carried by [browseObject].
+     * @param seriesById The batched series browse objects indexed by identifier.
+     * @param animes Mutable per-page cache mapping series identifiers to [PlatformAnime].
+     * @param country Target country distribution.
+     * @return The normalized [PlatformEpisode], or `null` when skipped or filtered out.
+     * @see [PlatformEpisode]
+     * @see [CrunchyrollBrowseObject.toPlatformEpisode]
+     */
+    private fun convertBrowseEntry(
+        browseObject: CrunchyrollBrowseObject,
+        metadata: CrunchyrollEpisode,
+        seriesById: Map<String, CrunchyrollBrowseObject>,
+        animes: MutableMap<String, PlatformAnime>,
+        country: Country
+    ): PlatformEpisode? {
+        val seriesId = metadata.seriesId?.takeIf(String::isNotBlank)
+            ?: return null
+        val series = seriesById[seriesId]
+        if (series == null) {
+            logger.warning(
+                "Skipping Crunchyroll episode ${browseObject.id}: series $seriesId not found"
+            )
+            return null
+        }
+
+        val anime = resolveAnime(
+            series,
+            seriesId,
+            browseObject.id,
+            metadata.seriesTitle,
+            animes,
+            country
+        ) ?: return null
+
+        return try {
+            val episode = browseObject.toPlatformEpisode(metadata, anime, series, country)
+            if (episode == null)
+                logger.fine("Crunchyroll episode ${browseObject.id} filtered out")
+            episode
+        } catch (e: TeaserEpisodeException) {
+            logger.fine(e.message)
+            null
+        } catch (e: MissingAudioLocaleException) {
+            logger.warning(e.message)
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.warning("Skipping Crunchyroll episode ${browseObject.id}: ${e.message}")
+            null
+        }
+    }
+
+    /**
+     * Resolves and caches the [PlatformAnime] for a series identifier.
+     *
+     * Reuses an existing entry from [animes] when available, otherwise maps [series] into a
+     * [PlatformAnime] and caches it for subsequent episodes of the same show.
+     *
+     * @param series The series browse object resolved from the CMS endpoint.
+     * @param seriesId The non-blank series identifier.
+     * @param episodeId The episode identifier, used for diagnostic logging when skipped.
+     * @param seriesTitle The raw series title carried by the episode metadata.
+     * @param animes Mutable per-page cache mapping series identifiers to [PlatformAnime].
+     * @param country Target country distribution.
+     * @return The resolved [PlatformAnime], or `null` when the series carries no usable title.
+     * @see [PlatformAnime]
+     * @see [CrunchyrollBrowseObject.toPlatformAnime]
+     */
+    private fun resolveAnime(
+        series: CrunchyrollBrowseObject,
+        seriesId: String,
+        episodeId: String,
+        seriesTitle: String?,
+        animes: MutableMap<String, PlatformAnime>,
+        country: Country
+    ): PlatformAnime? {
+        val cached = animes[seriesId]
+        if (cached != null)
+            return cached
+
+        val resolved = series.toPlatformAnime(seriesId, seriesTitle, country)
+        if (resolved == null) {
+            logger.fine("Skipping Crunchyroll episode $episodeId: series $seriesId has no title")
+            return null
+        }
+
+        animes[seriesId] = resolved
+        return resolved
     }
 
     /**
