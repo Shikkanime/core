@@ -6,20 +6,21 @@ Respect the multi-module project layers and responsibilities:
                +-----------------------------------+
                |              :models              |
                | (Pure Domain Objects & Enums)     |
-               +-----------------+-----------------+
-                                 ^
-                                 |
-               +-----------------+-----------------+
-               |             :database             |
-               | (Exposed Entities, Tables, Repos) |
-               +-----------------+-----------------+
-                                 ^
-        +----------------+-------+--------+----------------+
-        |                |                |                |
-  +-----+----+    +------+---+    +-------+--+    +--------+--+
-  |   :api   |    |  :site   |    |  :admin  |    |  :jobs    |
-  |  (Ktor)  |    |  (Web)   |    |  (Admin) |    |  (Worker) |
-  +----------+    +----------+    +----------+    +-----------+
+               +--------+-----------------+--------+
+                        ^                 ^
+                        |                 |
+         +--------------+----+     +------+----------------------------+
+         |      :media       |     |             :database             |
+         | (Native ImageIO   |     | (Exposed Entities, Tables, Repos) |
+         |  Codecs & Resize) |     +-----------------+-----------------+
+         +--------------+----+                       ^
+                        ^                            |
+        +---------------+--------+-------------------+----+----------------+
+        |                        |                        |                |
+  +-----+----+             +-----+----+            +------+---+     +------+----+
+  |   :api   |             |  :site   |            |  :admin  |     |   :jobs   |
+  |  (Ktor)  |             |  (Web)   |            |  (Admin) |     |  (Worker) |
+  +----------+             +----------+            +----------+     +-----------+
 ```
 
 ## Module Responsibilities
@@ -28,6 +29,10 @@ Respect the multi-module project layers and responsibilities:
 - Pure Kotlin module with **zero external framework dependencies**.
 - Contains domain models (`Anime`, `Episode`, `Metadata`), domain enums (`LangType`, `PlatformType`), and projection classes.
 - Models must be immutable (`data class` with `val`).
+
+### `:media` (Image Processing & Codecs)
+- Zero-dependency native image transcoding module built on JDK 25 FFM (`java.lang.foreign`), Java2D, and `javax.imageio.spi`.
+- Registers native codecs (currently WebP via `libwebp`, extensible to AVIF) with `ImageIO` via `META-INF/services/` and provides `ImageResizer` and `ImageConverter` against `:models`'s `ImageType`.
 
 ### `:database` (Persistence Layer)
 - Manages database access using Exposed and `DatabaseWrapper`.

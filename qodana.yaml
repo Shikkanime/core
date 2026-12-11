@@ -12,6 +12,11 @@ exclude:
   - name: UnusedSymbol
     paths:
       - models/src/main/kotlin
+  # `:media` is a shared image codec library consumed by application modules, and its ImageIO SPI
+  # implementations are loaded reflectively via `META-INF/services/javax.imageio.spi.*`.
+  - name: UnusedSymbol
+    paths:
+      - media/src/main/kotlin
   # Quartz jobs are instantiated by the scheduler through Koin (`koin.getAll<Job>()`), so no
   # source reference to the job class exists for static analysis to follow.
   - name: UnusedSymbol
