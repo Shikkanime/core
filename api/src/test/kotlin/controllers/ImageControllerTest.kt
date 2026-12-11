@@ -1,7 +1,8 @@
-package fr.shikkanime.api.routes
+package fr.shikkanime.api.controllers
 
 import fr.shikkanime.database.builders.impl.ImageMockKBuilder
 import fr.shikkanime.database.services.ImageService
+import fr.shikkanime.ktor.ControllerBinder
 import fr.shikkanime.ktor.configureDefaultModules
 import fr.shikkanime.media.ImageFormat
 import fr.shikkanime.media.cache.ImageProxyConfig
@@ -12,6 +13,7 @@ import fr.shikkanime.models.ImageType
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
+import io.ktor.server.application.*
 import io.ktor.server.routing.*
 import io.ktor.server.testing.*
 import io.mockk.every
@@ -29,17 +31,24 @@ import java.io.IOException
 import java.nio.file.Path
 import javax.imageio.ImageIO
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
 @ExtendWith(MockKExtension::class)
-@DisplayName("tests for API image routes")
-class ImageRoutesTest {
+@DisplayName("tests for the API image controller")
+class ImageControllerTest {
     @MockK private lateinit var imageService: ImageService
 
     @TempDir
     lateinit var tempDir: Path
+
+    private fun Application.registerController(proxy: ImageProxyService) {
+        routing {
+            ControllerBinder.register(this, listOf(ImageController(imageService, proxy)))
+        }
+    }
 
     private fun samplePng(): ByteArray {
         val image = BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB)
@@ -77,7 +86,7 @@ class ImageRoutesTest {
 
             application {
                 configureDefaultModules()
-                routing { imageRoutes(imageService, proxy) }
+                registerController(proxy)
             }
 
             // When
@@ -95,8 +104,42 @@ class ImageRoutesTest {
         }
 
     @Test
-    @DisplayName("should return 304 Not Modified when If-None-Match matches ETag")
-    fun `should return 304 Not Modified when If-None-Match matches ETag`() =
+    @DisplayName("should use short non-immutable cache header when version query is omitted")
+    fun `should use short non-immutable cache header when version query is omitted`() =
+        testApplication {
+            // Given
+            val imageId = Uuid.random()
+            val stored = ImageMockKBuilder {
+                id = imageId
+                type = ImageType.BANNER
+                url = "https://cdn.example.test/banner.png"
+            }.build()
+            every { imageService.findById(imageId) } returns stored
+            val pngBytes = samplePng()
+            val proxy = ImageProxyService(
+                config = ImageProxyConfig(cacheDir = tempDir),
+                fetcher = ImageSourceFetcher { pngBytes },
+                startCleanupScheduler = false
+            )
+
+            application {
+                configureDefaultModules()
+                registerController(proxy)
+            }
+
+            // When
+            val response = client.get("/v1/images/$imageId")
+            val cacheControl = response.headers[HttpHeaders.CacheControl]
+
+            // Then
+            assertEquals(HttpStatusCode.OK, response.status)
+            assertEquals("public, max-age=86400", cacheControl)
+            assertFalse(cacheControl?.contains("immutable") == true)
+        }
+
+    @Test
+    @DisplayName("should return 304 Not Modified with ETag when If-None-Match matches")
+    fun `should return 304 Not Modified with ETag when If-None-Match matches`() =
         testApplication {
             // Given
             val imageId = Uuid.random()
@@ -115,7 +158,7 @@ class ImageRoutesTest {
 
             application {
                 configureDefaultModules()
-                routing { imageRoutes(imageService, proxy) }
+                registerController(proxy)
             }
 
             // When
@@ -125,6 +168,7 @@ class ImageRoutesTest {
 
             // Then
             assertEquals(HttpStatusCode.NotModified, response.status)
+            assertEquals("\"$version\"", response.headers[HttpHeaders.ETag])
         }
 
     @Test
@@ -142,7 +186,7 @@ class ImageRoutesTest {
 
             application {
                 configureDefaultModules()
-                routing { imageRoutes(imageService, proxy) }
+                registerController(proxy)
             }
 
             // When & Then
@@ -170,7 +214,7 @@ class ImageRoutesTest {
 
             application {
                 configureDefaultModules()
-                routing { imageRoutes(imageService, proxy) }
+                registerController(proxy)
             }
 
             // When

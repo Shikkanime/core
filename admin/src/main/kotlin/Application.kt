@@ -1,6 +1,5 @@
 package fr.shikkanime.admin
 
-import fr.shikkanime.admin.routes.imageRoutes
 import fr.shikkanime.admin.usecases.CreateAdminUserUseCase
 import fr.shikkanime.core.LoggerFactory
 import fr.shikkanime.database.DatabaseManager
@@ -18,11 +17,22 @@ import io.ktor.server.routing.*
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.KoinApplication
 import org.koin.core.annotation.Module
+import org.koin.core.annotation.Single
 import org.koin.plugin.module.dsl.startKoin
 
 @Module
 @ComponentScan("fr.shikkanime.admin")
-class AppModule
+class AppModule {
+    /**
+     * Provides the shared on-demand image proxy service to controllers.
+     *
+     * @return the process-wide [ImageProxyService] configured from environment variables.
+     * @see [ImageProxyService]
+     */
+    @Suppress("unused")
+    @Single
+    fun imageProxyService(): ImageProxyService = ImageProxyService()
+}
 
 @KoinApplication(modules = [AppModule::class, DatabaseModule::class])
 class MyApp
@@ -49,7 +59,7 @@ fun main() {
     applyTransactionalProxies(koin)
     koin.get<CreateAdminUserUseCase>().execute()
 
-    val imageProxyService = ImageProxyService()
+    val imageProxyService = koin.get<ImageProxyService>()
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8081
     logger.info("Starting Admin HTTP Server on port $port...")
 
@@ -62,7 +72,6 @@ fun main() {
 
             // The administration interface is served by the same origin as its API
             webApp()
-            imageRoutes(koin.get(), imageProxyService)
 
             ControllerBinder.register(
                 this@routing,

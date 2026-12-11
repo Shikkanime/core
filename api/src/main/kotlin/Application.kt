@@ -1,6 +1,5 @@
 package fr.shikkanime.api
 
-import fr.shikkanime.api.routes.imageRoutes
 import fr.shikkanime.database.DatabaseManager
 import fr.shikkanime.database.DatabaseModule
 import fr.shikkanime.framework.koin.applyTransactionalProxies
@@ -16,11 +15,22 @@ import io.ktor.server.routing.*
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.KoinApplication
 import org.koin.core.annotation.Module
+import org.koin.core.annotation.Single
 import org.koin.plugin.module.dsl.startKoin
 
 @Module
 @ComponentScan("fr.shikkanime.api")
-class AppModule
+class AppModule {
+    /**
+     * Provides the shared on-demand image proxy service to controllers.
+     *
+     * @return the process-wide [ImageProxyService] configured from environment variables.
+     * @see [ImageProxyService]
+     */
+    @Suppress("unused")
+    @Single
+    fun imageProxyService(): ImageProxyService = ImageProxyService()
+}
 
 @KoinApplication(modules = [AppModule::class, DatabaseModule::class])
 class MyApp
@@ -41,7 +51,7 @@ fun main() {
     val koin = startKoin<MyApp>().koin
     applyTransactionalProxies(koin)
 
-    val imageProxyService = ImageProxyService()
+    val imageProxyService = koin.get<ImageProxyService>()
     val port =
         System.getenv("PORT")?.toIntOrNull()
             ?: 8080
@@ -52,7 +62,6 @@ fun main() {
 
         routing {
             configureSwaggerRoute("Shikkanime API", "1.0.0")
-            imageRoutes(koin.get(), imageProxyService)
 
             ControllerBinder.register(
                 this@routing,

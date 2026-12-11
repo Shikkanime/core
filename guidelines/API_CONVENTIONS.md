@@ -57,18 +57,26 @@ fun Anime.toDto(): AnimeDto =
 
 ## Controllers and Routes
 
-- **Prefer one return type** per controller or route when possible.
-- **Use `ResponseEntity`** when a route needs multiple response types.
-- **Every exposed API route should include OpenAPI documentation.**
+- **Every HTTP endpoint must be a `@RestController`** implementing `IController`, bound through
+  `ControllerBinder.register(...)` — never a raw Ktor `Route` extension (`get(...)`, `post(...)`).
+- **Prefer one return type** per controller method when possible.
+- **Use `ResponseEntity`** when an endpoint needs multiple response types or custom status codes.
+- **Use `ResponseEntity.binary`, `ResponseEntity.notModified`, and `ResponseEntity.redirect`** for
+  raw binary payloads, cache revalidation, and redirects without leaving the controller pipeline.
+  `BinaryContent` and `NotModifiedContent` wrap the `etag` argument in double quotes automatically,
+  so pass the raw validator token rather than pre-quoted text.
+- **Read request headers with `@HttpHeader`** (e.g. `@HttpHeader(name = HttpHeaders.IfNoneMatch, required = false)`)
+  so the parameter participates in binding and OpenAPI documentation.
+- **Every exposed API route should include `@Operation` and `@ApiResponses` OpenAPI documentation.**
 - **Reuse Ktor modules** (`configureDefaultModules()`, `configureSwaggerRoute()`) provided by `shikkanime-framework:ktor`.
 
 ```kotlin
-fun Application.configureApiRoutes() {
-    routing {
-        configureSwaggerRoute("Shikkanime API", "1.0.0")
-        get("/v1/animes") {
-            // Call service/repository and respond with DTO
-        }
-    }
+@RestController("/v1/animes")
+@Single(binds = [IController::class])
+class AnimeController(private val animeService: AnimeService) : IController {
+    @GetMapping
+    @Operation("List stored animes", tags = ["Animes"])
+    @ApiResponses([ApiResponse(200, "The stored animes", List::class, [AnimeDto::class])])
+    fun findAll(): List<AnimeDto> = animeService.findAll().map(AnimeWithChildren::toDto)
 }
 ```

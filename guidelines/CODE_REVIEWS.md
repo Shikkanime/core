@@ -384,3 +384,26 @@ compose(AnimeEntity.find { AnimeTable.normalizedTitle.lowerCase() inList lowerTi
     .associateBy(AnimeWithChildren::normalizedTitle)
 val entities = findAllByIds(updates.keys.toList()).toList()
 ```
+
+### 2026-12-11 — Image proxy exposed as a `@RestController` instead of a raw Ktor route
+
+- **Where**: `api/src/main/kotlin/controllers/ImageController.kt`,
+  `admin/src/main/kotlin/controllers/ImageController.kt`, `{api,admin}/src/main/kotlin/Application.kt`,
+  and `guidelines/API_CONVENTIONS.md`.
+- **Finding**: `GET /v1/images/{id}` was registered through raw Ktor `Route.imageRoutes(...)`
+  extensions instead of a framework `@RestController`, bypassing typed parameter binding,
+  request logging, error handling, and Swagger/OpenAPI generation.
+- **Fix**: replaced both `imageRoutes` files with `@RestController("/v1/images")`
+  `ImageController` classes bound via `ControllerBinder.register`, injecting `ImageProxyService`
+  from Koin (`AppModule`), binding headers with `@HttpHeader`, and returning
+  `ResponseEntity.notModified(versionHash)` / `ResponseEntity.binary(...)`. Rule recorded in
+  `API_CONVENTIONS.md` (*Controllers and Routes*).
+
+```kotlin
+if (matchesIfNoneMatch(ifNoneMatch, "\"$versionHash\""))
+    return ResponseEntity.notModified(versionHash)
+val resolved = withContext(Dispatchers.IO) { imageProxyService.resolve(image) }
+return ResponseEntity.binary(
+    resolved.bytes, ContentType.parse(resolved.format.mimeType), versionHash, cacheControl
+)
+```

@@ -1,7 +1,8 @@
-package fr.shikkanime.admin.routes
+package fr.shikkanime.admin.controllers
 
 import fr.shikkanime.database.builders.impl.ImageMockKBuilder
 import fr.shikkanime.database.services.ImageService
+import fr.shikkanime.ktor.ControllerBinder
 import fr.shikkanime.ktor.configureDefaultModules
 import fr.shikkanime.media.ImageFormat
 import fr.shikkanime.media.cache.ImageProxyConfig
@@ -12,6 +13,7 @@ import fr.shikkanime.models.ImageType
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
+import io.ktor.server.application.*
 import io.ktor.server.routing.*
 import io.ktor.server.testing.*
 import io.mockk.every
@@ -25,19 +27,27 @@ import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.nio.file.Path
 import javax.imageio.ImageIO
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
 @ExtendWith(MockKExtension::class)
-@DisplayName("tests for Admin image routes")
-class AdminImageRoutesTest {
+@DisplayName("tests for the Admin image controller")
+class ImageControllerTest {
     @MockK private lateinit var imageService: ImageService
 
     @TempDir
     lateinit var tempDir: Path
+
+    private fun Application.registerController(proxy: ImageProxyService) {
+        routing {
+            ControllerBinder.register(this, listOf(ImageController(imageService, proxy)))
+        }
+    }
 
     private fun samplePng(): ByteArray {
         val image = BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB)
@@ -75,7 +85,7 @@ class AdminImageRoutesTest {
 
             application {
                 configureDefaultModules()
-                routing { imageRoutes(imageService, proxy) }
+                registerController(proxy)
             }
 
             // When
@@ -85,6 +95,8 @@ class AdminImageRoutesTest {
             // Then
             assertEquals(HttpStatusCode.OK, response.status)
             assertEquals(ContentType.parse("image/webp"), response.contentType()?.withoutParameters())
+            assertEquals("\"$version\"", response.headers[HttpHeaders.ETag])
+            assertTrue(response.headers[HttpHeaders.CacheControl]?.contains("immutable") == true)
             assertNotNull(decoded)
             assertEquals(1560, decoded.width)
             assertEquals(2340, decoded.height)
@@ -106,14 +118,14 @@ class AdminImageRoutesTest {
             every { imageService.findById(unknown) } returns null
             val proxy = ImageProxyService(
                 config = ImageProxyConfig(cacheDir = tempDir),
-                fetcher = ImageSourceFetcher { ByteArray(0) },
+                fetcher = ImageSourceFetcher { error("Should not fetch on 304") },
                 startCleanupScheduler = false
             )
             val version = imageVersionHash(stored.url, stored.type, ImageFormat.WEBP)
 
             application {
                 configureDefaultModules()
-                routing { imageRoutes(imageService, proxy) }
+                registerController(proxy)
             }
 
             // When & Then
@@ -121,7 +133,38 @@ class AdminImageRoutesTest {
                 header(HttpHeaders.IfNoneMatch, "\"$version\"")
             }
             assertEquals(HttpStatusCode.NotModified, notModified.status)
+            assertEquals("\"$version\"", notModified.headers[HttpHeaders.ETag])
             assertEquals(HttpStatusCode.BadRequest, client.get("/v1/images/bad-uuid").status)
             assertEquals(HttpStatusCode.NotFound, client.get("/v1/images/$unknown").status)
+        }
+
+    @Test
+    @DisplayName("should return 502 Bad Gateway when upstream image fetch fails")
+    fun `should return 502 Bad Gateway when upstream image fetch fails`() =
+        testApplication {
+            // Given
+            val imageId = Uuid.random()
+            val stored = ImageMockKBuilder {
+                id = imageId
+                type = ImageType.THUMBNAIL
+                url = "https://cdn.example.test/fail.png"
+            }.build()
+            every { imageService.findById(imageId) } returns stored
+            val proxy = ImageProxyService(
+                config = ImageProxyConfig(cacheDir = tempDir),
+                fetcher = ImageSourceFetcher { throw IOException("Upstream timeout") },
+                startCleanupScheduler = false
+            )
+
+            application {
+                configureDefaultModules()
+                registerController(proxy)
+            }
+
+            // When
+            val response = client.get("/v1/images/$imageId")
+
+            // Then
+            assertEquals(HttpStatusCode.BadGateway, response.status)
         }
 }
