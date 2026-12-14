@@ -123,12 +123,11 @@ void main() {
       expect(anime.platforms, hasLength(2));
       expect(anime.images.first.type, ImageType.BANNER);
       expect(anime.ageRating, isNull);
-      expect(anime.studio, isNull);
       expect(anime.genres, isEmpty);
       expect(anime.platforms.first.url, isNull);
     });
 
-    test('decodes anime detail ageRating, studio, genres, and platform url', () {
+    test('decodes anime detail ageRating, genres, and platform url', () {
       final platformBytes = <int>[
         0x08, 0x01, // field 1: CRUNCHYROLL
         0x12, 0x04, ...utf8.encode('1000'), // field 2: platformId
@@ -139,9 +138,8 @@ void main() {
         0x12, 0x04, ...utf8.encode('Test'), // field 2: normalizedTitle
         0x32, platformBytes.length, ...platformBytes, // field 6: platforms
         0x48, 0x03, // field 9: AGE_16
-        0x52, 0x06, ...utf8.encode('Hibari'), // field 10: studio
-        0x58, 0x00, // field 11: ACTION
-        0x58, 0x05, // field 11: FANTASY
+        0x50, 0x00, // field 10: ACTION
+        0x50, 0x05, // field 10: FANTASY
       ]);
 
       final anime = AnimeDetailModel.fromJson(
@@ -149,7 +147,6 @@ void main() {
       );
 
       expect(anime.ageRating, AgeRating.AGE_16);
-      expect(anime.studio, 'Hibari');
       expect(anime.genres, [Genre.ACTION, Genre.FANTASY]);
       expect(anime.platforms.single.url, 'https://cr.test');
 

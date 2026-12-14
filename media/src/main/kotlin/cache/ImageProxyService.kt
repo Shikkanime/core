@@ -118,6 +118,7 @@ class ImageProxyService(
 
     override fun close() {
         cleanupExecutor?.shutdownNow()
+        (fetcher as? AutoCloseable)?.close()
     }
 
     /**

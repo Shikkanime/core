@@ -642,9 +642,9 @@ class HarvestIngestionIntegrationTest {
         }
 
         @Test
-        @DisplayName("should persist and merge age rating, studio, genres, and platform urls")
-        fun shouldPersistAndMergeAgeRatingStudioGenresAndPlatformUrls() {
-            // Given: Crunchyroll stores first with age rating and no studio, then Prime joins with studio
+        @DisplayName("should persist and merge age rating, genres, and platform urls")
+        fun shouldPersistAndMergeAgeRatingGenresAndPlatformUrls() {
+            // Given: Crunchyroll stores first with age rating, then Prime joins with extra genres
             freshDatabase()
             val ingestion = koin.get<HarvestIngestionService>()
             val crunchyroll = harvestedAnime(
@@ -653,7 +653,6 @@ class HarvestIngestionIntegrationTest {
                 platform = Platform.CRUNCHYROLL,
                 url = "https://www.crunchyroll.com/fr/series/GP5HJ84D2/tougen-anki",
                 ageRating = AgeRating.AGE_16,
-                studio = null,
                 genres = setOf(Genre.ACTION, Genre.SUPERNATURAL)
             )
             val prime = harvestedAnime(
@@ -662,7 +661,6 @@ class HarvestIngestionIntegrationTest {
                 platform = Platform.PRIME_VIDEO,
                 url = "https://www.primevideo.com/-/fr/detail/0LT5I796GDNEXFC0NA9A653MJR",
                 ageRating = AgeRating.AGE_18,
-                studio = "Studio Hibari",
                 genres = setOf(Genre.FANTASY, Genre.HORROR)
             )
 
@@ -675,7 +673,6 @@ class HarvestIngestionIntegrationTest {
                 koin.get<AnimeService>().findByNormalizedTitle("tougen anki")
             )
             assertEquals(AgeRating.AGE_16, stored.ageRating)
-            assertEquals("Studio Hibari", stored.studio)
             assertEquals(
                 setOf(Genre.ACTION, Genre.SUPERNATURAL, Genre.FANTASY, Genre.HORROR),
                 stored.genres

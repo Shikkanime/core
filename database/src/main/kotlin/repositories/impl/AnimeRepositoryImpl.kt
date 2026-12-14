@@ -116,7 +116,6 @@ internal class AnimeRepositoryImpl(
     override fun hasChanged(stored: AnimeEntity, candidate: Anime): Boolean =
         stored.normalizedTitle != candidate.normalizedTitle ||
             stored.ageRating != candidate.ageRating ||
-            stored.studio != candidate.studio ||
             stored.genres != candidate.genres
 
     override fun findAllModels(): List<AnimeWithChildren> =
@@ -189,14 +188,12 @@ internal class AnimeRepositoryImpl(
             .ifExistsAndHasChanged(anime) { candidate ->
                 normalizedTitle = candidate.normalizedTitle
                 ageRating = candidate.ageRating
-                studio = candidate.studio
                 genres = candidate.genres
                 updatedAt = TimeUtils.now()
             }
             .newIfNotExists(anime.id) {
                 normalizedTitle = anime.normalizedTitle
                 ageRating = anime.ageRating
-                studio = anime.studio
                 genres = anime.genres
             }
             .applyFlush()

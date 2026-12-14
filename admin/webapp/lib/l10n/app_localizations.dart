@@ -646,12 +646,6 @@ abstract class AppLocalizations {
   /// **'Age rating'**
   String get ageRating;
 
-  /// No description provided for @studio.
-  ///
-  /// In en, this message translates to:
-  /// **'Studio'**
-  String get studio;
-
   /// No description provided for @genres.
   ///
   /// In en, this message translates to:

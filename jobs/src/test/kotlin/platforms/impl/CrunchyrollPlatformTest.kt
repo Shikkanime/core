@@ -1273,7 +1273,6 @@ class CrunchyrollPlatformTest {
 
             // Then
             assertEquals(AgeRating.AGE_16, anime.ageRating)
-            assertNull(anime.studio)
             assertEquals(
                 "https://www.crunchyroll.com/fr/series/GP5HJ84D2/tougen-anki",
                 anime.url

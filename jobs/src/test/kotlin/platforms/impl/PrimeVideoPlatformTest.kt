@@ -215,9 +215,7 @@ class PrimeVideoPlatformTest {
 
     private fun seriesHeader(
         ratingBadgeId: String? = null,
-        genres: List<Pair<String, String>> = emptyList(),
-        producers: List<String> = emptyList(),
-        studiosDistributor: List<String> = emptyList()
+        genres: List<Pair<String, String>> = emptyList()
     ): String {
         val ratingJson = ratingBadgeId?.let {
             ""","ratingBadge":{"id":"$it","displayText":"$it"}"""
@@ -225,13 +223,10 @@ class PrimeVideoPlatformTest {
         val genresJson = genres.joinToString(",") { (id, text) ->
             """{"id":"$id","text":"$text"}"""
         }
-        val producersJson = producers.joinToString(",") { """{"name":"$it"}""" }
-        val studiosJson = studiosDistributor.joinToString(",") { "\"$it\"" }
         return """{"title":"Boruto - Naruto Next Generations",""" +
             """"parentTitle":"Boruto - Naruto Next Generations",""" +
             """"synopsis":"La suite de Naruto.","entityType":"TV Show","titleType":"season",""" +
-            """"seasonNumber":1,"genres":[$genresJson],""" +
-            """"contributors":{"producers":[$producersJson]},"studios":[$studiosJson]$ratingJson,""" +
+            """"seasonNumber":1,"genres":[$genresJson]$ratingJson,""" +
             """"images":{"covershot":"https://m.media-amazon.com/images/covershot.jpg",""" +
             """"heroshot":"https://m.media-amazon.com/images/heroshot.jpg",""" +
             """"packshot":"https://m.media-amazon.com/images/packshot.jpg",""" +
@@ -681,11 +676,9 @@ class PrimeVideoPlatformTest {
         }
 
         @Test
-        @DisplayName(
-            "should harvest age rating, producer studio, genres, and url while ignoring distributors"
-        )
-        fun shouldHarvestMetadataIgnoringDistributorStudios() = runTest {
-            // Given: Prime puts the distributor in `studios` and the animation studio in `contributors.producers`
+        @DisplayName("should harvest age rating, genres, and url")
+        fun shouldHarvestAgeRatingGenresAndUrl() = runTest {
+            // Given
             val header = seriesHeader(
                 ratingBadgeId = "16+",
                 genres = listOf(
@@ -693,9 +686,7 @@ class PrimeVideoPlatformTest {
                     "av_genre_action" to "Action",
                     "av_genre_fantasy" to "Fantastique",
                     "av_genre_horror" to "Horreur"
-                ),
-                producers = listOf("Studio Hibari"),
-                studiosDistributor = listOf("Anime Digital Network")
+                )
             )
             val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPage(header = header)))
 
@@ -704,7 +695,6 @@ class PrimeVideoPlatformTest {
 
             // Then
             assertEquals(AgeRating.AGE_16, anime.ageRating)
-            assertEquals("Studio Hibari", anime.studio)
             assertEquals("https://www.primevideo.com/-/fr/detail/$SHOW_ID", anime.url)
             assertEquals(setOf(Genre.ACTION, Genre.FANTASY, Genre.HORROR), anime.genres)
         }

@@ -47,8 +47,7 @@ const animeDetailModelProtoSchema = ProtoSchema({
     nullable: true,
     enumValues: ['ALL', 'AGE_10', 'AGE_12', 'AGE_16', 'AGE_18'],
   ),
-  10: ProtoField('studio', ProtoKind.string, nullable: true),
-  11: ProtoField(
+  10: ProtoField(
     'genres',
     ProtoKind.enumeration,
     repeated: true,

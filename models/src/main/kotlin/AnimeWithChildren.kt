@@ -37,9 +37,6 @@ data class AnimeWithChildren(
     val ageRating: AgeRating?
         get() = anime.ageRating
 
-    val studio: String?
-        get() = anime.studio
-
     val genres: Set<Genre>
         get() = anime.genres
 }

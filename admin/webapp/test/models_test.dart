@@ -57,7 +57,6 @@ void main() {
         },
       ],
       'ageRating': 'AGE_16',
-      'studio': 'Studio Hibari',
       'genres': ['ACTION', 'FANTASY'],
       'images': [
         {
@@ -90,7 +89,6 @@ void main() {
     expect(anime.images.editableSlots.first.url, isEmpty);
     expect(anime.metadataLinks, isEmpty);
     expect(anime.ageRating, AgeRating.AGE_16);
-    expect(anime.studio, 'Studio Hibari');
     expect(anime.genres, [Genre.ACTION, Genre.FANTASY]);
     expect(
       anime.platforms.single.url,

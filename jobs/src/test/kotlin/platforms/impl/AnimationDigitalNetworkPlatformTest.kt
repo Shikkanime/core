@@ -202,8 +202,7 @@ class AnimationDigitalNetworkPlatformTest {
         showType: AdnType = AdnType.EPS,
         showGenres: List<String> = listOf("Animation japonaise", "Action"),
         showAge: String? = "16+",
-        showUrl: String? = "https://animationdigitalnetwork.com/video/$showId-one-piece",
-        showProductionStudio: String? = "Toei Animation"
+        showUrl: String? = "https://animationdigitalnetwork.com/video/$showId-one-piece"
     ): String = """
         {
           "id": $id,
@@ -229,8 +228,7 @@ class AnimationDigitalNetworkPlatformTest {
             "type": "${showType.name}",
             "genres": [${showGenres.joinToString(", ") { "\"$it\"" }}],
             "age": ${showAge?.let { "\"$it\"" } ?: "null"},
-            "url": ${showUrl?.let { "\"$it\"" } ?: "null"},
-            "productionStudio": ${showProductionStudio?.let { "\"$it\"" } ?: "null"}
+            "url": ${showUrl?.let { "\"$it\"" } ?: "null"}
           }
         }
     """.trimIndent()
@@ -622,18 +620,14 @@ class AnimationDigitalNetworkPlatformTest {
         }
 
         @Test
-        @DisplayName("should send the french distribution headers to the calendar endpoint")
-        fun `should send the french distribution headers to the calendar endpoint`() = runTest {
+        @DisplayName("should send the french distribution headers to the calendar and show endpoints")
+        fun `should send the french distribution headers to the calendar and show endpoints`() = runTest {
             // Given
-            val headers = mutableMapOf<String, String>()
-            var requestedUrl: String? = null
+            val requests = mutableListOf<HttpRequestData>()
             val platform = platform(
                 smartHttpClient(
-                    bodyProvider = { calendar(video(1001)) },
-                    onRequest = { request ->
-                        requestedUrl = request.url.toString()
-                        request.headers.forEach { key, values -> headers[key] = values.joinToString(",") }
-                    }
+                    bodyProvider = { calendar(video(1001, showId = 1441)) },
+                    onRequest = { request -> requests += request }
                 )
             )
 
@@ -641,13 +635,22 @@ class AnimationDigitalNetworkPlatformTest {
             platform.episodes()
 
             // Then
-            assertEquals("fr", headers[HttpHeaders.AcceptLanguage])
-            assertEquals("Web", headers["X-Source"])
-            assertEquals("fr", headers["X-Target-Distribution"])
+            assertEquals(2, requests.size)
             assertTrue(
-                requestedUrl!!.startsWith("https://gw.api.animationdigitalnetwork.com/video/calendar?date="),
-                "unexpected url: $requestedUrl"
+                requests[0].url.toString()
+                    .startsWith("https://gw.api.animationdigitalnetwork.com/video/calendar?date="),
+                "unexpected calendar url: ${requests[0].url}"
             )
+            assertEquals(
+                "https://gw.api.animationdigitalnetwork.com/show/1441" +
+                    "?withMicrodata=true&withSeo=true&withLogo=true&withCarouselImages=true",
+                requests[1].url.toString()
+            )
+            requests.forEach { request ->
+                assertEquals("fr", request.headers[HttpHeaders.AcceptLanguage])
+                assertEquals("Web", request.headers["X-Source"])
+                assertEquals("fr", request.headers["X-Target-Distribution"])
+            }
         }
 
         @Test
@@ -847,6 +850,154 @@ class AnimationDigitalNetworkPlatformTest {
     @Nested
     @DisplayName("tests for the show conversion")
     inner class ShowConversionTests {
+
+        @Test
+        @DisplayName("should fetch show details and apply dimensions to direct media image urls")
+        fun `should fetch show details and apply dimensions to direct media image urls`() = runTest {
+            // Given
+            val baseMedia = "https://media.animationdigitalnetwork.com/images/show/" +
+                "17721d7e-c752-4275-873e-a7df7b70b4c7"
+            val showDetailJson = """
+                {
+                  "show": {
+                    "id": 1441,
+                    "title": "Record of Grancrest War",
+                    "shortTitle": null,
+                    "originalTitle": "Grancrest Senki",
+                    "summary": "Fantasy summary",
+                    "image": "$baseMedia/portrait-with-logo.fr",
+                    "image2x": "$baseMedia/portrait-with-logo.fr",
+                    "imageHorizontal": "$baseMedia/landscape-with-logo.fr",
+                    "imageHorizontal2x": "$baseMedia/landscape-with-logo.fr",
+                    "carouselPortrait": "$baseMedia/portrait.fr",
+                    "carouselLandscape": "$baseMedia/landscape.fr",
+                    "logo": "$baseMedia/logo.fr",
+                    "type": "EPS",
+                    "genres": ["Action", "Animation japonaise"],
+                    "age": "12+",
+                    "url": "https://animationdigitalnetwork.com/video/1441-record-of-grancrest-war",
+                    "productionStudio": "A-1 Pictures"
+                  }
+                }
+            """.trimIndent()
+            val platform = platform(
+                smartHttpClient { request ->
+                    if (request.url.encodedPath == "/show/1441")
+                        showDetailJson
+                    else
+                        calendar(video(33308, showId = 1441, showTitle = "Record of Grancrest War"))
+                }
+            )
+
+            // When
+            val images = platform
+                .episodes()
+                .single()
+                .anime.images
+                .associate { it.type to it.url }
+
+            // Then
+            assertEquals(
+                "$baseMedia/portrait-with-logo.fr.width=1080,height=1543,quality=100",
+                images[ImageType.THUMBNAIL]
+            )
+            assertEquals(
+                "$baseMedia/landscape-with-logo.fr.width=1920,height=1080,quality=100",
+                images[ImageType.BANNER]
+            )
+            assertEquals(
+                "$baseMedia/landscape.fr.width=1920,height=1080,quality=100",
+                images[ImageType.CAROUSEL]
+            )
+            assertEquals(
+                "$baseMedia/logo.fr.width=1920,quality=100",
+                images[ImageType.TITLE]
+            )
+        }
+
+        @Test
+        @DisplayName("should query show detail once per valid animation show only")
+        fun `should query show detail once per valid animation show only`() = runTest {
+            // Given
+            val showPaths = mutableListOf<String>()
+            val platform = platform(
+                smartHttpClient(
+                    onRequest = { request ->
+                        if (request.url.encodedPath.startsWith("/show/"))
+                            showPaths += request.url.encodedPath
+                    },
+                    bodyProvider = {
+                        calendar(
+                            video(1, showId = 1441),
+                            video(2, showId = 1441),
+                            video(3, showId = 1442, type = AdnType.PV),
+                            video(4, showId = 1443, showGenres = listOf("Live Action"))
+                        )
+                    }
+                )
+            )
+
+            // When
+            val episodes = platform.episodes()
+
+            // Then
+            assertEquals(listOf("1", "2"), episodes.map(PlatformEpisode::id))
+            assertEquals(listOf("/show/1441"), showPaths)
+        }
+
+        @Test
+        @DisplayName("should fall back to calendar show artwork when show detail request fails")
+        fun `should fall back to calendar show artwork when show detail request fails`() = runTest {
+            // Given
+            val client = SmartHttpClient(
+                client = HttpClient(
+                    MockEngine { request ->
+                        if (request.url.encodedPath.startsWith("/show/"))
+                            respondError(HttpStatusCode.InternalServerError)
+                        else
+                            respond(
+                                content = calendar(video(1, showId = 77)),
+                                status = HttpStatusCode.OK,
+                                headers = headersOf(HttpHeaders.ContentType, "application/json")
+                            )
+                    }
+                ) {
+                    install(ContentNegotiation) {
+                        json(Json { ignoreUnknownKeys = true })
+                    }
+                },
+                responseDumpDir = File("build/test-http-dumps")
+            )
+            val platform = platform(client)
+
+            // When
+            val thumbnail = platform
+                .episodes()
+                .single()
+                .anime.images.single { it.type == ImageType.THUMBNAIL }.url
+
+            // Then
+            assertEquals(
+                "https://image.animationdigitalnetwork.com/" +
+                    "show/77/1080x1543/portrait-with-logo.width=1080,height=1543,quality=100",
+                thumbnail
+            )
+        }
+
+        @Test
+        @DisplayName("should apply dimensions to direct media url for video thumbnail")
+        fun `should apply dimensions to direct media url for video thumbnail`() = runTest {
+            // Given
+            val directThumb = "https://media.animationdigitalnetwork.com/images/video/" +
+                "f77b8ea9-9634-42d6-8925-7d29d5d5db70/thumbnail.fr"
+            val platform = platform(smartHttpClient(calendar(video(33308, image2x = directThumb))))
+
+            // When
+            val episode = platform.episodes().single()
+
+            // Then
+            assertEquals("$directThumb.width=1920,height=1080,quality=100", episode.image)
+        }
 
         @Test
         @DisplayName("should build the anime thumbnail from the portrait with logo source")
@@ -1477,8 +1628,8 @@ class AnimationDigitalNetworkPlatformTest {
         }
 
         @Test
-        @DisplayName("should harvest show age rating, studio, normalized genres, and url")
-        fun `should harvest show age rating studio normalized genres and url`() = runTest {
+        @DisplayName("should harvest show age rating, normalized genres, and url")
+        fun `should harvest show age rating normalized genres and url`() = runTest {
             // Given
             val platform = platform(
                 smartHttpClient(
@@ -1489,7 +1640,6 @@ class AnimationDigitalNetworkPlatformTest {
                             showTitle = "TOUGEN ANKI",
                             showAge = "16+",
                             showUrl = "https://animationdigitalnetwork.com/video/1311-tougen-anki",
-                            showProductionStudio = "Studio Hibari",
                             showGenres = listOf(
                                 "Animation japonaise",
                                 "Action",
@@ -1507,7 +1657,6 @@ class AnimationDigitalNetworkPlatformTest {
 
             // Then
             assertEquals(AgeRating.AGE_16, anime.ageRating)
-            assertEquals("Studio Hibari", anime.studio)
             assertEquals(
                 "https://animationdigitalnetwork.com/video/1311-tougen-anki",
                 anime.url

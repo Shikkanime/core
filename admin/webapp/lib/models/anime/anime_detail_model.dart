@@ -31,7 +31,6 @@ class AnimeDetailModel implements ShikkModel {
 
   @JsonKey(unknownEnumValue: AgeRating.unknown)
   final AgeRating? ageRating;
-  final String? studio;
 
   @JsonKey(defaultValue: <Genre>[], unknownEnumValue: Genre.unknown)
   final List<Genre> genres;
@@ -46,7 +45,6 @@ class AnimeDetailModel implements ShikkModel {
     this.images,
     this.metadataLinks, [
     this.ageRating,
-    this.studio,
     this.genres = const <Genre>[],
   ]);
 

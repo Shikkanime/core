@@ -813,9 +813,9 @@ class HarvestIngestionServiceTest {
         }
 
         @Test
-        @DisplayName("should merge genres, fill missing studio from lower priority source, and keep platform urls")
-        fun `should merge genres fill missing studio and keep platform urls`() {
-            // Given: Crunchyroll owns priority with no studio, Prime Video provides studio + extra genre
+        @DisplayName("should merge genres, respect age rating priority, and keep platform urls")
+        fun `should merge genres respect age rating priority and keep platform urls`() {
+            // Given: Crunchyroll owns priority, Prime Video contributes extra genres and its own URL
             every { animeService.findAllByNormalizedTitles(any()) } returns emptyMap()
             val savedAnime = slot<AnimeWithChildren>()
             every { animeService.save(capture(savedAnime)) } answers { stored(firstArg()) }
@@ -827,7 +827,6 @@ class HarvestIngestionServiceTest {
                 platform = Platform.CRUNCHYROLL,
                 url = "https://www.crunchyroll.com/fr/series/GP5HJ84D2/tougen-anki",
                 ageRating = AgeRating.AGE_16,
-                studio = null,
                 genres = setOf(Genre.ACTION, Genre.SUPERNATURAL)
             )
             val prime = harvestedAnime(
@@ -836,7 +835,6 @@ class HarvestIngestionServiceTest {
                 platform = Platform.PRIME_VIDEO,
                 url = "https://www.primevideo.com/-/fr/detail/0LT5I796GDNEXFC0NA9A653MJR",
                 ageRating = AgeRating.AGE_12,
-                studio = "Studio Hibari",
                 genres = setOf(Genre.ACTION, Genre.FANTASY, Genre.HORROR)
             )
 
@@ -848,9 +846,8 @@ class HarvestIngestionServiceTest {
                 )
             )
 
-            // Then: Crunchyroll's ageRating wins, Prime fills studio, genres union, each link keeps its URL
+            // Then: Crunchyroll's ageRating wins, genres union, each link keeps its URL
             assertEquals(AgeRating.AGE_16, savedAnime.captured.anime.ageRating)
-            assertEquals("Studio Hibari", savedAnime.captured.anime.studio)
             assertEquals(
                 setOf(Genre.ACTION, Genre.SUPERNATURAL, Genre.FANTASY, Genre.HORROR),
                 savedAnime.captured.anime.genres

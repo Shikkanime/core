@@ -189,7 +189,6 @@
   },
   "manualAdjustment": "Adjusted manually",
   "ageRating": "Age rating",
-  "studio": "Studio",
   "genres": "Genres",
   "ageRatingName": "{value, select, ALL{All ages} AGE_10{10+} AGE_12{12+} AGE_16{16+} AGE_18{18+} other{{value}}}",
   "@ageRatingName": {

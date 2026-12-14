@@ -133,7 +133,6 @@ internal class HarvestIngestionService(
                     id = existing?.id,
                     normalizedTitle = resolvedTitle,
                     ageRating = resolveAgeRating(harvests, existing, keepsStoredMetadata),
-                    studio = resolveStudio(harvests, existing, keepsStoredMetadata),
                     genres = mergeGenres(harvests, existing)
                 ),
                 // An empty child list persists nothing: the stored rows are neither rewritten nor deleted
@@ -171,25 +170,6 @@ internal class HarvestIngestionService(
             existing?.ageRating ?: sortedHarvests.firstNotNullOfOrNull(PlatformAnime::ageRating)
         else
             sortedHarvests.firstNotNullOfOrNull(PlatformAnime::ageRating) ?: existing?.ageRating
-
-    /**
-     * Resolves the animation studio according to source priority, filling missing values from
-     * lower-priority platforms (such as Prime Video when Crunchyroll omits it).
-     *
-     * @param sortedHarvests harvested shows ordered from best to lowest [Platform.sortIndex].
-     * @param existing stored anime aggregate, or `null` on creation.
-     * @param keepsStoredMetadata whether an even better stored platform owns editorial fields.
-     * @return resolved studio name, or `null` when no source provides one.
-     */
-    private fun resolveStudio(
-        sortedHarvests: List<PlatformAnime>,
-        existing: AnimeWithChildren?,
-        keepsStoredMetadata: Boolean
-    ): String? =
-        if (keepsStoredMetadata)
-            existing?.studio ?: sortedHarvests.firstNotNullOfOrNull(PlatformAnime::studio)
-        else
-            sortedHarvests.firstNotNullOfOrNull(PlatformAnime::studio) ?: existing?.studio
 
     /**
      * Unions normalized genres across the stored aggregate and all harvested sources.

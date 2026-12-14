@@ -31,7 +31,6 @@ class AnimeWithChildrenMockKBuilder(
         every { mockK.updatedAt } answers { mockK.anime.updatedAt }
         every { mockK.normalizedTitle } answers { mockK.anime.normalizedTitle }
         every { mockK.ageRating } answers { mockK.anime.ageRating }
-        every { mockK.studio } answers { mockK.anime.studio }
         every { mockK.genres } answers { mockK.anime.genres }
 
         every { mockK.copy(any(), any(), any(), any()) } answers {

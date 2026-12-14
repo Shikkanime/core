@@ -549,7 +549,6 @@ internal data class CrunchyrollBrowseObject(
             ),
             url = sanitizeUrl(seriesUrl),
             ageRating = seriesMetadata?.resolveAgeRating(),
-            studio = null,
             genres = seriesMetadata?.resolveGenres().orEmpty()
         )
     }

@@ -35,7 +35,6 @@ AnimeDetailModel _$AnimeDetailModelFromJson(
     json['ageRating'],
     unknownValue: AgeRating.unknown,
   ),
-  json['studio'] as String?,
   (json['genres'] as List<dynamic>?)
           ?.map(
             (e) => $enumDecode(_$GenreEnumMap, e, unknownValue: Genre.unknown),

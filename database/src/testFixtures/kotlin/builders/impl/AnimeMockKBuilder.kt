@@ -17,7 +17,6 @@ class AnimeMockKBuilder(
     var updatedAt: LocalDateTime? = null
     var normalizedTitle: String? = null
     var ageRating: AgeRating? = null
-    var studio: String? = null
     var genres: Set<Genre> = emptySet()
 
     init {
@@ -33,18 +32,16 @@ class AnimeMockKBuilder(
         normalizedTitle?.let { every { mockK.normalizedTitle } returns it }
         // Nullable/default fields must be stubbed unconditionally so relaxed MockK never fabricates values
         every { mockK.ageRating } returns ageRating
-        every { mockK.studio } returns studio
         every { mockK.genres } returns genres
 
-        every { mockK.copy(any(), any(), any(), any(), any(), any(), any()) } answers {
+        every { mockK.copy(any(), any(), any(), any(), any(), any()) } answers {
             Anime(
                 id = firstArg(),
                 createdAt = secondArg(),
                 updatedAt = thirdArg(),
                 normalizedTitle = arg(3),
                 ageRating = arg(4),
-                studio = arg(5),
-                genres = arg(6)
+                genres = arg(5)
             )
         }
 

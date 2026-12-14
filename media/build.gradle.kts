@@ -6,8 +6,10 @@ plugins {
 dependencies {
     api(project(":models"))
     implementation(libs.shikkanimeFrameworkKoin)
+    implementation(libs.shikkanimeFrameworkKtor)
     testImplementation(kotlin("test"))
     testImplementation(libs.bundles.testEcosystem)
+    testImplementation(libs.shikkanimeFrameworkKtorTest)
 }
 
 tasks.register<Sync>("installDist") {

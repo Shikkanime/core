@@ -27,8 +27,7 @@ data class AdminAnimeDetailDto(
     val platforms: List<AdminAnimePlatformDto>,
     val images: List<AdminImageDto>,
     val metadataLinks: List<AdminAnimeMetadataLinkDto>,
-    val ageRating: AgeRating? = null,
-    val studio: String? = null,
+    val ageRating: AgeRating?,
     val genres: List<Genre> = emptyList()
 )
 
@@ -66,6 +65,5 @@ fun AnimeWithMetadataLinks.toAdminDetailDto(): AdminAnimeDetailDto =
         images = anime.images.map(Image::toImageAdminDto),
         metadataLinks = metadataLinks.map(AnimeMetadataLink::toAdminDto),
         ageRating = anime.ageRating,
-        studio = anime.studio,
         genres = anime.genres.sortedBy(Genre::name)
     )

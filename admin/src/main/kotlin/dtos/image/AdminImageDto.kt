@@ -16,7 +16,7 @@ data class AdminImageDto(
     val type: ImageType,
     val url: String,
     val manual: Boolean,
-    val previewUrl: String? = null
+    val previewUrl: String?
 )
 
 /**

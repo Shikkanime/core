@@ -1,14 +1,20 @@
 package fr.shikkanime.media.cache
 
+import fr.shikkanime.ktor.createHttpClient
 import fr.shikkanime.media.MAX_INPUT_BYTES
+import io.ktor.client.HttpClient
+import io.ktor.client.request.header
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.HttpHeaders
+import io.ktor.http.contentLength
+import io.ktor.http.isSuccess
+import io.ktor.utils.io.jvm.javaio.toInputStream
+import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.time.Duration
 
 /**
  * Port for downloading raw upstream image bytes from a stored source URL.
@@ -27,42 +33,57 @@ fun interface ImageSourceFetcher {
     fun fetch(url: String): ByteArray
 }
 
+private const val DEFAULT_USER_AGENT = "Mozilla/5.0"
+private const val DEFAULT_ACCEPT = "image/webp,image/png,image/*,*/*;q=0.8"
+
 /**
- * Standard `java.net.http.HttpClient`-backed [ImageSourceFetcher] enforcing timeouts and
- * [MAX_INPUT_BYTES].
+ * Ktor [HttpClient]-backed [ImageSourceFetcher] using the framework's [createHttpClient] and
+ * enforcing [MAX_INPUT_BYTES] while streaming the response body.
  *
+ * @param client Ktor [HttpClient] executing upstream image downloads.
  * @see [ImageSourceFetcher]
+ * @see [createHttpClient]
  * @see [MAX_INPUT_BYTES]
  */
 class HttpImageSourceFetcher(
-    connectTimeout: Duration = Duration.ofSeconds(5),
-    private val requestTimeout: Duration = Duration.ofSeconds(15)
-) : ImageSourceFetcher {
-    private val client = HttpClient.newBuilder()
-        .connectTimeout(connectTimeout)
-        .followRedirects(HttpClient.Redirect.NORMAL)
-        .build()
+    private val client: HttpClient = createHttpClient()
+) : ImageSourceFetcher, AutoCloseable {
 
     override fun fetch(url: String): ByteArray {
         val uri = parseHttpUri(url)
-        val request = HttpRequest.newBuilder(uri)
-            .timeout(requestTimeout)
-            .GET()
-            .build()
 
-        val response = try {
-            client.send(request, HttpResponse.BodyHandlers.ofInputStream())
+        return try {
+            runBlocking {
+                // CDNs such as ADN's CloudFront reject default HTTP client User-Agents with 403
+                // and fall back to opaque JPEG on transparent logos when no Accept header is sent.
+                client.prepareGet(uri.toString()) {
+                    header(HttpHeaders.UserAgent, DEFAULT_USER_AGENT)
+                    header(HttpHeaders.Accept, DEFAULT_ACCEPT)
+                }.execute { response ->
+                    if (!response.status.isSuccess())
+                        throw IOException("Upstream image host returned HTTP ${response.status.value}")
+
+                    val advertisedLength = response.contentLength()
+                    if (advertisedLength != null && advertisedLength > MAX_INPUT_BYTES)
+                        throw IOException(
+                            "Upstream image exceeds maximum size of $MAX_INPUT_BYTES bytes"
+                        )
+
+                    response.bodyAsChannel().toInputStream().use(::readBounded)
+                }
+            }
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             throw IOException("Interrupted while downloading image", e)
+        } catch (e: IOException) {
+            throw e
+        } catch (e: Exception) {
+            throw IOException("Failed to download upstream image", e)
         }
+    }
 
-        if (response.statusCode() !in 200..299) {
-            response.body().close()
-            throw IOException("Upstream image host returned HTTP ${response.statusCode()}")
-        }
-
-        return response.body().use(::readBounded)
+    override fun close() {
+        client.close()
     }
 
     /**

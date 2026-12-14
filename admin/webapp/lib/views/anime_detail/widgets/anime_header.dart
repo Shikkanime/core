@@ -56,10 +56,6 @@ class AnimeHeader extends StatelessWidget {
                       : localizations.ageRatingName(anime.ageRating!.name),
                 ),
                 DetailInfoRow(
-                  label: localizations.studio,
-                  value: anime.studio ?? '—',
-                ),
-                DetailInfoRow(
                   label: localizations.createdAt,
                   value: formatOptionalDateTime(anime.createdAt),
                 ),

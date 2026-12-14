@@ -291,15 +291,14 @@ class AnimeRepositoryImplTest {
         }
 
         @Test
-        @DisplayName("should persist and update age rating, studio, and genres when changed")
-        fun `should persist and update age rating, studio, and genres when changed`() {
+        @DisplayName("should persist and update age rating and genres when changed")
+        fun `should persist and update age rating and genres when changed`() {
             // Given
             val animeId = Uuid.random()
             val initial = AnimeMockKBuilder {
                 id = animeId
                 normalizedTitle = "Tougen Anki"
                 ageRating = AgeRating.AGE_16
-                studio = "Studio Hibari"
                 genres = setOf(Genre.ACTION, Genre.FANTASY)
             }.build()
             val first = transaction { animeRepository.save(initial) }
@@ -310,7 +309,6 @@ class AnimeRepositoryImplTest {
             // Then
             assertEquals(first.updatedAt, unchanged.updatedAt)
             assertEquals(AgeRating.AGE_16, unchanged.ageRating)
-            assertEquals("Studio Hibari", unchanged.studio)
             assertEquals(setOf(Genre.ACTION, Genre.FANTASY), unchanged.genres)
 
             // When: updated metadata applies cleanly
@@ -320,7 +318,6 @@ class AnimeRepositoryImplTest {
                         id = animeId
                         normalizedTitle = "Tougen Anki"
                         ageRating = AgeRating.AGE_18
-                        studio = "Studio Hibari"
                         genres = setOf(Genre.ACTION, Genre.FANTASY, Genre.HORROR)
                     }.build()
                 )
@@ -328,7 +325,6 @@ class AnimeRepositoryImplTest {
 
             // Then
             assertEquals(AgeRating.AGE_18, updated.ageRating)
-            assertEquals("Studio Hibari", updated.studio)
             assertEquals(setOf(Genre.ACTION, Genre.FANTASY, Genre.HORROR), updated.genres)
         }
     }

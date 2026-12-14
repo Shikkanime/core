@@ -383,9 +383,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ageRating => 'Age rating';
 
   @override
-  String get studio => 'Studio';
-
-  @override
   String get genres => 'Genres';
 
   @override

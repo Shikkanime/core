@@ -17,7 +17,6 @@ internal object AnimeTable : ShikkTable(ANIME_TABLE_NAME) {
     val normalizedTitle = varchar("normalized_title", 255)
         .uniqueIndex()
     val ageRating = enumerationByName<AgeRating>("age_rating", 20).nullable()
-    val studio = varchar("studio", 255).nullable()
     val genres = enumSet<Genre>("genres", 1000).clientDefault { emptySet() }
 }
 
@@ -28,7 +27,6 @@ internal class AnimeEntity(id: EntityID<Uuid>) :
 
     var normalizedTitle by AnimeTable.normalizedTitle
     var ageRating by AnimeTable.ageRating
-    var studio by AnimeTable.studio
     var genres by AnimeTable.genres
 
     /**
@@ -48,7 +46,6 @@ internal class AnimeEntity(id: EntityID<Uuid>) :
             updatedAt = updatedAt,
             normalizedTitle = normalizedTitle,
             ageRating = ageRating,
-            studio = studio,
             genres = genres
         )
 }

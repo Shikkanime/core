@@ -114,14 +114,13 @@ void main() {
     ]);
   });
 
-  testWidgets('renders age rating, studio, genre chips, and clickable platform links', (
+  testWidgets('renders age rating, genre chips, and clickable platform links', (
     tester,
   ) async {
     final anime = AnimeDetailModel.fromJson({
       'id': 'anime-id',
       'normalizedTitle': 'Tougen Anki',
       'ageRating': 'AGE_16',
-      'studio': 'Studio Hibari',
       'genres': ['ACTION', 'FANTASY'],
       'localizations': <dynamic>[],
       'images': <dynamic>[],
@@ -152,7 +151,6 @@ void main() {
     );
 
     expect(find.text('16+'), findsOneWidget);
-    expect(find.text('Studio Hibari'), findsOneWidget);
     expect(find.text('Action'), findsOneWidget);
     expect(find.text('Fantasy'), findsOneWidget);
     expect(find.byType(ActionChip), findsOneWidget);

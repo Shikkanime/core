@@ -20,7 +20,6 @@ class PlatformAnimeMockKBuilder(
     var normalizedTitle: String? = null
     var url: String? = null
     var ageRating: AgeRating? = null
-    var studio: String? = null
     var genres: Set<Genre> = emptySet()
 
     init {
@@ -35,7 +34,6 @@ class PlatformAnimeMockKBuilder(
         localizations?.let { every { mockK.localizations } returns it }
         every { mockK.url } returns url
         every { mockK.ageRating } returns ageRating
-        every { mockK.studio } returns studio
         every { mockK.genres } returns genres
 
         every { mockK.toPlatformModel() } answers { callOriginal() }

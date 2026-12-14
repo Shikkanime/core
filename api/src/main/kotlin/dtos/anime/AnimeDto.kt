@@ -20,8 +20,7 @@ import kotlin.uuid.Uuid
 @Serializable
 data class AnimeDto(
     val id: Uuid,
-    val ageRating: AgeRating? = null,
-    val studio: String? = null,
+    val ageRating: AgeRating?,
     val genres: List<Genre> = emptyList(),
     val localizations: List<AnimeLocalizationDto>,
     val platforms: List<AnimePlatformDto>,
@@ -42,7 +41,6 @@ fun AnimeWithChildren.toDto(): AnimeDto =
     AnimeDto(
         id = requireNotNull(id),
         ageRating = ageRating,
-        studio = studio,
         genres = genres.sortedBy(Genre::name),
         localizations = localizations.map(AnimeLocalization::toDto),
         platforms = platforms.map(AnimePlatform::toDto),

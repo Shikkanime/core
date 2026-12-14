@@ -8,7 +8,6 @@ import fr.shikkanime.jobs.platforms.exceptions.MissingAudioLocaleException
 import fr.shikkanime.jobs.platforms.models.*
 import fr.shikkanime.jobs.platforms.parseAgeRating
 import fr.shikkanime.jobs.platforms.parseGenres
-import fr.shikkanime.jobs.platforms.sanitizeStudio
 import fr.shikkanime.jobs.platforms.sanitizeText
 import fr.shikkanime.jobs.platforms.sanitizeUrl
 import fr.shikkanime.ktor.defaultJson
@@ -321,9 +320,6 @@ class PrimeVideoPlatform(
             logoImage = showImages?.titleLogo?.takeIf(String::isNotBlank),
             ageRating = parseAgeRating(header.ratingBadge?.id)
                 ?: parseAgeRating(header.ratingBadge?.displayText),
-            studio = header.contributors?.producers?.firstNotNullOfOrNull {
-                sanitizeStudio(it.name)
-            },
             genres = parseGenres(header.genres.flatMap { listOfNotNull(it.id, it.text) }),
             isMovie = header.entityType == "Movie" || header.titleType == "movie"
         )
@@ -815,7 +811,6 @@ class PrimeVideoPlatform(
             ),
             url = sanitizeUrl("$BASE_URL/-/$language/detail/$compactId"),
             ageRating = ageRating,
-            studio = studio,
             genres = genres
         )
     }
@@ -920,7 +915,6 @@ private data class PvShowData(
     val thumbnailImage: String?,
     val logoImage: String?,
     val ageRating: AgeRating? = null,
-    val studio: String? = null,
     val genres: Set<Genre> = emptySet(),
     val isMovie: Boolean,
     val seasons: List<PvSeasonData> = emptyList()
@@ -1017,8 +1011,7 @@ internal data class PrimeVideoHeader(
     val subtitles: List<String> = emptyList(),
     val images: PrimeVideoImages? = null,
     val ratingBadge: PrimeVideoRatingBadge? = null,
-    val genres: List<PrimeVideoGenre> = emptyList(),
-    val contributors: PrimeVideoContributors? = null
+    val genres: List<PrimeVideoGenre> = emptyList()
 )
 
 @Serializable
@@ -1031,16 +1024,6 @@ internal data class PrimeVideoRatingBadge(
 internal data class PrimeVideoGenre(
     val id: String? = null,
     val text: String? = null
-)
-
-@Serializable
-internal data class PrimeVideoContributors(
-    val producers: List<PrimeVideoContributor> = emptyList()
-)
-
-@Serializable
-internal data class PrimeVideoContributor(
-    val name: String? = null
 )
 
 @Serializable

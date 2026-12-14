@@ -71,13 +71,4 @@ class MetadataNormalizerTest {
         assertNull(sanitizeUrl("   "))
         assertNull(sanitizeUrl(null))
     }
-
-    @Test
-    @DisplayName("should sanitize and bound studio names")
-    fun `should sanitize and bound studio names`() {
-        assertEquals("Studio Hibari", sanitizeStudio("  Studio\u00A0Hibari \n"))
-        assertEquals(255, sanitizeStudio("A".repeat(300))?.length)
-        assertNull(sanitizeStudio("   "))
-        assertNull(sanitizeStudio(null))
-    }
 }

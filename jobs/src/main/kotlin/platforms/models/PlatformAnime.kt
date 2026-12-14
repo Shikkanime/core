@@ -17,7 +17,6 @@ data class PlatformAnime(
     val localizations: List<PlatformAnimeLocalization>,
     val url: String? = null,
     val ageRating: AgeRating? = null,
-    val studio: String? = null,
     val genres: Set<Genre> = emptySet()
 ) {
     // Identity title this anime is looked up and deduplicated with, computed from its localizations
@@ -62,7 +61,6 @@ data class PlatformAnime(
                 updatedAt = null,
                 normalizedTitle = normalizedTitle,
                 ageRating = ageRating,
-                studio = studio,
                 genres = genres
             ),
             images = images.map(PlatformImage::toModel),

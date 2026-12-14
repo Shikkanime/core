@@ -6,7 +6,6 @@ import java.net.URI
 import java.text.Normalizer
 
 private const val MAX_URL_LENGTH = 1000
-private const val MAX_STUDIO_LENGTH = 255
 private val ALLOWED_URL_SCHEMES = setOf("http", "https")
 private val DIACRITIC_REGEX = Regex("""\p{M}+""")
 private val WHITESPACE_REGEX = Regex("""\s+""")
@@ -194,15 +193,6 @@ internal fun sanitizeUrl(raw: String?): String? {
 
     return trimmed
 }
-
-/**
- * Sanitizes an animation studio name harvested from a platform.
- *
- * @param raw raw studio name.
- * @return flattened non-blank studio name capped at the database column length, or `null`.
- */
-internal fun sanitizeStudio(raw: String?): String? =
-    raw.sanitizeText()?.trim()?.takeIf(String::isNotEmpty)?.take(MAX_STUDIO_LENGTH)
 
 /**
  * Normalizes a platform maturity rating (`"16+"`, `"16"`, `"TV-14"`, `"Tous"`, `"M2"`…) onto

@@ -5,6 +5,11 @@ Applied to `:api`, `:site`, `:admin` application modules.
 ## Types and Contracts
 
 - **Prefer immutable `data class` DTOs** with `val` properties for request/response payloads.
+- **Never give nullable DTO properties a `= null` default value.** The framework registers Protobuf
+  content negotiation with `encodeDefaults = true`, and `kotlinx.serialization.protobuf` rejects
+  `null` on optional properties (`'null' is not supported for optional properties in ProtoBuf`).
+  Declare nullable fields as `val foo: Bar?` without a default so Protobuf omits them cleanly on
+  the wire.
 - **Keep persistence entities and domain models separate** from API contract DTOs when necessary.
 - **Document business rules on interfaces** rather than implementations.
 
