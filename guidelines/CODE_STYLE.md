@@ -8,7 +8,7 @@
 - **Keep comments rare, useful, and focused** on non-obvious behavior.
 - **Keep a code line at or under 110 characters, leading indentation excluded.** Break an over-long
   line instead of leaving it long. The exact rule and its limits — documentation is out of scope — live
-  in the [Kotlin Conventions](KOTLIN_CONVENTIONS.md) and are enforced by `tools/check_line_length.py`.
+  in the [Kotlin Conventions](KOTLIN_CONVENTIONS.md) and are enforced by `./gradlew checkLineLength`.
 - **Reuse existing project patterns** instead of introducing new ones without need.
 
 ## Comments and KDoc

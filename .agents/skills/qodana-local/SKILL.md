@@ -69,7 +69,7 @@ EOF
 - Document genuinely new exclusions with a comment explaining WHY the pattern is invisible
   to static analysis.
 - Re-run the scan to confirm zero (or only accepted) findings, then `./gradlew test` and
-  `tools/check_line_length.py` before committing.
+  `./gradlew checkLineLength` before committing.
 
 ## Cleanup — keep the commit clean
 
