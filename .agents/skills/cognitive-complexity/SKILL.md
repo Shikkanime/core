@@ -1,13 +1,12 @@
 ---
 name: cognitive-complexity
-description: Check Kotlin cognitive complexity (Sonar S3776 rules, threshold 15) with ./gradlew checkComplexity and refactor overly complex functions before running Qodana. Trigger before qodana-local whenever Kotlin code is modified.
+description: Check Kotlin cognitive complexity (Sonar S3776 rules, threshold 15) with ./gradlew checkComplexity and refactor overly complex functions before running the full kotlin-linter suite. Trigger alongside kotlin-linter whenever Kotlin code is modified.
 ---
 
 # Kotlin Cognitive Complexity workflow
 
 Use this skill to measure and reduce the Sonar Cognitive Complexity (`kotlin:S3776`) of Kotlin
-functions **before** running `qodana-local`, so high-complexity methods are caught and simplified
-locally in ~1 second instead of waiting for a full Qodana scan.
+functions so high-complexity methods are caught and simplified locally in ~1 second.
 
 ## Prerequisites
 
@@ -67,8 +66,8 @@ Only refactor functions flagged above the threshold (do not rewrite unrelated fu
    - Keep every code line at or under 110 characters (`./gradlew checkLineLength`).
    - Keep return types explicit and omit `{}` on single-statement `if` / `else` branches
      (`guidelines/KOTLIN_CONVENTIONS.md`).
-4. **Verify before handing off to Qodana**:
+4. **Verify with the full linter suite**:
    - Re-run `./gradlew lintKotlin --paths=<modified-files>` until all modified/new functions
      score `<= 15` and every code line is `<= 110` characters.
    - Run the relevant Gradle tests (`./gradlew test` or module test task).
-   - Proceed to `qodana-local`.
+   - Proceed to `kotlin-linter` for the full repository check (`./gradlew lintKotlin`).

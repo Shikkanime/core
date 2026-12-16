@@ -1,0 +1,4 @@
+[submodule "tools/kotlin-linter"]
+	path = tools/kotlin-linter
+	url = https://github.com/Shikkanime/kotlin-linter.git
+	branch = master
