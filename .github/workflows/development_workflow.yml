@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Setup Dependencies
         uses: ./.github/actions/setup
@@ -85,6 +87,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Setup Dependencies
         uses: ./.github/actions/setup
@@ -109,6 +113,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Setup Dependencies
         uses: ./.github/actions/setup
@@ -127,47 +133,17 @@ jobs:
           path: 'jobs/build/reports/tests/perfTest/'
           retention-days: 14
 
-  qodana:
-    name: Qodana
+  kotlin-lint:
+    name: Kotlin Linter
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: read
-      checks: write
-      pull-requests: write
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
+          submodules: true
 
-      - name: Setup Dependencies
-        uses: ./.github/actions/setup
-
-      - name: Install the JDK the build toolchain expects
-        uses: actions/setup-java@v5
-        with:
-          java-version: '25'
-          distribution: corretto
-
-      # The project scans clean: no baseline is needed, a finding fails the job.
-      # Two things the analysis container does not carry and the Gradle import needs: the JDK 25
-      # the build declares as its toolchain, and the token reading the private framework snapshot.
-      # Both are mounted/forwarded here; the step `env` only reaches the CLI, not the container.
-      - name: Qodana Scan
-        if: github.actor != 'dependabot[bot]'
-        uses: JetBrains/qodana-action@v2026.2.0
-        with:
-          pr-mode: ${{ github.event_name == 'pull_request' }}
-          upload-result: true
-          args: |
-            --volume ${{ env.JAVA_HOME_25_X64 }}:/opt/jdk-25
-            --env JAVA_HOME=/opt/jdk-25
-            --env GITHUB_ACTOR=${{ github.actor }}
-            --env GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
+      - name: Run Kotlin Linter
+        uses: Shikkanime/kotlin-linter@master
         env:
-          QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
-          QODANA_ENDPOINT: 'https://qodana.cloud'
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -206,6 +182,8 @@ jobs:
         platform: [ubuntu-latest, ubuntu-24.04-arm]
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Setup Dependencies
         uses: ./.github/actions/setup

@@ -54,7 +54,8 @@ Before concluding your task, perform a final check to ensure you have followed a
 - Are the repository helpers declared before the overrides, and are the API DTOs grouped by the
   entity they describe?
 - Is all external data handled securely?
-- Do all unit and integration tests pass?
+- Do all unit and integration tests pass (`./gradlew test`)?
+- Does the Kotlin linter pass without violations (`./gradlew lintKotlin`, provided by the `tools/kotlin-linter` submodule; see `.agents/skills/kotlin-linter/SKILL.md`)?
 
 Consult the other guides for [Performance](guidelines/PERFORMANCE.md) rules as needed.
 

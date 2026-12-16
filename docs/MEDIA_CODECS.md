@@ -200,8 +200,8 @@ changing callers.
   `isAvailable()` must return `false` instead of throwing in `<clinit>`.
 - **Tests**: verify `ImageIO` SPI discovery, opaque and transparent round-trips, lossless mode,
   quality scaling, non-interference with PNG/JPEG `ImageIO.read`, corrupted/animated input
-  rejection, and `ImageConverter` resizing. Run `./gradlew :media:test` and `uv run
-  tools/check_complexity.py media/src/main/kotlin`.
+  rejection, and `ImageConverter` resizing. Run `./gradlew :media:test` and
+  `./gradlew checkComplexity --paths=media/src/main/kotlin`.
 - **Container verification**: `MediaSelfCheck` (`media/src/main/kotlin/MediaSelfCheck.kt`) runs
   the full runtime suite inside the exact `alpine:3.22` + `jlink` runtime via the `media-check`
   stage of `Dockerfile`. CI runs it on pull requests (`media-docker-check`), on `master` for both

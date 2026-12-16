@@ -48,7 +48,7 @@
   Leading indentation is free, so an indented guard keeps its whole budget. Only code is measured:
   strings count, a line holding nothing but a comment or KDoc does not, and neither do Markdown and
   the `guidelines/` documents. Break an over-long line rather than leaving it long, and run
-  `tools/check_line_length.py` before committing.
+  `./gradlew checkLineLength` before committing.
 
 ```kotlin
 fun isAnimeValid(anime: Anime): Boolean =
