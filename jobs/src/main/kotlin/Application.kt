@@ -3,7 +3,10 @@ package fr.shikkanime.jobs
 import fr.shikkanime.core.LoggerFactory
 import fr.shikkanime.database.DatabaseManager
 import fr.shikkanime.database.DatabaseModule
+import fr.shikkanime.database.services.TrackedShowService
+import fr.shikkanime.jobs.platforms.impl.PrimeVideoPlatform
 import fr.shikkanime.framework.koin.applyTransactionalProxies
+import fr.shikkanime.models.Platform
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -74,6 +77,12 @@ suspend fun main() {
     val koin = bootstrap()
 
     DatabaseManager.connect()
+
+    val seeded = koin.get<TrackedShowService>()
+        // Populate the default Prime Video catalog once on an empty database
+        .seedIfEmpty(Platform.PRIME_VIDEO, PrimeVideoPlatform.DEFAULT_SHOW_IDS)
+    if (seeded > 0)
+        logger.info("Seeded $seeded default Prime Video tracked show(s)")
 
     val jobs = koin.getAll<Job>()
     val scheduler = StdSchedulerFactory().scheduler

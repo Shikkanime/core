@@ -1,5 +1,7 @@
 package fr.shikkanime.jobs.platforms.impl
 
+import fr.shikkanime.database.builders.impl.TrackedShowMockKBuilder
+import fr.shikkanime.database.services.TrackedShowService
 import fr.shikkanime.jobs.SmartHttpClient
 import fr.shikkanime.jobs.platforms.models.PlatformEpisode
 import fr.shikkanime.models.*
@@ -9,17 +11,23 @@ import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
+import io.mockk.every
+import io.mockk.impl.annotations.MockK
+import io.mockk.junit5.MockKExtension
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import java.io.File
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlin.test.*
 import kotlin.time.Duration
 
+@ExtendWith(MockKExtension::class)
 @DisplayName("tests for PrimeVideoPlatform")
 class PrimeVideoPlatformTest {
     private companion object {
@@ -34,6 +42,7 @@ class PrimeVideoPlatformTest {
             "0${key.uppercase()}COMPACTID000000000000"
     }
 
+    @MockK(relaxed = true) private lateinit var trackedShowService: TrackedShowService
 
     /**
      * Builds a [SmartHttpClient] backed by a mock engine routing the Prime Video endpoints.
@@ -99,14 +108,15 @@ class PrimeVideoPlatformTest {
     private fun platform(
         client: SmartHttpClient,
         countries: Set<Country> = setOf(Country.FR),
-        showIds: Set<String> = setOf(SHOW_ID),
+        showIds: Set<String>? = setOf(SHOW_ID),
         thumbnails: Map<String, String> = emptyMap()
     ): PrimeVideoPlatform =
         PrimeVideoPlatform(
             client = client,
+            trackedShowService = trackedShowService,
             ttl = Duration.ZERO,
             countries = countries,
-            showIds = showIds,
+            showIdsOverride = showIds,
             thumbnails = thumbnails
         )
 
@@ -755,6 +765,128 @@ class PrimeVideoPlatformTest {
                 assertEquals(AgeRating.AGE_16, anime.ageRating)
                 assertEquals("https://www.primevideo.com/-/fr/detail/$SHOW_ID", anime.url)
                 assertEquals(setOf(Genre.ACTION, Genre.FANTASY, Genre.HORROR), anime.genres)
+            }
+    }
+
+    @Nested
+    @DisplayName("tests for database-backed tracked shows")
+    inner class DatabaseTrackedShowsTests {
+        @Test
+        @DisplayName("should harvest newly added enabled show and stamp lastDetectedAt")
+        fun `should harvest newly added enabled show and stamp lastDetectedAt`() =
+            runTest {
+                // Given
+                val firstShow = TrackedShowMockKBuilder {
+                    platform = Platform.PRIME_VIDEO
+                    platformId = SHOW_ID
+                    enabled = true
+                }
+                    .build()
+                val secondShow = TrackedShowMockKBuilder {
+                    platform = Platform.PRIME_VIDEO
+                    platformId = SEASON_2_ID
+                    enabled = true
+                }
+                    .build()
+                var tracked = listOf(firstShow)
+                every {
+                    trackedShowService.findAllEnabledByPlatform(Platform.PRIME_VIDEO)
+                } answers { tracked }
+                every {
+                    trackedShowService.updateLastDetectedAt(Platform.PRIME_VIDEO, any(), any())
+                } returns 1
+
+                val client = smartHttpClient(
+                    pages = mapOf(
+                        SHOW_ID to seriesPage(),
+                        SEASON_2_ID to seasonTwoPage()
+                    )
+                )
+                val platform = platform(client = client, showIds = null)
+
+                // When
+                val firstHarvest = platform.fetchLatestEpisodes()
+                tracked = listOf(firstShow, secondShow)
+                val secondHarvest = platform.fetchLatestEpisodes()
+
+                // Then
+                assertEquals(true, firstHarvest.hasChanged)
+                assertEquals(2, firstHarvest.data.size)
+                assertEquals(true, secondHarvest.hasChanged)
+                assertEquals(3, secondHarvest.data.size)
+                verify(atLeast = 1) {
+                    trackedShowService.updateLastDetectedAt(
+                        Platform.PRIME_VIDEO,
+                        match { SHOW_ID in it && SEASON_2_ID in it },
+                        any()
+                    )
+                }
+            }
+
+        @Test
+        @DisplayName("should stop fetching disabled shows without flagging a change")
+        fun `should stop fetching disabled shows without flagging a change`() =
+            runTest {
+                // Given
+                val firstShow = TrackedShowMockKBuilder {
+                    platform = Platform.PRIME_VIDEO
+                    platformId = SHOW_ID
+                    enabled = true
+                }
+                    .build()
+                val secondShow = TrackedShowMockKBuilder {
+                    platform = Platform.PRIME_VIDEO
+                    platformId = SEASON_2_ID
+                    enabled = true
+                }
+                    .build()
+                var tracked = listOf(firstShow, secondShow)
+                val requestedUrls = mutableListOf<String>()
+                every {
+                    trackedShowService.findAllEnabledByPlatform(Platform.PRIME_VIDEO)
+                } answers { tracked }
+
+                val client = smartHttpClient(
+                    pages = mapOf(
+                        SHOW_ID to seriesPage(),
+                        SEASON_2_ID to seasonTwoPage()
+                    ),
+                    onRequest = { requestedUrls += it.url.toString() }
+                )
+                val platform = platform(client = client, showIds = null)
+
+                // When
+                platform.fetchLatestEpisodes()
+                requestedUrls.clear()
+                tracked = listOf(firstShow)
+                val afterDisable = platform.fetchLatestEpisodes()
+
+                // Then
+                assertEquals(false, afterDisable.hasChanged)
+                assertEquals(2, afterDisable.data.size)
+                assertTrue(requestedUrls.none { SEASON_2_ID in it })
+            }
+
+        @Test
+        @DisplayName("should skip HTTP requests when database has no enabled shows")
+        fun `should skip HTTP requests when database has no enabled shows`() =
+            runTest {
+                // Given
+                val requestedUrls = mutableListOf<String>()
+                every {
+                    trackedShowService.findAllEnabledByPlatform(Platform.PRIME_VIDEO)
+                } returns emptyList()
+
+                val client = smartHttpClient(onRequest = { requestedUrls += it.url.toString() })
+                val platform = platform(client = client, showIds = null)
+
+                // When
+                val harvest = platform.fetchLatestEpisodes()
+
+                // Then
+                assertEquals(false, harvest.hasChanged)
+                assertTrue(harvest.data.isEmpty())
+                assertTrue(requestedUrls.isEmpty())
             }
     }
 

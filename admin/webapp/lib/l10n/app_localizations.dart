@@ -753,6 +753,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Signed in as {username}'**
   String signedInAs(String username);
+
+  /// No description provided for @navigationTrackedShows.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked shows'**
+  String get navigationTrackedShows;
+
+  /// No description provided for @trackedShowsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prime Video tracked shows'**
+  String get trackedShowsTitle;
+
+  /// No description provided for @searchTrackedShows.
+  ///
+  /// In en, this message translates to:
+  /// **'Search an identifier or label...'**
+  String get searchTrackedShows;
+
+  /// No description provided for @addTrackedShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add show'**
+  String get addTrackedShow;
+
+  /// No description provided for @addTrackedShowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Prime Video show'**
+  String get addTrackedShowTitle;
+
+  /// No description provided for @primeVideoIdOrUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Prime Video ID or URL'**
+  String get primeVideoIdOrUrl;
+
+  /// No description provided for @primeVideoIdOrUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://www.primevideo.com/-/fr/detail/0FHCA8284...'**
+  String get primeVideoIdOrUrlHint;
+
+  /// No description provided for @primeVideoIdRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a Prime Video identifier or detail URL'**
+  String get primeVideoIdRequired;
+
+  /// No description provided for @optionalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Label (optional)'**
+  String get optionalLabel;
+
+  /// No description provided for @enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get enabled;
+
+  /// No description provided for @disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get disabled;
+
+  /// No description provided for @lastDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'Last detected'**
+  String get lastDetected;
+
+  /// No description provided for @neverDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get neverDetected;
+
+  /// No description provided for @noTrackedShows.
+  ///
+  /// In en, this message translates to:
+  /// **'No tracked show configured'**
+  String get noTrackedShows;
+
+  /// No description provided for @noTrackedShowResult.
+  ///
+  /// In en, this message translates to:
+  /// **'No tracked show matches this search'**
+  String get noTrackedShowResult;
+
+  /// No description provided for @editLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit label'**
+  String get editLabel;
+
+  /// No description provided for @editLabelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tracked show label'**
+  String get editLabelTitle;
+
+  /// No description provided for @deleteTrackedShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteTrackedShow;
+
+  /// No description provided for @deleteTrackedShowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove tracked show'**
+  String get deleteTrackedShowTitle;
+
+  /// No description provided for @deleteTrackedShowConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from the tracking list? Already harvested animes stay in the catalog.'**
+  String deleteTrackedShowConfirm(String name);
+
+  /// No description provided for @trackedShowCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No tracked show} =1{1 tracked show} other{{count} tracked shows}}'**
+  String trackedShowCount(int count);
+
+  /// No description provided for @trackedShowAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked show added'**
+  String get trackedShowAdded;
+
+  /// No description provided for @trackedShowUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked show updated'**
+  String get trackedShowUpdated;
+
+  /// No description provided for @trackedShowDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked show removed'**
+  String get trackedShowDeleted;
+
+  /// No description provided for @trackedShowDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This show is already tracked'**
+  String get trackedShowDuplicate;
+
+  /// No description provided for @trackedShowInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid Prime Video identifier or URL'**
+  String get trackedShowInvalid;
+
+  /// No description provided for @trackedShowActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to update tracked show'**
+  String get trackedShowActionFailed;
 }
 
 class _AppLocalizationsDelegate

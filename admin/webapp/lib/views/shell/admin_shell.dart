@@ -23,7 +23,8 @@ class AdminShell extends StatelessWidget {
   /// The navigation rail destination index matching [location].
   int get _selectedIndex {
     if (location.startsWith(Routes.episodes)) return 1;
-    if (location.startsWith(Routes.settings)) return 2;
+    if (location.startsWith(Routes.trackedShows)) return 2;
+    if (location.startsWith(Routes.settings)) return 3;
 
     return 0;
   }
@@ -32,7 +33,8 @@ class AdminShell extends StatelessWidget {
   void _navigate(BuildContext context, int index) {
     context.go(switch (index) {
       1 => Routes.episodes,
-      2 => Routes.settings,
+      2 => Routes.trackedShows,
+      3 => Routes.settings,
       _ => Routes.animes,
     });
   }
@@ -114,6 +116,11 @@ class AdminShell extends StatelessWidget {
                 icon: const Icon(Icons.new_releases_outlined),
                 selectedIcon: const Icon(Icons.new_releases),
                 label: Text(localizations.navigationEpisodes),
+              ),
+              NavigationRailDestination(
+                icon: const Icon(Icons.live_tv_outlined),
+                selectedIcon: const Icon(Icons.live_tv),
+                label: Text(localizations.navigationTrackedShows),
               ),
               NavigationRailDestination(
                 icon: const Icon(Icons.settings_outlined),

@@ -24,6 +24,7 @@ import 'package:shikkanime_admin/models/episode/bulk_release_dates_result_model.
 import 'package:shikkanime_admin/models/episode/episode_summary_model.dart';
 import 'package:shikkanime_admin/models/paged_result.dart';
 import 'package:shikkanime_admin/models/episode/episode_detail_model.dart';
+import 'package:shikkanime_admin/models/tracked_show/tracked_show_model.dart';
 import 'package:shikkanime_admin/repositories/episode_repository.dart';
 import 'package:shikkanime_admin/viewmodels/settings_view_model.dart';
 import 'package:shikkanime_admin/views/settings/settings_view.dart';
@@ -439,6 +440,109 @@ void main() {
     });
   });
 
+  group('tracked shows wire formats', () {
+    test('decodes a tracked show page from CBOR', () {
+      final writer = CborWriter()
+        ..writeMapHeader(5)
+        ..writeString('data')
+        ..writeArrayHeader(1)
+        ..writeMapHeader(10)
+        ..writeString('id')
+        ..writeString('00000001-1111-1111-1111-111111111111')
+        ..writeString('platform')
+        ..writeString('PRIME_VIDEO')
+        ..writeString('platformId')
+        ..writeString('0FHCA8284A4JP1BGB6EZM1UHXM')
+        ..writeString('label')
+        ..writeString('Frieren')
+        ..writeString('enabled')
+        ..writeBool(true)
+        ..writeString('animeId')
+        ..writeNull()
+        ..writeString('animeTitle')
+        ..writeNull()
+        ..writeString('lastDetectedAt')
+        ..writeNull()
+        ..writeString('createdAt')
+        ..writeString('2026-01-01T10:00:00')
+        ..writeString('updatedAt')
+        ..writeString('2026-01-01T10:00:00')
+        ..writeString('page')
+        ..writeInt(1)
+        ..writeString('size')
+        ..writeInt(20)
+        ..writeString('totalPages')
+        ..writeInt(1)
+        ..writeString('totalElements')
+        ..writeInt(1);
+
+      final page = PagedResult.fromCbor(
+        writer.toBytes(),
+        TrackedShowModel.fromCbor,
+      );
+
+      expect(page.totalElements, 1);
+      expect(page.data.single.platform, Platform.PRIME_VIDEO);
+      expect(page.data.single.platformId, '0FHCA8284A4JP1BGB6EZM1UHXM');
+      expect(page.data.single.label, 'Frieren');
+      expect(page.data.single.enabled, isTrue);
+      expect(page.data.single.animeId, isNull);
+    });
+
+    test('decodes a tracked show page from Protobuf', () {
+      List<int> varint(int value) {
+        final bytes = <int>[];
+        var v = value;
+        do {
+          var b = v & 0x7f;
+          v >>= 7;
+          if (v != 0) b |= 0x80;
+          bytes.add(b);
+        } while (v != 0);
+        return bytes;
+      }
+
+      List<int> strField(int fieldNumber, String value) {
+        final data = utf8.encode(value);
+        return [...varint((fieldNumber << 3) | 2), ...varint(data.length), ...data];
+      }
+
+      List<int> intField(int fieldNumber, int value) => [
+        ...varint(fieldNumber << 3),
+        ...varint(value),
+      ];
+
+      final rowBytes = <int>[
+        ...strField(1, '00000001-1111-1111-1111-111111111111'),
+        ...intField(2, 4),
+        ...strField(3, '0FHCA8284A4JP1BGB6EZM1UHXM'),
+        ...strField(4, 'Frieren'),
+        ...intField(5, 1),
+      ];
+      final pageBytes = Uint8List.fromList([
+        ...varint((1 << 3) | 2),
+        ...varint(rowBytes.length),
+        ...rowBytes,
+        ...intField(2, 1),
+        ...intField(3, 20),
+        ...intField(4, 1),
+        ...intField(5, 1),
+      ]);
+
+      final page = PagedResult.fromProtobuf(
+        pageBytes,
+        TrackedShowModel.fromProtobuf,
+      );
+
+      expect(page.totalElements, 1);
+      expect(page.data.single.id, '00000001-1111-1111-1111-111111111111');
+      expect(page.data.single.platform, Platform.PRIME_VIDEO);
+      expect(page.data.single.platformId, '0FHCA8284A4JP1BGB6EZM1UHXM');
+      expect(page.data.single.label, 'Frieren');
+      expect(page.data.single.enabled, isTrue);
+      expect(page.data.single.animeId, isNull);
+    });
+  });
 }
 
 Uint8List _bytes(String value) => Uint8List.fromList(_decode(value));

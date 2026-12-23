@@ -8,6 +8,7 @@ import 'package:shikkanime_admin/l10n/app_localizations.dart';
 import 'package:shikkanime_admin/repositories/anime_repository.dart';
 import 'package:shikkanime_admin/repositories/auth_repository.dart';
 import 'package:shikkanime_admin/repositories/episode_repository.dart';
+import 'package:shikkanime_admin/repositories/tracked_show_repository.dart';
 import 'package:shikkanime_admin/router/app_router.dart';
 import 'package:shikkanime_admin/viewmodels/auth_view_model.dart';
 import 'package:shikkanime_admin/viewmodels/settings_view_model.dart';
@@ -42,6 +43,10 @@ Future<void> main() async {
         ),
         Provider(
           create: (context) => EpisodeRepository(context.read<HttpClient>()),
+        ),
+        Provider(
+          create: (context) =>
+              TrackedShowRepository(context.read<HttpClient>()),
         ),
       ],
       child: AdminApp(router: router),
