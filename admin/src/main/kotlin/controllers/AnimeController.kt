@@ -41,7 +41,6 @@ class AnimeController(
      * @param query requested page and size, validated before the endpoint runs.
      * @param search optional term to filter the catalog with.
      * @return one page of compact anime rows, with its pagination bounds.
-     * @see [AnimeService.findPage]
      */
     @GetMapping
     @Operation(
@@ -66,7 +65,6 @@ class AnimeController(
      *
      * @param id identifier of the anime to read.
      * @return the full anime view, or an error message when no anime carries this identifier.
-     * @see [FindAnimeDetailUseCase]
      */
     @GetMapping("/{id}")
     @Operation(
@@ -97,7 +95,6 @@ class AnimeController(
      * @param request request carrying the URL of the replacement artwork.
      * @return the overridden image, or an error message when the anime is unknown or the
      * request is invalid.
-     * @see [AnimeImageUseCase.update]
      */
     @PatchMapping("/{id}/images/{type}")
     @Operation(
@@ -133,7 +130,6 @@ class AnimeController(
      * @param type type of the artwork to release.
      * @return the released image, or an error message when the anime has no artwork of this
      * type.
-     * @see [AnimeImageUseCase.reset]
      */
     @PostMapping("/{id}/images/{type}/reset")
     @Operation(

@@ -14,9 +14,6 @@ import javax.imageio.ImageIO
  * Exercises native library loading via FFM, `ImageIO` SPI discovery, `java.desktop` headless AWT
  * rendering, PNG/JPEG/WebP round-trips, alpha preservation, lossless WebP, and [ImageConverter]
  * resizing without requiring JUnit on the runtime classpath.
- *
- * @see [ImageConverter]
- * @see [WebPNativeCodec]
  */
 object MediaSelfCheck {
     /**
@@ -35,10 +32,16 @@ object MediaSelfCheck {
      */
     private fun verifySpiRegistration() {
         check(WebPNativeCodec.isAvailable()) { "WebPNativeCodec is not available" }
-        check(ImageIO.getImageReadersByFormatName("webp").hasNext()) {
+        check(
+            ImageIO.getImageReadersByFormatName("webp")
+                .hasNext()
+        ) {
             "No ImageIO reader registered for webp"
         }
-        check(ImageIO.getImageWritersByFormatName("webp").hasNext()) {
+        check(
+            ImageIO.getImageWritersByFormatName("webp")
+                .hasNext()
+        ) {
             "No ImageIO writer registered for webp"
         }
     }
@@ -122,7 +125,10 @@ object MediaSelfCheck {
         val image = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
         for (y in 0 until height) {
             for (x in 0 until width) {
-                val argb = if (x < width / 2) 0x00000000 else 0xFF10B981.toInt()
+                val argb = if (x < width / 2)
+                    0x00000000
+                else
+                    0xFF10B981.toInt()
                 image.setRGB(x, y, argb)
             }
         }

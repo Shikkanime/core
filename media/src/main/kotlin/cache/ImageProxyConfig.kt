@@ -11,9 +11,6 @@ private const val BYTES_PER_MIB = 1024L * 1024L
 
 /**
  * Configuration of the on-demand image proxy and its bounded TTL/LRU disk cache.
- *
- * @see [ImageProxyService]
- * @see [ImageDiskCache]
  */
 data class ImageProxyConfig(
     val cacheDir: Path = Path.of(DEFAULT_CACHE_DIR),
@@ -33,7 +30,6 @@ data class ImageProxyConfig(
          * Reads `IMAGE_CACHE_DIR`, `IMAGE_CACHE_TTL_DAYS`, `IMAGE_CACHE_MAX_MB`, and `IMAGE_FORMAT`.
          *
          * @return Resolved [ImageProxyConfig].
-         * @see [ImageFormat]
          */
         fun fromEnv(): ImageProxyConfig {
             val dir = System.getenv("IMAGE_CACHE_DIR")

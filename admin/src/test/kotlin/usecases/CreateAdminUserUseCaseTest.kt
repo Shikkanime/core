@@ -29,7 +29,8 @@ class CreateAdminUserUseCaseTest {
             // Given
             val existingAdmin = UserMockKBuilder {
                 roles = setOf(UserRole.ADMIN)
-            }.build()
+            }
+                .build()
             every { userService.findAllByRoles(UserRole.ADMIN) } returns listOf(existingAdmin)
 
             // When
@@ -47,7 +48,8 @@ class CreateAdminUserUseCaseTest {
             val createdUser = UserMockKBuilder {
                 username = "admin"
                 roles = setOf(UserRole.ADMIN)
-            }.build()
+            }
+                .build()
             every { userService.findAllByRoles(UserRole.ADMIN) } returns emptyList()
             every {
                 userService.create(

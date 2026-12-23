@@ -30,8 +30,6 @@ data class AdminAnimeSummaryDto(
  *
  * @receiver stored anime with the rows it owns.
  * @return the compact administration view of this anime.
- * @see [AdminAnimeSummaryDto]
- * @see [AnimeWithChildren]
  */
 fun AnimeWithChildren.toAdminSummaryDto(): AdminAnimeSummaryDto =
     AdminAnimeSummaryDto(
@@ -40,6 +38,7 @@ fun AnimeWithChildren.toAdminSummaryDto(): AdminAnimeSummaryDto =
             ?: localizations.firstOrNull()?.title
             ?: normalizedTitle,
         normalizedTitle = normalizedTitle,
-        platforms = platforms.map(AnimePlatform::platform).distinct(),
+        platforms = platforms.map(AnimePlatform::platform)
+            .distinct(),
         localizationCount = localizations.size
     )

@@ -13,7 +13,6 @@ import kotlin.reflect.KClass
  * `varchar` while the entity exposes a [Set] of the enum type.
  *
  * @param enumClass enum type the column carries.
- * @see [enumSet]
  */
 internal class SetEnumColumnTransformer<T : Enum<T>>(
     private val enumClass: KClass<T>
@@ -34,13 +33,16 @@ internal class SetEnumColumnTransformer<T : Enum<T>>(
             ?: error("'$name' can't be associated with any value from ${enumClass.qualifiedName}")
 
     override fun unwrap(value: Set<T>): String =
-        value.sortedBy(Enum<T>::name).joinToString(separator = ",") { it.name }
+        value.sortedBy(Enum<T>::name)
+            .joinToString(separator = ",", transform = Enum<T>::name)
 
     override fun wrap(value: String): Set<T> =
         if (value.isBlank())
             emptySet()
         else
-            value.split(",").map(::toEnumConstant).toSet()
+            value.split(",")
+                .map(::toEnumConstant)
+                .toSet()
 }
 
 /**
@@ -48,8 +50,8 @@ internal class SetEnumColumnTransformer<T : Enum<T>>(
  *
  * @param T enum type the column carries.
  * @param name column name.
+ * @param length maximum length of the varchar column.
  * @return the column exposing a [Set] of the enum type.
- * @see [SetEnumColumnTransformer]
  */
 internal inline fun <reified T : Enum<T>> Table.enumSet(
     name: String,

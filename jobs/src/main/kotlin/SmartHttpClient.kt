@@ -58,7 +58,8 @@ class SmartHttpClient(
         private val map = object : LinkedHashMap<String, HttpCacheEntry>(capacity, 0.75f, true) {
             override fun removeEldestEntry(
                 eldest: MutableMap.MutableEntry<String, HttpCacheEntry>?
-            ): Boolean = size > capacity
+            ): Boolean =
+                size > capacity
         }
 
         /**
@@ -68,12 +69,12 @@ class SmartHttpClient(
          *
          * @param key the cache key to look up.
          * @return the stored [HttpCacheEntry], or `null`.
-         * @see [HttpCacheEntry]
          */
         @Synchronized
         operator fun get(key: String): HttpCacheEntry? {
             val entry = map[key] ?: return null
-            val nowMillis = Clock.System.now().toEpochMilliseconds()
+            val nowMillis = Clock.System.now()
+                .toEpochMilliseconds()
             if (nowMillis > entry.expiresAtMillis + maxStaleMillis) {
                 map.remove(key)
                 return null
@@ -86,11 +87,13 @@ class SmartHttpClient(
          *
          * @param key the cache key to store under.
          * @param value the [HttpCacheEntry] to store.
-         * @see [HttpCacheEntry]
          */
         @Synchronized
         operator fun set(key: String, value: HttpCacheEntry) {
-            cleanUpExpired(Clock.System.now().toEpochMilliseconds())
+            cleanUpExpired(
+                Clock.System.now()
+                    .toEpochMilliseconds()
+            )
             map[key] = value
         }
 
@@ -99,7 +102,6 @@ class SmartHttpClient(
          *
          * @param key the cache key to remove.
          * @return the removed entry, or null when the key is absent.
-         * @see [HttpCacheEntry]
          */
         @Synchronized
         fun remove(key: String): HttpCacheEntry? =
@@ -109,33 +111,44 @@ class SmartHttpClient(
          * Removes every entry from the cache.
          *
          * @return nothing.
-         * @see [HttpCacheEntry]
          */
         @Suppress("unused")
         @Synchronized
-        fun clear(): Unit =
+        fun clear() {
             map.clear()
+        }
 
         /**
          * Removes every entry whose freshness window plus the stale retention has elapsed.
          *
          * @param nowMillis the reference timestamp in epoch milliseconds.
          * @return nothing.
-         * @see [HttpCacheEntry]
          */
         @Synchronized
-        fun cleanUpExpired(nowMillis: Long = Clock.System.now().toEpochMilliseconds()) {
+        fun cleanUpExpired(
+            nowMillis: Long = Clock.System.now()
+                .toEpochMilliseconds()
+        ) {
             val iterator = map.entries.iterator()
             while (iterator.hasNext()) {
                 val entry = iterator.next().value
-                if (nowMillis > entry.expiresAtMillis + maxStaleMillis) {
+                if (nowMillis > entry.expiresAtMillis + maxStaleMillis)
                     iterator.remove()
-                }
             }
         }
 
         val size: Int
-            @Synchronized get() = map.size
+            @Synchronized get() =
+                map.size
+    }
+
+    private companion object {
+        const val MAX_DUMP_KEY_LENGTH = 200
+        const val MINUTE_MILLIS = 60_000L
+        const val MAX_HISTORY_FILES = 10
+        const val KEY_HASH_SUFFIX_LENGTH = 9 // '-' + 8 hexadecimal digits of the key hash
+        val DUMP_RETENTION = 7.days
+        val ILLEGAL_FILENAME_CHARS = Regex("[^A-Za-z0-9._-]")
     }
 
     val logger = LoggerFactory.getLogger()
@@ -153,8 +166,6 @@ class SmartHttpClient(
      * @param staleOnError whether a stale cached payload may be served on request failure.
      * @param headers the request headers sent with the query.
      * @return the [SmartResponse] carrying the payload and its change flag.
-     * @see [SmartResponse]
-     * @see [cachedRequest]
      */
     suspend inline fun <reified T : Any> get(
         url: String,
@@ -182,8 +193,6 @@ class SmartHttpClient(
      * @param headers the request headers sent with the query.
      * @param contentType the content type of the request body.
      * @return the [SmartResponse] carrying the payload and its change flag.
-     * @see [SmartResponse]
-     * @see [cachedRequest]
      */
     suspend inline fun <reified T : Any> post(
         url: String,
@@ -219,7 +228,6 @@ class SmartHttpClient(
      * @param headers the request headers sent with the query.
      * @param configure additional configuration of the request builder.
      * @return the [SmartResponse] carrying the payload and its change flag.
-     * @see [SmartResponse]
      */
     @PublishedApi
     internal suspend inline fun <reified T : Any> cachedRequest(
@@ -229,20 +237,13 @@ class SmartHttpClient(
         ttl: Duration,
         staleOnError: Boolean,
         headers: Map<String, String>,
-        configure: HttpRequestBuilder.() -> Unit = {}
+        noinline configure: HttpRequestBuilder.() -> Unit = {}
     ): SmartResponse<T> {
-        val nowMillis = Clock.System.now().toEpochMilliseconds()
-
-        // Return immediately if cached data is still fresh within its TTL
+        val nowMillis = Clock.System.now()
+            .toEpochMilliseconds()
         val cached = cache[cacheKey]
-        if (cached != null && nowMillis < cached.expiresAtMillis) {
-            logger.fine("Cache hit (fresh) for key: $cacheKey")
-            return SmartResponse(
-                cached.data as T,
-                hasChanged = false,
-                fetchedAtMillis = cached.fetchedAtMillis
-            )
-        }
+        findFreshCached<T>(cached, nowMillis, cacheKey)
+            ?.let { return it }
 
         // Coalesce concurrent requests for the same key to avoid duplicate network calls
         while (true) {
@@ -250,136 +251,26 @@ class SmartHttpClient(
             val inProgress = inFlight.putIfAbsent(cacheKey, deferred)
 
             if (inProgress != null) {
-                logger.fine("Coalescing concurrent request for key: $cacheKey")
-                try {
-                    @Suppress("UNCHECKED_CAST")
-                    return inProgress.await() as SmartResponse<T>
-                } catch (e: CancellationException) {
-                    if (currentCoroutineContext().isActive) {
-                        // Leader coroutine was cancelled; retry to take over execution or join the next attempt
-                        continue
-                    }
-                    throw e
-                }
+                awaitInFlight<T>(inProgress, cacheKey)
+                    ?.let { return it }
+                continue
             }
 
-            // Leader coroutine performing the actual HTTP call
             try {
-                logger.info("Executing ${httpMethod.value} request to $url (cacheKey: $cacheKey)")
-                val response = client.request(url) {
-                    method = httpMethod
-                    headers.forEach { (key, value) -> header(key, value) }
-
-                    if (cached != null) {
-                        cached.etag?.let { header(HttpHeaders.IfNoneMatch, it) }
-                        cached.lastModified?.let { header(HttpHeaders.IfModifiedSince, it) }
-                    }
-
-                    configure()
-                }
-
-                val now = Clock.System.now().toEpochMilliseconds()
-
-                if (cached != null && response.status == HttpStatusCode.NotModified) {
-                    logger.fine("Cache revalidated (304 Not Modified) for key: $cacheKey")
-                    val updated = cached.copy(expiresAtMillis = expiryMillis(now, ttl))
-                    cache[cacheKey] = updated
-                    val result = SmartResponse(
-                        updated.data as T,
-                        hasChanged = false,
-                        fetchedAtMillis = updated.fetchedAtMillis
-                    )
-                    deferred.complete(result)
-                    return result
-                }
-
-                if (response.status.isSuccess()) {
-                    val etag = response.headers[HttpHeaders.ETag]
-                    val lastModified = response.headers[HttpHeaders.LastModified]
-                    val bodyText = response.bodyAsText()
-                    val contentHash = bodyText.hashCode()
-
-                    // Avoid deserialization and downstream processing if content hash matches previous response
-                    if (cached != null && cached.contentHash == contentHash) {
-                        logger.fine("Content unchanged (Hash match) for key: $cacheKey")
-                        val updated = cached.copy(
-                            etag = etag ?: cached.etag,
-                            lastModified = lastModified ?: cached.lastModified,
-                            expiresAtMillis = expiryMillis(now, ttl)
-                        )
-                        cache[cacheKey] = updated
-                        val result = SmartResponse(
-                            updated.data as T,
-                            hasChanged = false,
-                            fetchedAtMillis = updated.fetchedAtMillis
-                        )
-                        deferred.complete(result)
-                        return result
-                    }
-
-                    val parsedData: T = if (T::class == String::class) {
-                        bodyText as T
-                    } else {
-                        response.body<T>()
-                    }
-
-                    // Only GET bodies are archived: POST payloads may carry credentials
-                    // (the Crunchyroll token endpoint, for example) that must not hit the disk.
-                    if (httpMethod == HttpMethod.Get)
-                        archiveResponseBody(cacheKey, url, bodyText)
-
-                    cache[cacheKey] = HttpCacheEntry(
-                        data = parsedData,
-                        contentHash = contentHash,
-                        etag = etag,
-                        lastModified = lastModified,
-                        expiresAtMillis = expiryMillis(now, ttl),
-                        fetchedAtMillis = now
-                    )
-
-                    val result = SmartResponse(
-                        parsedData,
-                        hasChanged = true,
-                        fetchedAtMillis = now
-                    )
-                    deferred.complete(result)
-                    return result
-                }
-
-                if (cached != null && staleOnError) {
-                    logger.warning(
-                        "HTTP ${response.status.value} from $url, " +
-                            "serving stale cache for key: $cacheKey"
-                    )
-                    val result = SmartResponse(
-                        cached.data as T,
-                        hasChanged = false,
-                        fetchedAtMillis = cached.fetchedAtMillis
-                    )
-                    deferred.complete(result)
-                    return result
-                }
-
-                error("HTTP request failed with status: ${response.status.value} for URL: $url")
+                val response = executeRequest(url, httpMethod, cached, headers, configure)
+                val now = Clock.System.now()
+                    .toEpochMilliseconds()
+                val result = resolveHttpResponse<T>(
+                    response, cached, httpMethod, cacheKey, url, ttl, now, staleOnError
+                )
+                deferred.complete(result)
+                return result
             } catch (e: CancellationException) {
                 deferred.completeExceptionally(e)
                 throw e
             } catch (e: Exception) {
-                if (cached != null && staleOnError) {
-                    logger.warning(
-                        "Request failed for $url (${e.message}), " +
-                            "serving stale cache for key: $cacheKey"
-                    )
-                    val result = SmartResponse(
-                        cached.data as T,
-                        hasChanged = false,
-                        fetchedAtMillis = cached.fetchedAtMillis
-                    )
-                    deferred.complete(result)
-                    return result
-                }
-
-                deferred.completeExceptionally(e)
+                handleRequestFailure<T>(cached, staleOnError, url, cacheKey, e, deferred)
+                    ?.let { return it }
                 throw e
             } catch (e: Throwable) {
                 // Errors (not only Exceptions) must complete the deferred so that follower
@@ -390,6 +281,306 @@ class SmartHttpClient(
                 inFlight.remove(cacheKey, deferred)
             }
         }
+    }
+
+    /**
+     * Returns a fresh cached response when [cached] has not yet expired.
+     *
+     * @param T expected payload type.
+     * @param cached cached entry for the key, or `null`.
+     * @param nowMillis current timestamp in epoch milliseconds.
+     * @param cacheKey key identifying the cached payload.
+     * @return fresh [SmartResponse] when usable, or `null`.
+     */
+    @PublishedApi
+    @Suppress("UNCHECKED_CAST")
+    internal fun <T : Any> findFreshCached(
+        cached: HttpCacheEntry?,
+        nowMillis: Long,
+        cacheKey: String
+    ): SmartResponse<T>? {
+        if (cached == null || nowMillis >= cached.expiresAtMillis)
+            return null
+        logger.fine("Cache hit (fresh) for key: $cacheKey")
+        return SmartResponse(
+            cached.data as T,
+            hasChanged = false,
+            fetchedAtMillis = cached.fetchedAtMillis
+        )
+    }
+
+    /**
+     * Awaits an in-flight leader request, returning `null` if the leader was cancelled while this
+     * coroutine remains active so the caller can retry.
+     *
+     * @param T expected payload type.
+     * @param inProgress leader deferred registered for [cacheKey].
+     * @param cacheKey key identifying the coalesced request.
+     * @return coalesced [SmartResponse], or `null` to retry after leader cancellation.
+     */
+    @PublishedApi
+    @Suppress("UNCHECKED_CAST")
+    internal suspend fun <T : Any> awaitInFlight(
+        inProgress: CompletableDeferred<SmartResponse<*>>,
+        cacheKey: String
+    ): SmartResponse<T>? {
+        logger.fine("Coalescing concurrent request for key: $cacheKey")
+        return try {
+            inProgress.await() as SmartResponse<T>
+        } catch (e: CancellationException) {
+            if (currentCoroutineContext().isActive)
+                null
+            else
+                throw e
+        }
+    }
+
+    /**
+     * Executes the underlying HTTP request with conditional validation headers when cached.
+     *
+     * @param url remote URL to query.
+     * @param httpMethod HTTP method to send.
+     * @param cached previous cache entry supplying ETag/Last-Modified validators.
+     * @param headers request headers supplied by the caller.
+     * @param configure additional request builder customization.
+     * @return the received [HttpResponse].
+     */
+    @PublishedApi
+    internal suspend fun executeRequest(
+        url: String,
+        httpMethod: HttpMethod,
+        cached: HttpCacheEntry?,
+        headers: Map<String, String>,
+        configure: HttpRequestBuilder.() -> Unit
+    ): HttpResponse {
+        logger.info("Executing ${httpMethod.value} request to $url")
+        return client.request(url) {
+            method = httpMethod
+            headers.forEach { (key, value) -> header(key, value) }
+
+            if (cached != null) {
+                cached.etag?.let { header(HttpHeaders.IfNoneMatch, it) }
+                cached.lastModified?.let { header(HttpHeaders.IfModifiedSince, it) }
+            }
+
+            configure()
+        }
+    }
+
+    /**
+     * Interprets an HTTP response into a [SmartResponse], updating the cache or serving stale data.
+     *
+     * @param T expected payload type.
+     * @param response received HTTP response.
+     * @param cached previous cache entry, or `null`.
+     * @param httpMethod HTTP method used for the request.
+     * @param cacheKey key identifying the cached payload.
+     * @param url remote URL queried.
+     * @param ttl freshness duration for cache entries.
+     * @param now timestamp when the response completed.
+     * @param staleOnError whether stale cache data may be returned on non-success status codes.
+     * @return resolved [SmartResponse].
+     */
+    @PublishedApi
+    internal suspend inline fun <reified T : Any> resolveHttpResponse(
+        response: HttpResponse,
+        cached: HttpCacheEntry?,
+        httpMethod: HttpMethod,
+        cacheKey: String,
+        url: String,
+        ttl: Duration,
+        now: Long,
+        staleOnError: Boolean
+    ): SmartResponse<T> {
+        if (cached != null && response.status == HttpStatusCode.NotModified)
+            return revalidateCached(cacheKey, cached, now, ttl)
+
+        if (response.status.isSuccess())
+            return handleSuccessResponse(response, cached, httpMethod, cacheKey, url, ttl, now)
+
+        if (cached != null && staleOnError)
+            return serveStale(
+                cached,
+                "HTTP ${response.status.value} from $url, serving stale cache for key: $cacheKey"
+            )
+
+        error("HTTP request failed with status: ${response.status.value} for URL: $url")
+    }
+
+    /**
+     * Extends the expiry of a revalidated `304 Not Modified` cache entry.
+     *
+     * @param T expected payload type.
+     * @param cacheKey key identifying the cached payload.
+     * @param cached existing cache entry to revalidate.
+     * @param now reference timestamp in epoch milliseconds.
+     * @param ttl freshness duration to apply.
+     * @return unchanged [SmartResponse] wrapping the cached payload.
+     */
+    @PublishedApi
+    @Suppress("UNCHECKED_CAST")
+    internal fun <T : Any> revalidateCached(
+        cacheKey: String,
+        cached: HttpCacheEntry,
+        now: Long,
+        ttl: Duration
+    ): SmartResponse<T> {
+        logger.fine("Cache revalidated (304 Not Modified) for key: $cacheKey")
+        val updated = cached.copy(expiresAtMillis = expiryMillis(now, ttl))
+        cache[cacheKey] = updated
+        return SmartResponse(
+            updated.data as T,
+            hasChanged = false,
+            fetchedAtMillis = updated.fetchedAtMillis
+        )
+    }
+
+    /**
+     * Processes a successful HTTP response, reusing the cache on matching content hash or storing
+     * and archiving the newly parsed payload.
+     *
+     * @param T expected payload type.
+     * @param response successful HTTP response.
+     * @param cached previous cache entry, or `null`.
+     * @param httpMethod HTTP method used for the request.
+     * @param cacheKey key identifying the cached payload.
+     * @param url remote URL queried.
+     * @param ttl freshness duration for the cached entry.
+     * @param now timestamp when the response completed.
+     * @return resulting [SmartResponse] with change status.
+     */
+    @PublishedApi
+    @Suppress("UNCHECKED_CAST")
+    internal suspend inline fun <reified T : Any> handleSuccessResponse(
+        response: HttpResponse,
+        cached: HttpCacheEntry?,
+        httpMethod: HttpMethod,
+        cacheKey: String,
+        url: String,
+        ttl: Duration,
+        now: Long
+    ): SmartResponse<T> {
+        val etag = response.headers[HttpHeaders.ETag]
+        val lastModified = response.headers[HttpHeaders.LastModified]
+        val bodyText = response.bodyAsText()
+        val contentHash = bodyText.hashCode()
+
+        // Avoid deserialization and downstream processing if content hash matches previous response
+        if (cached != null && cached.contentHash == contentHash)
+            return refreshUnchangedCached(cacheKey, cached, etag, lastModified, now, ttl)
+
+        val parsedData: T = if (T::class == String::class)
+            bodyText as T
+        else
+            response.body<T>()
+
+        // Only GET bodies are archived: POST payloads may carry credentials
+        // (the Crunchyroll token endpoint, for example) that must not hit the disk.
+        if (httpMethod == HttpMethod.Get)
+            archiveResponseBody(cacheKey, url, bodyText)
+
+        cache[cacheKey] = HttpCacheEntry(
+            data = parsedData,
+            contentHash = contentHash,
+            etag = etag,
+            lastModified = lastModified,
+            expiresAtMillis = expiryMillis(now, ttl),
+            fetchedAtMillis = now
+        )
+
+        return SmartResponse(parsedData, hasChanged = true, fetchedAtMillis = now)
+    }
+
+    /**
+     * Refreshes cache validators and expiry when a fetched body hashes identically to [cached].
+     *
+     * @param T expected payload type.
+     * @param cacheKey key identifying the cached payload.
+     * @param cached previous cache entry.
+     * @param etag ETag header of the new response, if present.
+     * @param lastModified Last-Modified header of the new response, if present.
+     * @param now timestamp when the response completed.
+     * @param ttl freshness duration to apply.
+     * @return unchanged [SmartResponse] wrapping the cached payload.
+     */
+    @PublishedApi
+    @Suppress("UNCHECKED_CAST")
+    internal fun <T : Any> refreshUnchangedCached(
+        cacheKey: String,
+        cached: HttpCacheEntry,
+        etag: String?,
+        lastModified: String?,
+        now: Long,
+        ttl: Duration
+    ): SmartResponse<T> {
+        logger.fine("Content unchanged (Hash match) for key: $cacheKey")
+        val updated = cached.copy(
+            etag = etag ?: cached.etag,
+            lastModified = lastModified ?: cached.lastModified,
+            expiresAtMillis = expiryMillis(now, ttl)
+        )
+        cache[cacheKey] = updated
+        return SmartResponse(
+            updated.data as T,
+            hasChanged = false,
+            fetchedAtMillis = updated.fetchedAtMillis
+        )
+    }
+
+    /**
+     * Handles an exception during the leader HTTP request, completing [deferred] with stale cache
+     * when permitted or exceptionally otherwise.
+     *
+     * @param T expected payload type.
+     * @param cached previous cache entry, or `null`.
+     * @param staleOnError whether stale cache data may be served on failure.
+     * @param url remote URL queried.
+     * @param cacheKey key identifying the cached payload.
+     * @param error failure raised by the request.
+     * @param deferred leader deferred waiting for resolution.
+     * @return stale [SmartResponse] when recovered, or `null` when the caller must rethrow [error].
+     */
+    @PublishedApi
+    internal fun <T : Any> handleRequestFailure(
+        cached: HttpCacheEntry?,
+        staleOnError: Boolean,
+        url: String,
+        cacheKey: String,
+        error: Exception,
+        deferred: CompletableDeferred<SmartResponse<*>>
+    ): SmartResponse<T>? {
+        if (cached != null && staleOnError) {
+            val result = serveStale<T>(
+                cached,
+                "Request failed for $url (${error.message}), serving stale cache for key: $cacheKey"
+            )
+            deferred.complete(result)
+            return result
+        }
+        deferred.completeExceptionally(error)
+        return null
+    }
+
+    /**
+     * Logs a warning and wraps a stale cached entry as an unchanged [SmartResponse].
+     *
+     * @param T expected payload type.
+     * @param cached stale cache entry to return.
+     * @param warningMessage warning describing why stale data is served.
+     * @return unchanged [SmartResponse] wrapping [cached].
+     */
+    @PublishedApi
+    @Suppress("UNCHECKED_CAST")
+    internal fun <T : Any> serveStale(
+        cached: HttpCacheEntry,
+        warningMessage: String
+    ): SmartResponse<T> {
+        logger.warning(warningMessage)
+        return SmartResponse(
+            cached.data as T,
+            hasChanged = false,
+            fetchedAtMillis = cached.fetchedAtMillis
+        )
     }
 
     /**
@@ -413,7 +604,6 @@ class SmartHttpClient(
      * @param url the remote URL the body was fetched from.
      * @param bodyText the raw response body to archive.
      * @return nothing.
-     * @see [responseDumpDir]
      */
     @PublishedApi
     internal fun archiveResponseBody(cacheKey: String, url: String, bodyText: String) {
@@ -424,9 +614,10 @@ class SmartHttpClient(
             val timestamp = appendToHistory(keyDir, bodyText)
 
             pruneStaleDumpDirs(timestamp)
-        }.onFailure { e ->
-            logger.warning("Failed to archive the response body of '$cacheKey': ${e.message}")
         }
+            .onFailure { e ->
+                logger.warning("Failed to archive the response body of '$cacheKey': ${e.message}")
+            }
     }
 
     /**
@@ -437,14 +628,15 @@ class SmartHttpClient(
      *
      * @param cacheKey the cache key identifying the archived payload.
      * @return the dump directory of the key, or `null` when it cannot be created.
-     * @see [archiveResponseBody]
      */
     private fun dumpDirFor(cacheKey: String): File? {
+        val hashSuffix = cacheKey.hashCode()
+            .toUInt()
+            .toString(16)
         val keyDir = File(
             responseDumpDir,
             cacheKey.replace(ILLEGAL_FILENAME_CHARS, "_")
-                .take(MAX_DUMP_KEY_LENGTH - KEY_HASH_SUFFIX_LENGTH) +
-                "-${cacheKey.hashCode().toUInt().toString(16)}"
+                .take(MAX_DUMP_KEY_LENGTH - KEY_HASH_SUFFIX_LENGTH) + "-$hashSuffix"
         )
         return keyDir.takeIf { it.isDirectory || it.mkdirs() || it.isDirectory }
     }
@@ -458,14 +650,14 @@ class SmartHttpClient(
      * @param url the remote URL the body was fetched from.
      * @param bodyText the raw response body to archive.
      * @return nothing.
-     * @see [archiveResponseBody]
-     * @see [logBodyDifference]
      */
     private fun archiveLatestVersion(keyDir: File, cacheKey: String, url: String, bodyText: String) {
         val latest = File(keyDir, "latest.body")
-        val previousBody = latest.takeIf { it.isFile }?.readText()
+        val previousBody = latest.takeIf(File::isFile)
+            ?.readText()
         if (previousBody != null) {
-            File(keyDir, "previous.body").writeText(previousBody)
+            File(keyDir, "previous.body")
+                .writeText(previousBody)
             logBodyDifference(cacheKey, url, previousBody, bodyText)
         }
         latest.writeText(bodyText)
@@ -478,12 +670,12 @@ class SmartHttpClient(
      * @param keyDir the dump directory of the key.
      * @param bodyText the raw response body to archive.
      * @return the timestamp in epoch milliseconds used for the history file name.
-     * @see [archiveResponseBody]
      */
     private fun appendToHistory(keyDir: File, bodyText: String): Long {
         val historyDir = File(keyDir, "history")
         historyDir.mkdirs()
-        val timestamp = Clock.System.now().toEpochMilliseconds()
+        val timestamp = Clock.System.now()
+            .toEpochMilliseconds()
         var historyFile = File(historyDir, "$timestamp.body")
         var collision = 1
         while (historyFile.exists()) {
@@ -493,7 +685,9 @@ class SmartHttpClient(
         historyFile.writeText(bodyText)
         historyDir.listFiles()
             ?.sortedByDescending {
-                it.nameWithoutExtension.substringBefore('-').toLongOrNull() ?: 0L
+                it.nameWithoutExtension
+                    .substringBefore('-')
+                    .toLongOrNull() ?: 0L
             }
             ?.drop(MAX_HISTORY_FILES)
             ?.forEach(File::delete)
@@ -505,25 +699,32 @@ class SmartHttpClient(
      *
      * @param nowMillis the reference timestamp in epoch milliseconds.
      * @return nothing.
-     * @see [archiveResponseBody]
      */
     private fun pruneStaleDumpDirs(nowMillis: Long) {
         runCatching {
             responseDumpDir.listFiles()
-                ?.filter(File::isDirectory)
-                ?.filter {
-                    val latest = File(it, "latest.body")
-                    val lastModified =
-                        if (latest.isFile)
-                            latest.lastModified()
-                        else
-                            it.lastModified()
-                    nowMillis - lastModified > DUMP_RETENTION.inWholeMilliseconds
-                }
+                ?.filter { dir -> dir.isDirectory && isDumpDirStale(dir, nowMillis) }
                 ?.forEach(File::deleteRecursively)
-        }.onFailure { e ->
-            logger.warning("Failed to prune stale response dumps: ${e.message}")
         }
+            .onFailure { e ->
+                logger.warning("Failed to prune stale response dumps: ${e.message}")
+            }
+    }
+
+    /**
+     * Checks whether a dump directory's latest archived body is older than [DUMP_RETENTION].
+     *
+     * @param dir dump directory to inspect.
+     * @param nowMillis reference timestamp in epoch milliseconds.
+     * @return `true` when the directory is stale and eligible for removal.
+     */
+    private fun isDumpDirStale(dir: File, nowMillis: Long): Boolean {
+        val latest = File(dir, "latest.body")
+        val lastModified = if (latest.isFile)
+            latest.lastModified()
+        else
+            dir.lastModified()
+        return nowMillis - lastModified > DUMP_RETENTION.inWholeMilliseconds
     }
 
     /**
@@ -534,7 +735,6 @@ class SmartHttpClient(
      * @param previous the body archived before this fetch.
      * @param current the body just fetched.
      * @return nothing.
-     * @see [archiveResponseBody]
      */
     private fun logBodyDifference(cacheKey: String, url: String, previous: String, current: String) {
         val firstDifference = previous.commonPrefixWith(current).length
@@ -565,23 +765,12 @@ class SmartHttpClient(
      * @param nowMillis the reference timestamp in epoch milliseconds.
      * @param ttl the freshness duration of the cached payload.
      * @return the expiration timestamp in epoch milliseconds.
-     * @see [cachedRequest]
      */
     @PublishedApi
     internal fun expiryMillis(nowMillis: Long, ttl: Duration): Long {
         val ttlMillis = ttl.inWholeMilliseconds
-        if (ttlMillis > 0 && ttlMillis % MINUTE_MILLIS == 0L) {
+        if (ttlMillis > 0 && ttlMillis % MINUTE_MILLIS == 0L)
             return (nowMillis / MINUTE_MILLIS + ttlMillis / MINUTE_MILLIS) * MINUTE_MILLIS
-        }
         return nowMillis + ttlMillis
-    }
-
-    private companion object {
-        const val MAX_DUMP_KEY_LENGTH = 200
-        const val MINUTE_MILLIS = 60_000L
-        const val MAX_HISTORY_FILES = 10
-        const val KEY_HASH_SUFFIX_LENGTH = 9 // '-' + 8 hexadecimal digits of the key hash
-        val DUMP_RETENTION = 7.days
-        val ILLEGAL_FILENAME_CHARS = Regex("[^A-Za-z0-9._-]")
     }
 }

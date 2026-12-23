@@ -32,7 +32,7 @@ class AnimationDigitalNetworkPlatformPerformanceTest : BasePlatformPerformanceTe
 
     @Test
     @DisplayName("should convert one million episodes of a realistic catalog within budget")
-    fun shouldConvertOneMillionEpisodesOfARealisticCatalogWithinBudget() {
+    fun `should convert one million episodes of a realistic catalog within budget`() {
         // Given
         val shows = Array(1000) { i ->
             val isLiveAction = (i % 10 == 0)

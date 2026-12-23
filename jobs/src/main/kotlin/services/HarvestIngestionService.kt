@@ -58,9 +58,6 @@ internal class HarvestIngestionService(
      * @param harvest harvest of every streaming platform, episodes and change flag.
      * @return the number of animes passed to the persistence, `0` when no platform reported a
      * change or the harvest carries no episode.
-     * @see [SmartResponse]
-     * @see [AnimeService.save]
-     * @see [EpisodeService.save]
      */
     fun saveAll(harvest: List<SmartResponse<List<PlatformEpisode>>>): Int {
         // A quiet harvest or one carrying no episode has nothing to persist, so no read either
@@ -71,12 +68,13 @@ internal class HarvestIngestionService(
 
         // Group the pooled harvest case-insensitively: casing differences still identify one anime
         val episodesByLowerTitle = harvest.asSequence()
-            .flatMap { it.data }
+            .flatMap(SmartResponse<List<PlatformEpisode>>::data)
             .groupBy { it.animeNormalizedTitle.lowercase(ROOT) }
 
         // Load in one read the animes already stored under the normalized titles of this harvest
-        val storedByLowerTitle = animeService
-            .findAllByNormalizedTitles(episodesByLowerTitle.keys.toList())
+        val titles = episodesByLowerTitle.keys
+            .toList()
+        val storedByLowerTitle = animeService.findAllByNormalizedTitles(titles)
             .entries
             .associate { (title, anime) -> title.lowercase(ROOT) to anime }
 
@@ -106,7 +104,6 @@ internal class HarvestIngestionService(
      * @param episodes episodes harvested under this normalized title.
      * @param existing stored anime matching the title, or `null` when it is a new one.
      * @return the identifier of the stored anime.
-     * @see [AnimeService.save]
      */
     private fun saveAnime(episodes: List<PlatformEpisode>, existing: AnimeWithChildren?): Uuid {
         val harvests = episodes.map(PlatformEpisode::anime)
@@ -221,8 +218,6 @@ internal class HarvestIngestionService(
      * @param episode harvested episode to persist.
      * @param animeId identifier of the anime owning the episode.
      * @return nothing; the episode is persisted as a side effect.
-     * @see [EpisodeService.save]
-     * @see [EpisodeService.reassignPlatformReleases]
      */
     private fun saveEpisode(episode: PlatformEpisode, animeId: Uuid) {
         val model = episode.toModel()
@@ -262,7 +257,6 @@ internal class HarvestIngestionService(
      * @param model canonical aggregate built from [episode].
      * @param animeId identifier of the owning anime.
      * @return the stored episode aggregate to update, or `null` when inserting a new episode.
-     * @see [EpisodeService.reassignPlatformReleases]
      */
     private fun resolveStoredEpisode(
         episode: PlatformEpisode,
@@ -310,7 +304,6 @@ internal class HarvestIngestionService(
      * @param stored episode row currently stored in database.
      * @param candidate episode row built from the current harvest.
      * @return `true` when season, episode type or episode number differ.
-     * @see [Episode]
      */
     private fun hasDifferentIdentity(stored: Episode, candidate: Episode): Boolean =
         stored.season != candidate.season ||
@@ -327,8 +320,6 @@ internal class HarvestIngestionService(
      * @param stored episode aggregate currently stored in database, or `null` when new.
      * @param episode harvested episode being ingested.
      * @return `true` when the stored episode metadata, images and localizations must be kept.
-     * @see [Platform.sortIndex]
-     * @see [PlatformEpisode.isOriginal]
      */
     private fun keepsStoredMetadata(
         stored: EpisodeWithChildren?,
@@ -355,7 +346,6 @@ internal class HarvestIngestionService(
      * @param stored episode aggregate currently stored in database.
      * @param episode harvested episode being ingested.
      * @return `true` when another video identifier of the same platform is already attached.
-     * @see [EpisodeWithChildren]
      */
     private fun hasOtherReleaseOnPlatform(
         stored: EpisodeWithChildren,

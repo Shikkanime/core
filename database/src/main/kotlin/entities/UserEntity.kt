@@ -13,10 +13,17 @@ import kotlin.uuid.Uuid
 internal const val USER_TABLE_NAME = "user"
 
 internal object UserTable : ShikkTable(USER_TABLE_NAME) {
-    val identifier = binary("identifier").uniqueIndex("identifier$UQ").nullable()
-    val username = varchar("username", 255).uniqueIndex("username$UQ").nullable()
-    val password = text("password").hashed(Argon2Hasher(memory = 65_536, iterations = 3)).nullable()
-    val roles = enumSet<UserRole>("roles").nullable()
+    val identifier = binary("identifier")
+        .uniqueIndex("identifier$UQ")
+        .nullable()
+    val username = varchar("username", 255)
+        .uniqueIndex("username$UQ")
+        .nullable()
+    val password = text("password")
+        .hashed(Argon2Hasher(memory = 65_536, iterations = 3))
+        .nullable()
+    val roles = enumSet<UserRole>("roles")
+        .nullable()
 }
 
 internal class UserEntity(id: EntityID<Uuid>) :
@@ -36,7 +43,6 @@ internal class UserEntity(id: EntityID<Uuid>) :
      * verification goes through the user service, so the model never carries it.
      *
      * @return the [User] representation of this row.
-     * @see [User]
      */
     override fun toModel(): User =
         User(

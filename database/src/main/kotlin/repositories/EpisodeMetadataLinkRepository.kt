@@ -8,8 +8,6 @@ import kotlin.uuid.Uuid
 /**
  * Persistence port of the [EpisodeMetadataLink] source links of an episode, keyed by platform
  * identifier.
- *
- * @see [EpisodeRepository]
  */
 internal abstract class EpisodeMetadataLinkRepository :
     ModelRepository<Uuid, EpisodeMetadataLinkEntity, EpisodeMetadataLink>(EpisodeMetadataLinkEntity) {
@@ -17,7 +15,6 @@ internal abstract class EpisodeMetadataLinkRepository :
      * Loads every metadata link of the database.
      *
      * @return every stored link, in no particular order.
-     * @see [EpisodeMetadataLink]
      */
     abstract fun findAllModels(): List<EpisodeMetadataLink>
 
@@ -26,7 +23,6 @@ internal abstract class EpisodeMetadataLinkRepository :
      *
      * @param episodeIds identifiers of the episodes owning the links.
      * @return the metadata links of each episode, an empty list for an episode without link.
-     * @see [EpisodeMetadataLink]
      */
     abstract fun findAllByEpisodeIds(episodeIds: List<Uuid>): Map<Uuid?, List<EpisodeMetadataLink>>
 
@@ -36,7 +32,6 @@ internal abstract class EpisodeMetadataLinkRepository :
      * @param platform metadata platform of the link.
      * @param platformId identifier of the episode on the metadata platform.
      * @return the matching link, or `null` when it is not known yet.
-     * @see [EpisodeMetadataLink]
      */
     abstract fun findByPlatformAndPlatformId(
         platform: MetadataPlatform,
@@ -52,7 +47,6 @@ internal abstract class EpisodeMetadataLinkRepository :
      *
      * @param link metadata link to persist; its `episodeId` must reference the episode.
      * @return the link as stored in database.
-     * @see [EpisodeMetadataLink]
      */
     abstract fun save(link: EpisodeMetadataLink): EpisodeMetadataLink
 
@@ -61,7 +55,6 @@ internal abstract class EpisodeMetadataLinkRepository :
      *
      * @param episodeId identifier of the episode whose metadata links are removed.
      * @return the number of metadata link rows deleted.
-     * @see [EpisodeMetadataLink]
      */
     abstract fun deleteAllByEpisodeId(episodeId: Uuid): Int
 }

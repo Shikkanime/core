@@ -9,8 +9,6 @@ import kotlin.uuid.Uuid
  * The model is flat on purpose: translatable text lives in [AnimeLocalization], source links in
  * [AnimePlatform] and artwork in [Image], each referencing this row by identifier. The aggregated
  * view is a projection composed by the persistence, see [AnimeWithChildren].
- *
- * @see [AnimeWithChildren]
  */
 data class Anime(
     override val id: Uuid?,

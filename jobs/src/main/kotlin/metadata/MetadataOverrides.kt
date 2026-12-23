@@ -30,13 +30,10 @@ object MetadataOverrides {
         val episodeOffset: Int = 0
     )
 
-    /**
-     * Verified links keyed by stored normalized title.
-     *
-     * A platform mapped to an empty pin list is a verified absence: the title was checked by
-     * hand and the platform holds no entry for it (unreleased local productions, for instance),
-     * so the automatic matching must not guess one.
-     */
+    // Verified links keyed by stored normalized title.
+    // A platform mapped to an empty pin list is a verified absence: the title was checked by
+    // hand and the platform holds no entry for it (unreleased local productions, for instance),
+    // so the automatic matching must not guess one.
     val anime: Map<String, Map<MetadataPlatform, List<SeasonPin>>> = mapOf(
         "A Certain Dark Item" to mapOf(
             MetadataPlatform.ANILIST to listOf(SeasonPin(setOf(1), "186742")),

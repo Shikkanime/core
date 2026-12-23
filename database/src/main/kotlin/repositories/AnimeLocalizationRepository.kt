@@ -6,8 +6,6 @@ import kotlin.uuid.Uuid
 
 /**
  * Persistence port of the [AnimeLocalization] rows of an anime, keyed by locale.
- *
- * @see [AnimeRepository]
  */
 internal abstract class AnimeLocalizationRepository :
     ModelRepository<Uuid, AnimeLocalizationEntity, AnimeLocalization>(AnimeLocalizationEntity) {
@@ -19,7 +17,6 @@ internal abstract class AnimeLocalizationRepository :
      *
      * @param animeIds identifiers of the animes owning the localizations.
      * @return the localizations of each anime, an empty list for an anime without text.
-     * @see [AnimeLocalization]
      */
     abstract fun findAllByAnimeIds(animeIds: List<Uuid>): Map<Uuid?, List<AnimeLocalization>>
 
@@ -31,7 +28,6 @@ internal abstract class AnimeLocalizationRepository :
      *
      * @param localization localized text to persist; its `animeId` must reference the anime.
      * @return the localization as stored in database.
-     * @see [AnimeLocalization]
      */
     abstract fun save(localization: AnimeLocalization): AnimeLocalization
 }

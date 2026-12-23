@@ -11,8 +11,6 @@ import kotlin.uuid.Uuid
  * Each method runs inside a single database transaction. Consume it through
  * [TransactionalProxy] or the Koin bindings so the [Transactional] methods are actually
  * intercepted.
- *
- * @see [Image]
  */
 interface ImageService {
     /**
@@ -20,7 +18,6 @@ interface ImageService {
      *
      * @param id identifier of the image row.
      * @return the stored [Image], or `null` when no image carries [id].
-     * @see [Image]
      */
     @Transactional
     fun findById(id: Uuid): Image?

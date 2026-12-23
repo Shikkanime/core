@@ -127,7 +127,8 @@ private val GENRE_ALIASES = mapOf(
  * @return the accent-stripped text.
  */
 private fun stripDiacritics(raw: String): String =
-    Normalizer.normalize(raw, Normalizer.Form.NFD).replace(DIACRITIC_REGEX, "")
+    Normalizer.normalize(raw, Normalizer.Form.NFD)
+        .replace(DIACRITIC_REGEX, "")
 
 /**
  * Normalizes a raw age rating token for lookup in [NAMED_AGE_RATINGS].
@@ -184,9 +185,11 @@ private fun parseGenre(raw: String): Genre? {
  * @return sanitized URL string, or `null` when missing or unsafe.
  */
 internal fun sanitizeUrl(raw: String?): String? {
-    val trimmed = raw?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_URL_LENGTH }
+    val trimmed = raw?.trim()
+        ?.takeIf { it.isNotEmpty() && it.length <= MAX_URL_LENGTH }
         ?: return null
-    val uri = runCatching { URI(trimmed) }.getOrNull() ?: return null
+    val uri = runCatching { URI(trimmed) }
+        .getOrNull() ?: return null
     val scheme = uri.scheme?.lowercase() ?: return null
     if (scheme !in ALLOWED_URL_SCHEMES || uri.host.isNullOrBlank())
         return null
@@ -225,4 +228,5 @@ internal fun parseAgeRating(raw: String?): AgeRating? {
  * @return deduplicated canonical [Genre] set.
  */
 internal fun parseGenres(rawValues: Iterable<String>): Set<Genre> =
-    rawValues.mapNotNull(::parseGenre).toSet()
+    rawValues.mapNotNull(::parseGenre)
+        .toSet()

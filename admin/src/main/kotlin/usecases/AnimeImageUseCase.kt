@@ -18,7 +18,6 @@ interface AnimeImageUseCase {
      * @param type type of the artwork to override.
      * @param url URL of the replacement artwork.
      * @return the overridden image, or `null` when no anime carries this identifier.
-     * @see [AdminImageDto]
      */
     fun update(animeId: Uuid, type: ImageType, url: String): AdminImageDto?
 
@@ -30,7 +29,6 @@ interface AnimeImageUseCase {
      * @param animeId identifier of the anime owning the artwork.
      * @param type type of the artwork to release.
      * @return the released image, or `null` when the anime has no artwork of this type.
-     * @see [AdminImageDto]
      */
     fun reset(animeId: Uuid, type: ImageType): AdminImageDto?
 }

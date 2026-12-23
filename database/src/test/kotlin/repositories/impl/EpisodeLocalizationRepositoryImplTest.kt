@@ -7,22 +7,27 @@ import fr.shikkanime.database.entities.EpisodeTable
 import fr.shikkanime.database.repositories.EpisodeRepository
 import fr.shikkanime.models.Locale
 import io.mockk.every
-import io.mockk.mockk
+import io.mockk.impl.annotations.InjectMockKs
+import io.mockk.impl.annotations.MockK
+import io.mockk.junit5.MockKExtension
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.extension.ExtendWith
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.uuid.Uuid
 
+@ExtendWith(MockKExtension::class)
 @DisplayName("tests for the episode localization repository")
 class EpisodeLocalizationRepositoryImplTest {
-    private val episodeRepository = mockk<EpisodeRepository>()
-    private val localizationRepository = EpisodeLocalizationRepositoryImpl(episodeRepository)
+    @MockK private lateinit var episodeRepository: EpisodeRepository
+
+    @InjectMockKs private lateinit var localizationRepository: EpisodeLocalizationRepositoryImpl
 
     @BeforeEach
     fun setUp() {
@@ -49,7 +54,8 @@ class EpisodeLocalizationRepositoryImplTest {
                         locale = Locale.FR_FR
                         title = "Episode"
                         description = "Description"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -77,7 +83,8 @@ class EpisodeLocalizationRepositoryImplTest {
                 locale = Locale.FR_FR
                 title = "Episode"
                 description = "Description"
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { localizationRepository.save(localization) }
@@ -103,7 +110,8 @@ class EpisodeLocalizationRepositoryImplTest {
                         locale = Locale.FR_FR
                         title = "Episode"
                         description = "Description"
-                    }.build()
+                    }
+                        .build()
                 )
             }
             val changed = EpisodeLocalizationMockKBuilder {
@@ -112,7 +120,8 @@ class EpisodeLocalizationRepositoryImplTest {
                 locale = Locale.FR_FR
                 title = "Episode renamed"
                 description = "Synopsis"
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { localizationRepository.save(changed) }
@@ -136,7 +145,8 @@ class EpisodeLocalizationRepositoryImplTest {
                         locale = Locale.FR_FR
                         title = "Episode"
                         description = "Description"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -149,7 +159,8 @@ class EpisodeLocalizationRepositoryImplTest {
                         locale = Locale.DE_DE
                         title = "Episode DE"
                         description = "Beschreibung"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -194,7 +205,8 @@ class EpisodeLocalizationRepositoryImplTest {
                         locale = Locale.FR_FR
                         title = "Episode"
                         description = "Description"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -226,7 +238,8 @@ class EpisodeLocalizationRepositoryImplTest {
                         locale = Locale.FR_FR
                         title = "Diversion"
                         description = "Description FR"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -237,7 +250,10 @@ class EpisodeLocalizationRepositoryImplTest {
             assertEquals(1, deleted)
             assertEquals(
                 emptyList(),
-                transaction { localizationRepository.findAllByEpisodeIds(listOf(episodeId))[episodeId].orEmpty() }
+                transaction {
+                    localizationRepository.findAllByEpisodeIds(listOf(episodeId))[episodeId]
+                        .orEmpty()
+                }
             )
         }
     }

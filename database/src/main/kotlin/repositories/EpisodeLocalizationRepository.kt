@@ -6,8 +6,6 @@ import kotlin.uuid.Uuid
 
 /**
  * Persistence port of the [EpisodeLocalization] rows of an episode, keyed by locale.
- *
- * @see [EpisodeRepository]
  */
 internal abstract class EpisodeLocalizationRepository :
     ModelRepository<Uuid, EpisodeLocalizationEntity, EpisodeLocalization>(EpisodeLocalizationEntity) {
@@ -19,7 +17,6 @@ internal abstract class EpisodeLocalizationRepository :
      *
      * @param episodeIds identifiers of the episodes owning the localizations.
      * @return the localizations of each episode, an empty list for an episode without text.
-     * @see [EpisodeLocalization]
      */
     abstract fun findAllByEpisodeIds(episodeIds: List<Uuid>): Map<Uuid?, List<EpisodeLocalization>>
 
@@ -31,7 +28,6 @@ internal abstract class EpisodeLocalizationRepository :
      *
      * @param localization localized text to persist; its `episodeId` must reference the episode.
      * @return the localization as stored in database.
-     * @see [EpisodeLocalization]
      */
     abstract fun save(localization: EpisodeLocalization): EpisodeLocalization
 
@@ -40,7 +36,6 @@ internal abstract class EpisodeLocalizationRepository :
      *
      * @param episodeId identifier of the episode whose localizations are removed.
      * @return the number of localization rows deleted.
-     * @see [EpisodeLocalization]
      */
     abstract fun deleteAllByEpisodeId(episodeId: Uuid): Int
 }

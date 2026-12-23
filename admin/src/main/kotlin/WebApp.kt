@@ -13,10 +13,11 @@ internal const val WEB_APP_PACKAGE = "webapp"
  * compiled app moved by hand - where the classpath carries no `webapp` package.
  *
  * @return the directory `WEB_APP_DIR` points to, or `null` when the variable is unset or blank.
- * @see [WEB_APP_DIR_ENV]
  */
 private fun servedDirectory(): File? =
-    System.getenv(WEB_APP_DIR_ENV)?.takeIf(String::isNotBlank)?.let(::File)
+    System.getenv(WEB_APP_DIR_ENV)
+        ?.takeIf(String::isNotBlank)
+        ?.let(::File)
 
 internal const val WEB_APP_DIR_ENV = "WEB_APP_DIR"
 
@@ -27,7 +28,6 @@ internal const val WEB_APP_DIR_ENV = "WEB_APP_DIR"
  * a missing build step: the message names both ways to provide it.
  *
  * @return nothing; the function throws when no interface can be served.
- * @see [servedDirectory]
  */
 internal fun requireWebApp() {
     val directory = servedDirectory()
@@ -59,8 +59,6 @@ internal fun requireWebApp() {
  *
  * @receiver routing tree of the administration application.
  * @return nothing; the routes are mounted as a side effect.
- * @see [WEB_APP_PACKAGE]
- * @see [servedDirectory]
  */
 internal fun Routing.webApp() {
     val directory = servedDirectory()

@@ -34,7 +34,8 @@ class LoginAdminUserUseCaseTest {
                 id = userId
                 username = "admin"
                 roles = setOf(UserRole.ADMIN)
-            }.build()
+            }
+                .build()
             every { userService.findByUsername("admin") } returns admin
             every { userService.passwordMatches(admin, "secret") } returns true
 
@@ -67,7 +68,8 @@ class LoginAdminUserUseCaseTest {
                 id = Uuid.random()
                 username = "viewer"
                 roles = emptySet()
-            }.build()
+            }
+                .build()
             every { userService.findByUsername("viewer") } returns user
 
             // When / Then
@@ -84,7 +86,8 @@ class LoginAdminUserUseCaseTest {
                 id = Uuid.random()
                 username = "admin"
                 roles = setOf(UserRole.ADMIN)
-            }.build()
+            }
+                .build()
             every { userService.findByUsername("admin") } returns admin
             every { userService.passwordMatches(admin, "wrong") } returns false
 

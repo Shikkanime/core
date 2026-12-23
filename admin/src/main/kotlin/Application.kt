@@ -37,8 +37,6 @@ private val logger = LoggerFactory.getLogger()
  * (8081 when unset) until the process is stopped.
  *
  * @return nothing; the embedded server blocks the calling thread until it is stopped.
- * @see [MyApp]
- * @see [DatabaseManager]
  */
 fun main() {
     logger.info("Starting Admin Application...")
@@ -47,10 +45,12 @@ fun main() {
 
     val koin = startKoin<MyApp>().koin
     applyTransactionalProxies(koin)
-    koin.get<CreateAdminUserUseCase>().execute()
+    koin.get<CreateAdminUserUseCase>()
+        .execute()
 
     val imageProxyService = koin.get<ImageProxyService>()
-    val port = System.getenv("PORT")?.toIntOrNull() ?: 8081
+    val port = System.getenv("PORT")
+        ?.toIntOrNull() ?: 8081
     logger.info("Starting Admin HTTP Server on port $port...")
 
     embeddedServer(CIO, port = port) {
@@ -68,5 +68,6 @@ fun main() {
                 koin.getAll<IController>()
             )
         }
-    }.start(wait = true)
+    }
+        .start(wait = true)
 }

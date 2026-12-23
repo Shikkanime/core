@@ -54,7 +54,8 @@ class AnimeLocalizationRepositoryImplTest {
                         locale = Locale.FR_FR
                         title = "One Piece"
                         description = "Description"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -82,7 +83,8 @@ class AnimeLocalizationRepositoryImplTest {
                 locale = Locale.FR_FR
                 title = "One Piece"
                 description = "Description"
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { localizationRepository.save(localization) }
@@ -108,7 +110,8 @@ class AnimeLocalizationRepositoryImplTest {
                         locale = Locale.FR_FR
                         title = "One"
                         description = "Description"
-                    }.build()
+                    }
+                        .build()
                 )
             }
             val changed = AnimeLocalizationMockKBuilder {
@@ -117,7 +120,8 @@ class AnimeLocalizationRepositoryImplTest {
                 locale = Locale.FR_FR
                 title = "One Renamed"
                 description = "Synopsys"
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { localizationRepository.save(changed) }
@@ -141,7 +145,8 @@ class AnimeLocalizationRepositoryImplTest {
                         locale = Locale.FR_FR
                         title = "One"
                         description = "Description"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -154,7 +159,8 @@ class AnimeLocalizationRepositoryImplTest {
                         locale = Locale.DE_DE
                         title = "One DE"
                         description = "Description DE"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -193,7 +199,8 @@ class AnimeLocalizationRepositoryImplTest {
                         locale = Locale.FR_FR
                         title = "One Piece"
                         description = "Description"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 

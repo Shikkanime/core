@@ -24,7 +24,6 @@ data class AdminReleaseDto(
  *
  * @receiver stored release.
  * @return the administration view of this release.
- * @see [AdminReleaseDto]
  */
 fun EpisodeRelease.toAdminDto(): AdminReleaseDto =
     AdminReleaseDto(

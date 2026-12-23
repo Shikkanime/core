@@ -19,7 +19,6 @@ data class EpisodeLocalizationDto(
  *
  * @receiver stored localization.
  * @return the API view of this localization.
- * @see [EpisodeLocalizationDto]
  */
 fun EpisodeLocalization.toDto(): EpisodeLocalizationDto =
     EpisodeLocalizationDto(

@@ -23,7 +23,6 @@ class AnimeController(
      * Lists every stored anime with its children.
      *
      * @return the anime catalog as DTOs.
-     * @see [AnimeService.findAll]
      */
     @GetMapping
     @Operation(
@@ -44,7 +43,6 @@ class AnimeController(
      *
      * @param id identifier of the anime to load.
      * @return the anime with its children, or a 404 when it does not exist.
-     * @see [AnimeService.findById]
      */
     @GetMapping("/{id}")
     @Operation(

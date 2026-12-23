@@ -16,7 +16,6 @@ class DatabaseModule
  * before starting its module.
  *
  * @return nothing; the process exits once the schema is up to date.
- * @see [DatabaseManager]
  */
 fun main() {
     val databaseManager = DatabaseManager.connect()

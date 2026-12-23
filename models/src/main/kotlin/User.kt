@@ -9,8 +9,6 @@ import kotlin.uuid.Uuid
  * The credential is deliberately not part of the model: the stored password is a one-way hash
  * owned by the persistence layer, and verification goes through the user service of the
  * persistence module so the hash never crosses the module boundary.
- *
- * @see [UserRole]
  */
 data class User(
     override val id: Uuid?,

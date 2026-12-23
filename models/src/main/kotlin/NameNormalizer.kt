@@ -30,7 +30,6 @@ val TITLE_LOCALE_PRIORITY: List<Locale> = listOf(Locale.EN_US, Locale.FR_FR)
  * @param lastPart tail of the title, after the separator.
  * @param parts every part of the split title.
  * @return true when only the head must be kept.
- * @see [normalizeTitle]
  */
 private fun shouldDropAlternateTitle(
     separator: String,
@@ -58,7 +57,6 @@ private fun shouldDropAlternateTitle(
  *
  * @param fullTitle title as harvested or stored.
  * @return the normalized title.
- * @see [canonicalTitle]
  */
 fun normalizeTitle(fullTitle: String): String {
     var normalizedTitle = removeSpecialCharacters(fullTitle)
@@ -97,7 +95,6 @@ fun normalizeTitle(fullTitle: String): String {
  *
  * @param fullTitle title as harvested or stored.
  * @return the comparable form of [normalizeTitle].
- * @see [canonicalTitle]
  */
 fun comparableTitle(fullTitle: String): String =
     Normalizer.normalize(normalizeTitle(fullTitle), Normalizer.Form.NFD)
@@ -115,7 +112,6 @@ fun comparableTitle(fullTitle: String): String =
  *
  * @param titles localized titles of one anime, keyed by locale.
  * @return the normalized title to store and to look the anime up with.
- * @see [normalizeTitle]
  */
 fun canonicalTitle(titles: Map<Locale, String>): String {
     val winner = titles.entries
@@ -137,7 +133,6 @@ fun canonicalTitle(titles: Map<Locale, String>): String {
  *
  * @param locale locale to rank.
  * @return its index, or the size of the priority list when the locale is not listed.
- * @see [canonicalTitle]
  */
 private fun localeRank(locale: Locale): Int =
     TITLE_LOCALE_PRIORITY.indexOf(locale)
@@ -149,7 +144,6 @@ private fun localeRank(locale: Locale): Int =
  *
  * @param name name to clean.
  * @return the name without its encased markers.
- * @see [normalizeTitle]
  */
 private fun removeSpecialCharacters(name: String): String {
     if (encasedRegex in name)
@@ -165,7 +159,6 @@ private fun removeSpecialCharacters(name: String): String {
  *
  * @param parts parts to compare.
  * @return true when one word count fits them all.
- * @see [normalizeTitle]
  */
 private fun isAllPartsHaveSameAmountOfWords(parts: List<String>): Boolean {
     val first = parts.first()

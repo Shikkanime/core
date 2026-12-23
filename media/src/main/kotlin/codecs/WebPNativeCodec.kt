@@ -21,9 +21,6 @@ import java.nio.ByteOrder
  *
  * Supports static lossy and lossless WebP images with full alpha transparency (`TYPE_INT_ARGB`),
  * rejecting animated WebP streams upfront and bounding dimensions before buffer allocation.
- *
- * @see [NativeImageCodec]
- * @see [NativeLibraryLoader]
  */
 object WebPNativeCodec : NativeImageCodec {
     private class Bindings(lookup: SymbolLookup) {
@@ -149,7 +146,8 @@ object WebPNativeCodec : NativeImageCodec {
     private val bindings: Bindings? by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         val lookup = NativeLibraryLoader.load(LIBRARY_CANDIDATES)
             ?: return@lazy null
-        runCatching { Bindings(lookup) }.getOrNull()
+        runCatching { Bindings(lookup) }
+            .getOrNull()
     }
 
     override fun isAvailable(): Boolean =
@@ -165,25 +163,26 @@ object WebPNativeCodec : NativeImageCodec {
         val lib = requireBindings()
         validateWebPPayload(bytes)
 
-        return Arena.ofConfined().use { arena ->
-            val input = arena.allocateFrom(ValueLayout.JAVA_BYTE, *bytes)
-            val widthSeg = arena.allocate(ValueLayout.JAVA_INT)
-            val heightSeg = arena.allocate(ValueLayout.JAVA_INT)
+        return Arena.ofConfined()
+            .use { arena ->
+                val input = arena.allocateFrom(ValueLayout.JAVA_BYTE, *bytes)
+                val widthSeg = arena.allocate(ValueLayout.JAVA_INT)
+                val heightSeg = arena.allocate(ValueLayout.JAVA_INT)
 
-            val ok = lib.webPGetInfo.invokeExact(
-                input,
-                bytes.size.toLong(),
-                widthSeg,
-                heightSeg
-            ) as Int
-            if (ok == 0)
-                throw IOException("Invalid or corrupted WebP header")
+                val ok = lib.webPGetInfo.invokeExact(
+                    input,
+                    bytes.size.toLong(),
+                    widthSeg,
+                    heightSeg
+                ) as Int
+                if (ok == 0)
+                    throw IOException("Invalid or corrupted WebP header")
 
-            val width = widthSeg.get(ValueLayout.JAVA_INT, 0)
-            val height = heightSeg.get(ValueLayout.JAVA_INT, 0)
-            validateDimensions(width, height)
-            ImageDimensions(width, height)
-        }
+                val width = widthSeg.get(ValueLayout.JAVA_INT, 0)
+                val height = heightSeg.get(ValueLayout.JAVA_INT, 0)
+                validateDimensions(width, height)
+                ImageDimensions(width, height)
+            }
     }
 
     override fun decode(bytes: ByteArray): BufferedImage {
@@ -196,22 +195,23 @@ object WebPNativeCodec : NativeImageCodec {
         val image = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
         val pixels = (image.raster.dataBuffer as DataBufferInt).data
 
-        Arena.ofConfined().use { arena ->
-            val input = arena.allocateFrom(ValueLayout.JAVA_BYTE, *bytes)
-            val output = arena.allocate(outputSize)
+        Arena.ofConfined()
+            .use { arena ->
+                val input = arena.allocateFrom(ValueLayout.JAVA_BYTE, *bytes)
+                val output = arena.allocate(outputSize)
 
-            val decodedPtr = lib.webPDecodeBGRAInto.invokeExact(
-                input,
-                bytes.size.toLong(),
-                output,
-                outputSize,
-                stride
-            ) as MemorySegment
-            if (decodedPtr == MemorySegment.NULL)
-                throw IOException("Failed to decode WebP image")
+                val decodedPtr = lib.webPDecodeBGRAInto.invokeExact(
+                    input,
+                    bytes.size.toLong(),
+                    output,
+                    outputSize,
+                    stride
+                ) as MemorySegment
+                if (decodedPtr == MemorySegment.NULL)
+                    throw IOException("Failed to decode WebP image")
 
-            MemorySegment.copy(output, LITTLE_ENDIAN_INT, 0, pixels, 0, pixels.size)
-        }
+                MemorySegment.copy(output, LITTLE_ENDIAN_INT, 0, pixels, 0, pixels.size)
+            }
 
         return image
     }
@@ -226,34 +226,42 @@ object WebPNativeCodec : NativeImageCodec {
         val stride = width * 4
         val scaledQuality = (quality.coerceIn(0f, 1f) * QUALITY_SCALE)
 
-        return Arena.ofConfined().use { arena ->
-            val input = arena.allocate(pixels.size.toLong() * 4L)
-            MemorySegment.copy(pixels, 0, input, LITTLE_ENDIAN_INT, 0, pixels.size)
-            val outputPtrSeg = arena.allocate(ValueLayout.ADDRESS)
+        return Arena.ofConfined()
+            .use { arena ->
+                val input = arena.allocate(pixels.size.toLong() * 4L)
+                MemorySegment.copy(pixels, 0, input, LITTLE_ENDIAN_INT, 0, pixels.size)
+                val outputPtrSeg = arena.allocate(ValueLayout.ADDRESS)
 
-            val encodedSize = if (lossless) {
-                lib.webPEncodeLosslessBGRA.invokeExact(input, width, height, stride, outputPtrSeg) as Long
-            } else {
-                lib.webPEncodeBGRA.invokeExact(
-                    input,
-                    width,
-                    height,
-                    stride,
-                    scaledQuality,
-                    outputPtrSeg
-                ) as Long
-            }
+                val encodedSize = if (lossless) {
+                    lib.webPEncodeLosslessBGRA.invokeExact(
+                        input,
+                        width,
+                        height,
+                        stride,
+                        outputPtrSeg
+                    ) as Long
+                } else {
+                    lib.webPEncodeBGRA.invokeExact(
+                        input,
+                        width,
+                        height,
+                        stride,
+                        scaledQuality,
+                        outputPtrSeg
+                    ) as Long
+                }
 
-            val rawPtr = outputPtrSeg.get(ValueLayout.ADDRESS, 0)
-            try {
-                if (encodedSize <= 0L || rawPtr == MemorySegment.NULL)
-                    throw IOException("Failed to encode image as WebP")
-                rawPtr.reinterpret(encodedSize).toArray(ValueLayout.JAVA_BYTE)
-            } finally {
-                if (rawPtr != MemorySegment.NULL)
-                    lib.webPFree.invoke(rawPtr)
+                val rawPtr = outputPtrSeg.get(ValueLayout.ADDRESS, 0)
+                try {
+                    if (encodedSize <= 0L || rawPtr == MemorySegment.NULL)
+                        throw IOException("Failed to encode image as WebP")
+                    rawPtr.reinterpret(encodedSize)
+                        .toArray(ValueLayout.JAVA_BYTE)
+                } finally {
+                    if (rawPtr != MemorySegment.NULL)
+                        lib.webPFree.invoke(rawPtr)
+                }
             }
-        }
     }
 
     /**
@@ -273,9 +281,10 @@ object WebPNativeCodec : NativeImageCodec {
                 return IntArray(expectedLength) { index -> buffer[index] or OPAQUE_ALPHA_MASK }
         }
 
-        return IntArray(expectedLength).also {
-            image.getRGB(0, 0, image.width, image.height, it, 0, image.width)
-        }
+        return IntArray(expectedLength)
+            .also {
+                image.getRGB(0, 0, image.width, image.height, it, 0, image.width)
+            }
     }
 
     /**

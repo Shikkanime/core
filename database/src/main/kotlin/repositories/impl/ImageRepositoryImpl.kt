@@ -23,7 +23,6 @@ internal class ImageRepositoryImpl : ImageRepository() {
      * @param entityId identifier of the entity owning the image.
      * @param type type of the image to load.
      * @return the matching entity, or `null` when this image type is not set yet.
-     * @see [Image]
      */
     private fun findByIdAndType(entityId: Uuid, type: ImageType): ImageEntity? =
         ImageEntity.find {
@@ -42,7 +41,6 @@ internal class ImageRepositoryImpl : ImageRepository() {
      * @param stored artwork as currently stored in database.
      * @param candidate artwork to persist.
      * @return `true` when the write is allowed and one field changed.
-     * @see [Image]
      */
     override fun hasChanged(stored: ImageEntity, candidate: Image): Boolean =
         (!stored.manual || candidate.manual) &&

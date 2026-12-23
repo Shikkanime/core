@@ -8,8 +8,6 @@ import kotlin.uuid.Uuid
  *
  * The owning episode is referenced by [episodeId], filled by the persistence when the row is
  * attached to its owner, exactly like [Image.entityId].
- *
- * @see [Episode]
  */
 data class EpisodeLocalization(
     override val id: Uuid?,

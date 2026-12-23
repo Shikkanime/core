@@ -18,7 +18,6 @@ interface EpisodeReleaseDateUseCase {
      * @param episodeId identifier of the episode to update.
      * @param releaseDateTime broadcast date pinned by the administrator.
      * @return the updated episode view, or `null` when no episode carries this identifier.
-     * @see [AdminEpisodeDetailDto]
      */
     fun update(episodeId: Uuid, releaseDateTime: LocalDateTime): AdminEpisodeDetailDto?
 
@@ -31,7 +30,6 @@ interface EpisodeReleaseDateUseCase {
      *
      * @param updates map associating each episode identifier with its pinned broadcast date.
      * @return the bulk update summary, or `null` when none of the provided episodes exist.
-     * @see [AdminBulkReleaseDatesResultDto]
      */
     fun updateAll(updates: Map<Uuid, LocalDateTime>): AdminBulkReleaseDatesResultDto?
 
@@ -42,7 +40,6 @@ interface EpisodeReleaseDateUseCase {
      *
      * @param episodeId identifier of the episode to release.
      * @return the updated episode view, or `null` when no episode carries this identifier.
-     * @see [AdminEpisodeDetailDto]
      */
     fun reset(episodeId: Uuid): AdminEpisodeDetailDto?
 }

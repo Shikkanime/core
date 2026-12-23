@@ -37,11 +37,14 @@ class MetadataApiCache(
      * @return the response body, from the cache or from [fetch].
      */
     suspend fun getOrPut(key: String, ttl: Duration, fetch: suspend () -> String): String {
-        apiCacheService.findByKey(key)?.let { entry ->
-            val createdAt = entry.createdAt?.toInstant(TimeZone.UTC)?.toEpochMilliseconds()
-            if (createdAt != null &&
-                Clock.System.now().toEpochMilliseconds() - createdAt < ttl.inWholeMilliseconds
-            )
+        val entry = apiCacheService.findByKey(key)
+        if (entry != null) {
+            val createdAt = entry.createdAt
+                ?.toInstant(TimeZone.UTC)
+                ?.toEpochMilliseconds()
+            val now = Clock.System.now()
+                .toEpochMilliseconds()
+            if (createdAt != null && now - createdAt < ttl.inWholeMilliseconds)
                 return entry.body
         }
 
@@ -58,22 +61,25 @@ class MetadataApiCache(
      * @param params request parameters, joined in order.
      * @return the cache key to store the payload under.
      */
-    fun key(platform: MetadataPlatform, endpoint: String, vararg params: String): String =
-        buildString {
+    fun key(platform: MetadataPlatform, endpoint: String, vararg params: String): String {
+        val key = buildString {
             append(platform.name.lowercase())
             append(':')
             append(endpoint)
             params.forEach { param ->
                 append(':')
-                append(param.lowercase().replace(Regex("\\s+"), "_").take(180))
+                val normalized = param.lowercase()
+                    .replace(Regex("\\s+"), "_")
+                    .take(180)
+                append(normalized)
             }
-        }.let { key ->
-            // Keep the key under the column limit even for long search queries
-            if (key.length <= 512)
-                key
-            else
-                key.take(400) + ":" + sha256(key)
         }
+        // Keep the key under the column limit even for long search queries
+        return if (key.length <= 512)
+            key
+        else
+            key.take(400) + ":" + sha256(key)
+    }
 
     /**
      * Hashes a cache key to a short hexadecimal fingerprint.

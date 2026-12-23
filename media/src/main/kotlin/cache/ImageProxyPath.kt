@@ -48,9 +48,12 @@ fun targetImageDimensions(type: ImageType, requestedWidth: Int? = null): ImageDi
 
     require(requestedWidth > 0) { "Requested width must be positive" }
 
-    val targetWidth = imageWidthTiers(type).firstOrNull { it >= requestedWidth } ?: type.width
+    val targetWidth = imageWidthTiers(type)
+        .firstOrNull { it >= requestedWidth } ?: type.width
     val targetHeight = if (type.height > 0)
-        (targetWidth.toLong() * type.height / type.width).toInt().coerceAtLeast(1)
+        (targetWidth.toLong() * type.height / type.width)
+            .toInt()
+            .coerceAtLeast(1)
     else
         type.height
 
@@ -68,7 +71,6 @@ fun targetImageDimensions(type: ImageType, requestedWidth: Int? = null): ImageDi
  * @param format Target [ImageFormat] to encode into.
  * @param requestedWidth Optional display width snapped through [targetImageDimensions].
  * @return 64-character lowercase hexadecimal SHA-256 digest.
- * @see [imageVersionHash]
  */
 fun imageCacheKey(
     url: String,
@@ -91,7 +93,6 @@ fun imageCacheKey(
  * @param format Target [ImageFormat] served by the endpoint.
  * @param requestedWidth Optional display width snapped through [targetImageDimensions].
  * @return 16-character lowercase hexadecimal prefix of [imageCacheKey].
- * @see [imageCacheKey]
  */
 fun imageVersionHash(
     url: String,
@@ -99,7 +100,8 @@ fun imageVersionHash(
     format: ImageFormat = ImageFormat.WEBP,
     requestedWidth: Int? = null
 ): String =
-    imageCacheKey(url, type, format, requestedWidth).take(VERSION_HASH_LENGTH)
+    imageCacheKey(url, type, format, requestedWidth)
+        .take(VERSION_HASH_LENGTH)
 
 /**
  * Builds the proxied relative endpoint URL for this [Image], or `null` when its [Image.id] is unset.
@@ -107,7 +109,6 @@ fun imageVersionHash(
  * @receiver Stored artwork metadata.
  * @param format Target [ImageFormat] served by the proxy (defaults to [ImageFormat.WEBP]).
  * @return Relative `/v1/images/{id}?v={hash}` path, or `null` if [Image.id] is `null`.
- * @see [imageVersionHash]
  */
 fun Image.proxyPath(format: ImageFormat = ImageFormat.WEBP): String? =
     id?.let { "/v1/images/$it?v=${imageVersionHash(url, type, format)}" }

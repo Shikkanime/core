@@ -35,7 +35,8 @@ class ImageServiceTest {
                 id = imageId
                 type = ImageType.BANNER
                 url = "https://cdn.example.test/banner.jpg"
-            }.build()
+            }
+                .build()
             every { imageRepository.findModelById(imageId) } returns stored
 
             // When

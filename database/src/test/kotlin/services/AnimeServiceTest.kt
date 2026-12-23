@@ -61,9 +61,11 @@ class AnimeServiceTest {
                 normalizedTitle = "One Piece"
                 createdAt = TimeUtils.now()
                 updatedAt = TimeUtils.now()
-            }.build()
+            }
+                .build()
             configuration()
-        }.build()
+        }
+            .build()
 
     @Nested
     @DisplayName("tests for the 'save' method")
@@ -81,7 +83,8 @@ class AnimeServiceTest {
                         locale = Locale.FR_FR
                         title = "One Piece"
                         description = "Description"
-                    }.build()
+                    }
+                        .build()
                 )
                 platforms = listOf(
                     AnimePlatformMockKBuilder {
@@ -90,7 +93,8 @@ class AnimeServiceTest {
                         updatedAt = TimeUtils.now()
                         platform = Platform.ANIMATION_DIGITAL_NETWORK
                         platformId = "123"
-                    }.build()
+                    }
+                        .build()
                 )
                 images = listOf(
                     ImageMockKBuilder {
@@ -137,7 +141,8 @@ class AnimeServiceTest {
                         type = ImageType.TITLE
                         entityId = Uuid.random()
                         url = "https://title"
-                    }.build()
+                    }
+                        .build()
                 )
             }
             val root = anime.anime
@@ -167,7 +172,8 @@ class AnimeServiceTest {
                         locale = Locale.FR_FR
                         title = "One Piece"
                         description = "Description"
-                    }.build()
+                    }
+                        .build()
                 )
                 platforms = listOf(
                     AnimePlatformMockKBuilder {
@@ -177,7 +183,8 @@ class AnimeServiceTest {
                         animeId = Uuid.random()
                         platform = Platform.ANIMATION_DIGITAL_NETWORK
                         platformId = "123"
-                    }.build()
+                    }
+                        .build()
                 )
                 images = emptyList()
             }
@@ -261,14 +268,16 @@ class AnimeServiceTest {
                         id = Uuid.random()
                         locale = Locale.FR_FR
                         title = "One Piece"
-                    }.build()
+                    }
+                        .build()
                 )
                 platforms = listOf(
                     AnimePlatformMockKBuilder {
                         id = Uuid.random()
                         platform = Platform.ANIMATION_DIGITAL_NETWORK
                         platformId = "123"
-                    }.build()
+                    }
+                        .build()
                 )
                 images = listOf(
                     ImageMockKBuilder {
@@ -278,7 +287,8 @@ class AnimeServiceTest {
                         entityId = Uuid.random()
                         type = ImageType.BANNER
                         url = "https://b"
-                    }.build()
+                    }
+                        .build()
                 )
             }
             every { animeRepository.findModelById(any()) } returns anime
@@ -315,14 +325,16 @@ class AnimeServiceTest {
             // Given
             val animeId = Uuid.random()
             every { animeRepository.findModelsByIds(listOf(animeId)) } returns
-                mapOf(animeId to AnimeMockKBuilder {}.build())
+                mapOf(animeId to AnimeMockKBuilder {}
+                    .build())
             val stored = ImageMockKBuilder {
                 id = Uuid.random()
                 entityId = animeId
                 type = ImageType.THUMBNAIL
                 url = "https://manual"
                 manual = true
-            }.build()
+            }
+                .build()
             val slot = slot<Image>()
             every { imageRepository.save(capture(slot)) } returns stored
 
@@ -352,7 +364,8 @@ class AnimeServiceTest {
                 type = ImageType.BANNER
                 url = "https://a"
                 manual = false
-            }.build()
+            }
+                .build()
             every { imageRepository.clearManual(animeId, ImageType.BANNER) } returns released
 
             // When

@@ -59,7 +59,8 @@ class ImageRepositoryImplTest {
                         type = ImageType.THUMBNAIL
                         entityId = owner
                         url = "https://a"
-                    }.build()
+                    }
+                        .build()
                 )
                 imageRepository.save(
                     ImageMockKBuilder {
@@ -67,7 +68,8 @@ class ImageRepositoryImplTest {
                         type = ImageType.BANNER
                         entityId = other
                         url = "https://b"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -91,7 +93,8 @@ class ImageRepositoryImplTest {
                 entityId = Uuid.random()
                 type = ImageType.BANNER
                 url = "https://a"
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { imageRepository.save(image) }
@@ -111,14 +114,16 @@ class ImageRepositoryImplTest {
                 entityId = owner
                 type = ImageType.BANNER
                 url = "https://a"
-            }.build()
+            }
+                .build()
             val first = transaction { imageRepository.save(image) }
             val changed = ImageMockKBuilder {
                 id = Uuid.random()
                 entityId = owner
                 type = ImageType.BANNER
                 url = "https://b"
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { imageRepository.save(changed) }
@@ -139,14 +144,16 @@ class ImageRepositoryImplTest {
                 type = ImageType.THUMBNAIL
                 url = "https://manual"
                 manual = true
-            }.build()
+            }
+                .build()
             transaction { imageRepository.save(manualImage) }
             val harvested = ImageMockKBuilder {
                 id = Uuid.random()
                 entityId = owner
                 type = ImageType.THUMBNAIL
                 url = "https://harvested"
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { imageRepository.save(harvested) }
@@ -167,7 +174,8 @@ class ImageRepositoryImplTest {
                 type = ImageType.THUMBNAIL
                 url = "https://a"
                 manual = true
-            }.build()
+            }
+                .build()
             transaction { imageRepository.save(manualImage) }
             val replaced = ImageMockKBuilder {
                 id = Uuid.random()
@@ -175,7 +183,8 @@ class ImageRepositoryImplTest {
                 type = ImageType.THUMBNAIL
                 url = "https://b"
                 manual = true
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { imageRepository.save(replaced) }
@@ -195,7 +204,8 @@ class ImageRepositoryImplTest {
                 entityId = owner
                 type = ImageType.BANNER
                 url = "https://a"
-            }.build()
+            }
+                .build()
             transaction { imageRepository.save(image) }
             val manualImage = ImageMockKBuilder {
                 id = Uuid.random()
@@ -203,7 +213,8 @@ class ImageRepositoryImplTest {
                 type = ImageType.BANNER
                 url = "https://a"
                 manual = true
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { imageRepository.save(manualImage) }
@@ -241,7 +252,8 @@ class ImageRepositoryImplTest {
                 type = ImageType.THUMBNAIL
                 url = "https://manual"
                 manual = true
-            }.build()
+            }
+                .build()
             transaction { imageRepository.save(manualImage) }
 
             // When
@@ -264,7 +276,8 @@ class ImageRepositoryImplTest {
                 type = ImageType.THUMBNAIL
                 url = "https://manual"
                 manual = true
-            }.build()
+            }
+                .build()
             transaction { imageRepository.save(manualImage) }
             transaction { imageRepository.clearManual(owner, ImageType.THUMBNAIL) }
             val harvested = ImageMockKBuilder {
@@ -272,7 +285,8 @@ class ImageRepositoryImplTest {
                 entityId = owner
                 type = ImageType.THUMBNAIL
                 url = "https://harvested"
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { imageRepository.save(harvested) }
@@ -310,7 +324,8 @@ class ImageRepositoryImplTest {
                         entityId = Uuid.random()
                         type = ImageType.THUMBNAIL
                         url = "https://a"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -337,7 +352,8 @@ class ImageRepositoryImplTest {
                         entityId = owner
                         type = ImageType.BANNER
                         url = "https://a"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 

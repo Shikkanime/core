@@ -27,8 +27,6 @@ private val SAFE_KEY_REGEX = Regex("""^[0-9a-f]{64}$""")
  * @param ttlDays Maximum idle age in days since last access before eviction.
  * @param maxCacheBytes Maximum total disk budget in bytes before LRU pruning runs.
  * @param touchIntervalMillis Minimum interval between `mtime` updates on cache hits.
- * @see [ImageProxyService]
- * @see [ImageProxyConfig]
  */
 class ImageDiskCache(
     private val cacheDir: Path,
@@ -106,20 +104,21 @@ class ImageDiskCache(
         var deleted = 0
         val retained = mutableListOf<CachedEntry>()
 
-        Files.list(cacheDir).use { stream ->
-            for (path in stream) {
-                if (!Files.isRegularFile(path))
-                    continue
+        Files.list(cacheDir)
+            .use { stream ->
+                for (path in stream) {
+                    if (!Files.isRegularFile(path))
+                        continue
 
-                if (shouldDeleteOnScan(path, nowMillis)) {
-                    if (deleteQuietly(path))
-                        deleted++
-                    continue
+                    if (shouldDeleteOnScan(path, nowMillis)) {
+                        if (deleteQuietly(path))
+                            deleted++
+                        continue
+                    }
+
+                    retained += readEntry(path) ?: continue
                 }
-
-                retained += readEntry(path) ?: continue
             }
-        }
 
         return deleted + evictOverQuota(retained)
     }
@@ -143,7 +142,8 @@ class ImageDiskCache(
      * @param nowMillis Current epoch timestamp in milliseconds.
      */
     private fun touchIfStale(path: Path, nowMillis: Long) {
-        val lastModified = Files.getLastModifiedTime(path).toMillis()
+        val lastModified = Files.getLastModifiedTime(path)
+            .toMillis()
         if (nowMillis - lastModified >= touchIntervalMillis)
             Files.setLastModifiedTime(path, FileTime.fromMillis(nowMillis))
     }
@@ -170,7 +170,8 @@ class ImageDiskCache(
      * @return `true` when the file is an expired cache entry or an orphaned temp file.
      */
     private fun shouldDeleteOnScan(path: Path, nowMillis: Long): Boolean {
-        val lastModified = Files.getLastModifiedTime(path).toMillis()
+        val lastModified = Files.getLastModifiedTime(path)
+            .toMillis()
         val age = nowMillis - lastModified
         val name = path.fileName.toString()
 
@@ -191,7 +192,8 @@ class ImageDiskCache(
             CachedEntry(
                 path = path,
                 size = Files.size(path),
-                lastModifiedMillis = Files.getLastModifiedTime(path).toMillis()
+                lastModifiedMillis = Files.getLastModifiedTime(path)
+                    .toMillis()
             )
         } catch (_: IOException) {
             null

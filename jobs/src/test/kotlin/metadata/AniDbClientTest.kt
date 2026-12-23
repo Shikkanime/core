@@ -2,25 +2,39 @@ package fr.shikkanime.jobs.metadata
 
 import fr.shikkanime.database.services.ApiCacheService
 import fr.shikkanime.models.MetadataPlatform
-import io.mockk.mockk
-import java.time.LocalDate
-import org.jsoup.Jsoup
-import org.jsoup.parser.Parser
+import io.mockk.impl.annotations.MockK
+import io.mockk.junit5.MockKExtension
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@ExtendWith(MockKExtension::class)
+@DisplayName("tests for AniDbClient")
 class AniDbClientTest {
-    private val cache = MetadataApiCache(mockk<ApiCacheService>(relaxed = true))
-    private val client = AniDbClient(cache)
+    @MockK(relaxed = true) private lateinit var apiCacheService: ApiCacheService
+
+    private lateinit var cache: MetadataApiCache
+    private lateinit var client: AniDbClient
+
+    @BeforeEach
+    fun setUp() {
+        cache = MetadataApiCache(apiCacheService)
+        client = AniDbClient(cache)
+    }
 
     private fun fixture(name: String): String =
         requireNotNull(javaClass.getResourceAsStream("/metadata/$name"))
-            .bufferedReader().readText()
+            .bufferedReader()
+            .readText()
 
     @Test
+    @DisplayName("parses a full anime document")
     fun `parses a full anime document`() {
         // Given: the real AniDB document of aid 1552 (Sgt. Frog / Keroro Gunsou)
         val xml = fixture("anidb_anime_1552.xml")
@@ -41,6 +55,7 @@ class AniDbClientTest {
     }
 
     @Test
+    @DisplayName("reads the episode number from epno type 1")
     fun `reads the episode number from epno type 1`() {
         // Given
         val xml = fixture("anidb_anime_11061.xml")
@@ -51,13 +66,19 @@ class AniDbClientTest {
         // Then
         assertNotNull(anime)
         assertEquals(2, anime!!.episodes.size)
-        assertEquals(setOf(1, 2), anime.episodes.map { it.number }.toSet())
+        assertEquals(
+            setOf(1, 2),
+            anime.episodes
+                .map(ExternalEpisode::number)
+                .toSet()
+        )
         assertEquals(LocalDate.of(2015, 4, 17), anime.episodes.first().airDate)
         assertEquals("165774", anime.episodes.first().id)
         assertEquals("29915", anime.externalIds[MetadataPlatform.MYANIMELIST])
     }
 
     @Test
+    @DisplayName("returns null on an AniDB error document")
     fun `returns null on an AniDB error document`() {
         // Given
         val xml = """<error code="260">login required</error>"""
@@ -67,6 +88,7 @@ class AniDbClientTest {
     }
 
     @Test
+    @DisplayName("ranks title index matches by similarity")
     fun `ranks title index matches by similarity`() {
         // Given: a minimal title index shaped like the real anime-titles.xml
         val xml = """

@@ -103,7 +103,11 @@ class AnimeControllerTest {
 
                 // Then
                 assertEquals(HttpStatusCode.OK, response.status)
-                assertEquals(ContentType.Application.ProtoBuf, response.contentType()?.withoutParameters())
+                assertEquals(
+                    ContentType.Application.ProtoBuf,
+                    response.contentType()
+                        ?.withoutParameters()
+                )
                 val decoded = defaultProtoBuf.decodeFromByteArray<AdminAnimeDetailDto>(response.readRawBytes())
                 assertEquals(animeId, decoded.id)
                 assertEquals("One Piece", decoded.normalizedTitle)

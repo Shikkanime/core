@@ -53,7 +53,8 @@ class AnimePlatformRepositoryImplTest {
                         animeId = anime.id
                         platform = Platform.ANIMATION_DIGITAL_NETWORK
                         platformId = "123"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -80,7 +81,8 @@ class AnimePlatformRepositoryImplTest {
                 animeId = anime.id
                 platform = Platform.ANIMATION_DIGITAL_NETWORK
                 platformId = "123"
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { platformRepository.save(link) }
@@ -105,7 +107,8 @@ class AnimePlatformRepositoryImplTest {
                         animeId = anime.id
                         platform = Platform.ANIMATION_DIGITAL_NETWORK
                         platformId = "123"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -117,7 +120,8 @@ class AnimePlatformRepositoryImplTest {
                         animeId = anime.id
                         platform = Platform.ANIMATION_DIGITAL_NETWORK
                         platformId = "123"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -139,7 +143,8 @@ class AnimePlatformRepositoryImplTest {
                         platform = Platform.CRUNCHYROLL
                         platformId = "GP5HJ84D2"
                         url = "https://www.crunchyroll.com/fr/series/GP5HJ84D2"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -152,7 +157,8 @@ class AnimePlatformRepositoryImplTest {
                         platform = Platform.CRUNCHYROLL
                         platformId = "GP5HJ84D2"
                         url = "https://www.crunchyroll.com/fr/series/GP5HJ84D2"
-                    }.build()
+                    }
+                        .build()
                 )
             }
             val updated = transaction {
@@ -163,7 +169,8 @@ class AnimePlatformRepositoryImplTest {
                         platform = Platform.CRUNCHYROLL
                         platformId = "GP5HJ84D2"
                         url = "https://www.crunchyroll.com/fr/series/GP5HJ84D2/tougen-anki"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -189,7 +196,8 @@ class AnimePlatformRepositoryImplTest {
                         animeId = anime.id
                         platform = Platform.ANIMATION_DIGITAL_NETWORK
                         platformId = "123"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -201,7 +209,8 @@ class AnimePlatformRepositoryImplTest {
                         animeId = anime.id
                         platform = Platform.ANIMATION_DIGITAL_NETWORK
                         platformId = "456"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -239,7 +248,8 @@ class AnimePlatformRepositoryImplTest {
                         animeId = anime.id
                         platform = Platform.ANIMATION_DIGITAL_NETWORK
                         platformId = "123"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 

@@ -35,7 +35,11 @@ internal class FetchLatestEpisodesJob(
     override fun execute(context: JobExecutionContext) {
         try {
             runBlocking {
-                val harvest = platforms.map { it.fetchLatestEpisodes() }
+                val harvest = buildList(platforms.size) {
+                    for (platform in platforms) {
+                        add(platform.fetchLatestEpisodes())
+                    }
+                }
                 val changed = harvest.count(SmartResponse<*>::hasChanged)
                 val saved = ingestionService.saveAll(harvest)
                 logger.info(

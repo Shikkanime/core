@@ -25,7 +25,6 @@ internal class AnimeMetadataLinkRepositoryImpl(
      * @param platform metadata platform of the link.
      * @param platformId identifier of the entry on the metadata platform.
      * @return the matching entity, or `null` when the link is not known yet.
-     * @see [AnimeMetadataLink]
      */
     private fun findByAnimeIdPlatformAndPlatformId(
         animeId: Uuid,

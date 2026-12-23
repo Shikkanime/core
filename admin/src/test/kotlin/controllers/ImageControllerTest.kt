@@ -74,7 +74,8 @@ class ImageControllerTest {
                 id = imageId
                 type = ImageType.THUMBNAIL
                 url = "https://cdn.example.test/thumb.png"
-            }.build()
+            }
+                .build()
             every { imageService.findById(imageId) } returns stored
             val pngBytes = samplePng()
             val proxy = ImageProxyService(
@@ -95,7 +96,11 @@ class ImageControllerTest {
 
             // Then
             assertEquals(HttpStatusCode.OK, response.status)
-            assertEquals(ContentType.parse("image/webp"), response.contentType()?.withoutParameters())
+            assertEquals(
+                ContentType.parse("image/webp"),
+                response.contentType()
+                    ?.withoutParameters()
+            )
             assertEquals("\"$version\"", response.headers[HttpHeaders.ETag])
             assertTrue(response.headers[HttpHeaders.CacheControl]?.contains("immutable") == true)
             assertNotNull(decoded)
@@ -114,7 +119,8 @@ class ImageControllerTest {
                 id = imageId
                 type = ImageType.BANNER
                 url = "https://cdn.example.test/banner.png"
-            }.build()
+            }
+                .build()
             every { imageService.findById(imageId) } returns stored
             every { imageService.findById(unknown) } returns null
             val proxy = ImageProxyService(
@@ -149,7 +155,8 @@ class ImageControllerTest {
                 id = imageId
                 type = ImageType.THUMBNAIL
                 url = "https://cdn.example.test/fail.png"
-            }.build()
+            }
+                .build()
             every { imageService.findById(imageId) } returns stored
             val proxy = ImageProxyService(
                 config = ImageProxyConfig(cacheDir = tempDir),
@@ -180,12 +187,14 @@ class ImageControllerTest {
                 id = bannerId
                 type = ImageType.BANNER
                 url = "https://cdn.example.test/banner.png"
-            }.build()
+            }
+                .build()
             val thumbnail = ImageMockKBuilder {
                 id = thumbnailId
                 type = ImageType.THUMBNAIL
                 url = "https://cdn.example.test/thumb.png"
-            }.build()
+            }
+                .build()
             every { imageService.findById(bannerId) } returns banner
             every { imageService.findById(thumbnailId) } returns thumbnail
             val pngBytes = samplePng()

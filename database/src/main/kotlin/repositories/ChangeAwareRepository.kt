@@ -54,8 +54,7 @@ internal abstract class ChangeAwareRepository<T : Any, ENTITY : Entity<T>, MODEL
         update: ENTITY.(MODEL) -> Unit
     ): ENTITY? =
         this?.apply {
-            if (hasChanged(this, candidate)) {
+            if (hasChanged(this, candidate))
                 update(candidate)
-            }
         }
 }

@@ -5,21 +5,29 @@ import fr.shikkanime.database.services.ApiCacheService
 import fr.shikkanime.models.ApiCacheEntry
 import fr.shikkanime.models.MetadataPlatform
 import io.mockk.every
-import io.mockk.mockk
+import io.mockk.impl.annotations.InjectMockKs
+import io.mockk.impl.annotations.MockK
+import io.mockk.junit5.MockKExtension
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
+@ExtendWith(MockKExtension::class)
+@DisplayName("tests for MetadataApiCache")
 class MetadataApiCacheTest {
-    private val apiCacheService = mockk<ApiCacheService>()
-    private val cache = MetadataApiCache(apiCacheService)
+    @MockK private lateinit var apiCacheService: ApiCacheService
+
+    @InjectMockKs private lateinit var cache: MetadataApiCache
 
     @Test
+    @DisplayName("returns the cached body while the entry is fresh")
     fun `returns the cached body while the entry is fresh`() {
         // Given
         val entry = ApiCacheEntry(
@@ -37,6 +45,7 @@ class MetadataApiCacheTest {
     }
 
     @Test
+    @DisplayName("fetches and stores the body when the entry is stale")
     fun `fetches and stores the body when the entry is stale`() {
         // Given
         val stale = ApiCacheEntry(
@@ -57,6 +66,7 @@ class MetadataApiCacheTest {
     }
 
     @Test
+    @DisplayName("fetches and stores the body on cache miss")
     fun `fetches and stores the body on cache miss`() {
         // Given
         every { apiCacheService.findByKey("k") } returns null
@@ -71,6 +81,7 @@ class MetadataApiCacheTest {
     }
 
     @Test
+    @DisplayName("builds a bounded cache key")
     fun `builds a bounded cache key`() {
         // When
         val key = cache.key(

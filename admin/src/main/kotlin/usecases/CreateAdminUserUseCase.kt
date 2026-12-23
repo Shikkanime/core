@@ -1,6 +1,5 @@
 package fr.shikkanime.admin.usecases
 
-import fr.shikkanime.database.services.UserService
 import fr.shikkanime.exposed.Transactional
 
 /**
@@ -12,7 +11,6 @@ interface CreateAdminUserUseCase {
      *
      * @return nothing; the account is created as a side effect, or left untouched when an
      * administrator already exists.
-     * @see [UserService]
      */
     @Transactional
     fun execute()

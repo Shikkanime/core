@@ -11,9 +11,6 @@ import kotlin.uuid.Uuid
  * is identified by its anime, its season, its type and its number, so a release harvested from two
  * platforms lands on the same row. The aggregated view is a projection composed by the persistence,
  * see [EpisodeWithChildren].
- *
- * @see [EpisodeWithChildren]
- * @see [EpisodeRelease]
  */
 data class Episode(
     override val id: Uuid?,
@@ -25,9 +22,6 @@ data class Episode(
     val number: Int,
     val releaseDateTime: LocalDateTime,
     val duration: Long,
-    /**
-     * `true` when [releaseDateTime] was set by an administrator: platform harvests then keep
-     * updating every other field but never overwrite the broadcast date again.
-     */
+    // True when releaseDateTime was set by an administrator so platform harvests never overwrite it.
     val manualReleaseDate: Boolean = false
 ) : ShikkModel(id, createdAt, updatedAt)

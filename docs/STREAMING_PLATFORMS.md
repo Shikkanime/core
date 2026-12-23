@@ -170,4 +170,4 @@ Structure the harvest in three stages, like the existing connectors:
 4. Implement per-country caching and `hasSameContentAs`-based change detection.
 5. Add unit tests with `MockEngine` fixtures and an opt-in live test.
 6. Run `./gradlew :jobs:test` and `./gradlew :jobs:integrationTest` (with the live-test env var
-   for a real run), then the project-wide checks (`./gradlew test`, Qodana).
+   for a real run), then the project-wide checks (`./gradlew test`, `./gradlew lintKotlin`).

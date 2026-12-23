@@ -21,8 +21,6 @@ data class AdminAnimeMetadataLinkDto(
  *
  * @receiver stored link between an anime and a metadata platform.
  * @return the administration view of this link.
- * @see [AdminAnimeMetadataLinkDto]
- * @see [AnimeMetadataLink]
  */
 fun AnimeMetadataLink.toAdminDto(): AdminAnimeMetadataLinkDto =
     AdminAnimeMetadataLinkDto(

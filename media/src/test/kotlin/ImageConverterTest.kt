@@ -22,7 +22,10 @@ class ImageConverterTest {
         format: String,
         withAlpha: Boolean = false
     ): ByteArray {
-        val imageType = if (withAlpha) BufferedImage.TYPE_INT_ARGB else BufferedImage.TYPE_INT_RGB
+        val imageType = if (withAlpha)
+            BufferedImage.TYPE_INT_ARGB
+        else
+            BufferedImage.TYPE_INT_RGB
         val image = BufferedImage(width, height, imageType)
         val graphics = image.createGraphics()
         try {

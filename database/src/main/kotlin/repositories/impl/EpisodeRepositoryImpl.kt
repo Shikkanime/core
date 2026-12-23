@@ -38,7 +38,6 @@ internal class EpisodeRepositoryImpl(
      *
      * @param episodes entity rows to compose.
      * @return the aggregates of the given rows, children included.
-     * @see [EpisodeWithChildren]
      */
     private fun compose(episodes: List<EpisodeEntity>): List<EpisodeWithChildren> {
         // Nothing to compose: skip the relation reads instead of querying empty id lists
@@ -71,7 +70,6 @@ internal class EpisodeRepositoryImpl(
      *
      * @param entity entity row to compose.
      * @return the aggregate of the given row, children included.
-     * @see [EpisodeWithChildren]
      */
     private fun composeOne(entity: EpisodeEntity): EpisodeWithChildren =
         compose(listOf(entity))
@@ -83,7 +81,6 @@ internal class EpisodeRepositoryImpl(
      * @param stored episode as currently stored in database.
      * @param candidate episode to persist.
      * @return `true` when one metadata field of the episode changed.
-     * @see [Episode]
      */
     override fun hasChanged(stored: EpisodeEntity, candidate: Episode): Boolean =
         stored.season != candidate.season
@@ -177,9 +174,8 @@ internal class EpisodeRepositoryImpl(
                 episodeType = candidate.episodeType
                 number = candidate.number
                 // A manually managed broadcast date is never overwritten by a platform write
-                if (!manualReleaseDate) {
+                if (!manualReleaseDate)
                     releaseDateTime = candidate.releaseDateTime
-                }
                 duration = candidate.duration
                 updatedAt = TimeUtils.now()
             }

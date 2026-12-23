@@ -20,8 +20,6 @@ import kotlin.uuid.Uuid
  * Each method runs inside a single database transaction and never recomputes editorial data:
  * what is saved is what is given. Consume it through [TransactionalProxy] or the Koin bindings so
  * the [Transactional] methods are actually intercepted.
- *
- * @see [EpisodeWithChildren]
  */
 interface EpisodeService {
     /**
@@ -29,7 +27,6 @@ interface EpisodeService {
      *
      * @param animeId identifier of the anime owning the episodes.
      * @return the episodes of the anime with their children, in broadcast order.
-     * @see [EpisodeWithChildren]
      */
     @Transactional
     fun findAllByAnimeId(animeId: Uuid): List<EpisodeWithChildren>
@@ -40,7 +37,6 @@ interface EpisodeService {
      * @param animeId identifier of the anime owning the episodes.
      * @param request page and size to read.
      * @return the requested page of episode aggregates, in broadcast order.
-     * @see [EpisodeWithChildren]
      */
     @Transactional
     fun findPageByAnimeId(animeId: Uuid, request: PageRequest): Page<EpisodeWithChildren>
@@ -52,7 +48,6 @@ interface EpisodeService {
      *
      * @param request page and size to read.
      * @return the requested page of episode aggregates, newest release first.
-     * @see [EpisodeWithChildren]
      */
     @Transactional
     fun findPageByReleaseDate(request: PageRequest): Page<EpisodeWithChildren>
@@ -62,7 +57,6 @@ interface EpisodeService {
      *
      * @param id identifier of the episode to load.
      * @return the episode aggregate, or `null` when no episode has this identifier.
-     * @see [EpisodeWithChildren]
      */
     @Transactional
     fun findById(id: Uuid): EpisodeWithChildren?
@@ -75,7 +69,6 @@ interface EpisodeService {
      * @param episodeType editorial category of the episode.
      * @param number number of the episode in its season.
      * @return the matching episode aggregate, or `null` when it does not exist.
-     * @see [EpisodeWithChildren]
      */
     @Transactional
     fun findByAnimeIdSeasonEpisodeTypeAndNumber(
@@ -94,7 +87,6 @@ interface EpisodeService {
      * @param platform streaming platform owning the release.
      * @param platformId identifier of the video on the streaming platform.
      * @return the episode released under this identifier, or `null` when none carries it.
-     * @see [EpisodeWithChildren]
      */
     @Transactional
     fun findByPlatformAndPlatformId(platform: Platform, platformId: String): EpisodeWithChildren?
@@ -112,8 +104,6 @@ interface EpisodeService {
      *
      * @param episode aggregate to persist.
      * @return the episode with the images, localizations and releases persisted by this call.
-     * @see [Episode]
-     * @see [EpisodeWithChildren]
      */
     @Transactional
     fun save(episode: EpisodeWithChildren): EpisodeWithChildren
@@ -128,7 +118,6 @@ interface EpisodeService {
      * @param episodeId identifier of the episode to update.
      * @param releaseDateTime broadcast date pinned by the administrator.
      * @return the episode aggregate with its rows, or `null` when no episode carries this identifier.
-     * @see [Episode.manualReleaseDate]
      */
     @Transactional
     fun saveManualReleaseDate(episodeId: Uuid, releaseDateTime: LocalDateTime): EpisodeWithChildren?
@@ -143,7 +132,6 @@ interface EpisodeService {
      * @param updates map associating each episode identifier with the broadcast date pinned by
      * the administrator.
      * @return the stored episode rows that matched and were updated.
-     * @see [Episode.manualReleaseDate]
      */
     @Transactional
     fun saveManualReleaseDates(updates: Map<Uuid, LocalDateTime>): List<Episode>
@@ -155,7 +143,6 @@ interface EpisodeService {
      *
      * @param episodeId identifier of the episode to release.
      * @return the episode aggregate with its rows, or `null` when no episode carries this identifier.
-     * @see [Episode.manualReleaseDate]
      */
     @Transactional
     fun clearManualReleaseDate(episodeId: Uuid): EpisodeWithChildren?
@@ -173,7 +160,6 @@ interface EpisodeService {
      * @param platform streaming platform of the releases to move.
      * @param platformId identifier of the video on the streaming platform.
      * @return `true` when the source episode became empty and was deleted.
-     * @see [EpisodeRelease]
      */
     @Transactional
     fun reassignPlatformReleases(

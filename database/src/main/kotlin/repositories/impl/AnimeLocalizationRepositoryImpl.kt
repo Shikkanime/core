@@ -25,7 +25,6 @@ internal class AnimeLocalizationRepositoryImpl(
      * @param animeId identifier of the anime owning the localization.
      * @param locale locale of the localized text to load.
      * @return the matching entity, or `null` when the locale is not translated yet.
-     * @see [AnimeLocalization]
      */
     private fun findByIdAndLocale(animeId: Uuid, locale: Locale): AnimeLocalizationEntity? =
         AnimeLocalizationEntity.find {
@@ -41,7 +40,6 @@ internal class AnimeLocalizationRepositoryImpl(
      * @param stored localization as currently stored in database.
      * @param candidate localization to persist.
      * @return `true` when the title or the description changed.
-     * @see [AnimeLocalization]
      */
     override fun hasChanged(stored: AnimeLocalizationEntity, candidate: AnimeLocalization): Boolean =
         stored.title != candidate.title || stored.description != candidate.description

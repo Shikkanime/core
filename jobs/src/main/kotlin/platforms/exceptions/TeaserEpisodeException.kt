@@ -11,7 +11,6 @@ package fr.shikkanime.jobs.platforms.exceptions
  * @param reason the platform-specific reason the release was considered a teaser.
  * @param message Descriptive failure details including the faulty episode identification and context.
  * @param cause Optional underlying cause of the failure.
- * @see [IllegalStateException]
  */
 class TeaserEpisodeException(
     val episodeId: String? = null,
@@ -29,7 +28,6 @@ class TeaserEpisodeException(
          * @param episodeName optional name of the episode, dropped from the message when blank.
          * @param reason platform-specific reason the release was skipped.
          * @return the descriptive failure message.
-         * @see [TeaserEpisodeException]
          */
         fun buildErrorMessage(
             episodeId: String,

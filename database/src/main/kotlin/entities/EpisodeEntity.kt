@@ -62,7 +62,6 @@ internal class EpisodeEntity(id: EntityID<Uuid>) :
      * read per relation, so this conversion stays a total function of this row.
      *
      * @return the [Episode] representation of this row.
-     * @see [Episode]
      */
     override fun toModel(): Episode =
         Episode(

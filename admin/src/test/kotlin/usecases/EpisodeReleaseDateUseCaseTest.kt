@@ -52,11 +52,13 @@ class EpisodeReleaseDateUseCaseTest {
                     createdAt = TimeUtils.now()
                     updatedAt = TimeUtils.now()
                     this.manualReleaseDate = manualReleaseDate
-                }.build()
+                }
+                    .build()
                 images = emptyList()
                 localizations = emptyList()
                 releases = emptyList()
-            }.build(),
+            }
+                .build(),
             metadataLinks = emptyList()
         )
             .toAdminDetailDto()
@@ -75,8 +77,10 @@ class EpisodeReleaseDateUseCaseTest {
                     id = episodeId
                     releaseDateTime = pinnedDate
                     manualReleaseDate = true
-                }.build()
-            }.build()
+                }
+                    .build()
+            }
+                .build()
             val detail = episodeDetailFixture(episodeId, pinnedDate, manualReleaseDate = true)
             every { episodeService.saveManualReleaseDate(episodeId, pinnedDate) } returns saved
             every { findEpisodeDetailUseCase.findById(episodeId) } returns detail
@@ -121,8 +125,10 @@ class EpisodeReleaseDateUseCaseTest {
                     id = episodeId
                     releaseDateTime = currentDate
                     manualReleaseDate = false
-                }.build()
-            }.build()
+                }
+                    .build()
+            }
+                .build()
             val detail = episodeDetailFixture(episodeId, currentDate, manualReleaseDate = false)
             every { episodeService.clearManualReleaseDate(episodeId) } returns released
             every { findEpisodeDetailUseCase.findById(episodeId) } returns detail
@@ -168,12 +174,14 @@ class EpisodeReleaseDateUseCaseTest {
                     id = firstId
                     releaseDateTime = firstDate
                     manualReleaseDate = true
-                }.build(),
+                }
+                    .build(),
                 EpisodeMockKBuilder {
                     id = secondId
                     releaseDateTime = secondDate
                     manualReleaseDate = true
-                }.build()
+                }
+                    .build()
             )
             val updates = mapOf(firstId to firstDate, secondId to secondDate)
             every { episodeService.saveManualReleaseDates(updates) } returns updatedEpisodes
@@ -249,7 +257,8 @@ class EpisodeReleaseDateUseCaseTest {
                     this.id = id
                     releaseDateTime = date
                     manualReleaseDate = true
-                }.build()
+                }
+                    .build()
             }
             every { episodeService.saveManualReleaseDates(any()) } returns updatedEpisodes
 

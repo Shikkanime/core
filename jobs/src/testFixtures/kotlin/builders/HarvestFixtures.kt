@@ -77,7 +77,8 @@ fun harvestedEpisode(
         this.uncensored = uncensored
         this.localizations = localizations
         this.isOriginal = isOriginal
-    }.build()
+    }
+        .build()
 
 /**
  * Builds one harvested anime exactly as a streaming platform produces it.
@@ -111,7 +112,8 @@ fun harvestedAnime(
             PlatformImageMockKBuilder {
                 type = ImageType.BANNER
                 this.url = image
-            }.build()
+            }
+                .build()
         )
         localizations = listOf(
             PlatformAnimeLocalizationMockKBuilder {
@@ -119,6 +121,8 @@ fun harvestedAnime(
                 locale = Country.FR.defaultLocale
                 this.title = title
                 this.description = description
-            }.build()
+            }
+                .build()
         )
-    }.build()
+    }
+        .build()

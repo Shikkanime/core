@@ -10,8 +10,6 @@ import fr.shikkanime.models.ApiCacheEntry
  * Each method runs inside a single database transaction. Consume it through
  * [TransactionalProxy] or the Koin bindings so the [Transactional] methods are actually
  * intercepted.
- *
- * @see [ApiCacheEntry]
  */
 interface ApiCacheService {
     /**
@@ -19,7 +17,6 @@ interface ApiCacheService {
      *
      * @param key identifier of the cached request.
      * @return the cached entry, or `null` when the request was never answered.
-     * @see [ApiCacheEntry]
      */
     @Transactional
     fun findByKey(key: String): ApiCacheEntry?
@@ -29,7 +26,6 @@ interface ApiCacheService {
      *
      * @param entry cache entry to persist.
      * @return the entry as stored in database.
-     * @see [ApiCacheEntry]
      */
     @Transactional
     fun save(entry: ApiCacheEntry): ApiCacheEntry

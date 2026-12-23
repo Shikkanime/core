@@ -58,11 +58,13 @@ class ImageDiskCacheTest {
 
         // When read within throttle window
         cache.get(cacheKey, ImageFormat.WEBP, nowMillis = baseTime + 500L)
-        val unchangedTime = Files.getLastModifiedTime(path).toMillis()
+        val unchangedTime = Files.getLastModifiedTime(path)
+            .toMillis()
 
         // When read after throttle window
         cache.get(cacheKey, ImageFormat.WEBP, nowMillis = baseTime + 2_000L)
-        val refreshedTime = Files.getLastModifiedTime(path).toMillis()
+        val refreshedTime = Files.getLastModifiedTime(path)
+            .toMillis()
 
         // Then
         assertEquals(baseTime, unchangedTime)

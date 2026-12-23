@@ -13,9 +13,7 @@ open class ShikkModel(
             return true
         if (other !is ShikkModel)
             return false
-        if (id != other.id)
-            return false
-        return true
+        return id == other.id
     }
 
     override fun hashCode(): Int =

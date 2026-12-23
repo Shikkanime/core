@@ -24,7 +24,6 @@ class EpisodeController(
      *
      * @param animeId identifier of the anime owning the episodes.
      * @return the episodes of the anime as DTOs, in broadcast order.
-     * @see [EpisodeService.findAllByAnimeId]
      */
     @GetMapping
     @Operation(
@@ -45,7 +44,6 @@ class EpisodeController(
      *
      * @param id identifier of the episode to load.
      * @return the episode with its children, or a 404 when it does not exist.
-     * @see [EpisodeService.findById]
      */
     @GetMapping("/{id}")
     @Operation(

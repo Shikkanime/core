@@ -1,7 +1,6 @@
 package fr.shikkanime.admin.dtos.episode
 
 import fr.shikkanime.models.EpisodeType
-import fr.shikkanime.models.EpisodeWithChildren
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
 import kotlin.uuid.Uuid
@@ -29,21 +28,6 @@ data class AdminLatestEpisodeDto(
 )
 
 /**
- * An episode of the release list paired with the normalized title of its anime.
- *
- * The title comes from another aggregate than the episode, so the mapping receives it composed
- * here instead of through a parameter.
- *
- * @property episode stored episode with the rows it owns.
- * @property animeTitle normalized title of the anime owning the episode.
- * @see [AdminLatestEpisodeDto]
- */
-data class EpisodeWithAnimeTitle(
-    val episode: EpisodeWithChildren,
-    val animeTitle: String
-)
-
-/**
  * Maps a stored episode and its anime title to the release list view.
  *
  * The displayed title is the first French localization, falling back to the first available
@@ -52,8 +36,6 @@ data class EpisodeWithAnimeTitle(
  *
  * @receiver stored episode with its rows and the title of its anime.
  * @return the administration view of this release.
- * @see [AdminLatestEpisodeDto]
- * @see [EpisodeWithAnimeTitle]
  */
 fun EpisodeWithAnimeTitle.toAdminLatestDto(): AdminLatestEpisodeDto =
     AdminLatestEpisodeDto(

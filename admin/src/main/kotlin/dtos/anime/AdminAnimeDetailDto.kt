@@ -32,27 +32,10 @@ data class AdminAnimeDetailDto(
 )
 
 /**
- * An anime aggregate paired with its metadata platform links.
- *
- * The detail view joins two aggregates the persistence keeps apart, so the mapping receives
- * them composed here instead of through a parameter.
- *
- * @property anime stored anime with the rows it owns.
- * @property metadataLinks links of the anime to the external metadata platforms.
- * @see [AdminAnimeDetailDto]
- */
-data class AnimeWithMetadataLinks(
-    val anime: AnimeWithChildren,
-    val metadataLinks: List<AnimeMetadataLink>
-)
-
-/**
  * Maps a stored anime aggregate and its metadata links to the full administration view.
  *
  * @receiver stored anime with its rows and metadata links.
  * @return the full administration view of this anime.
- * @see [AdminAnimeDetailDto]
- * @see [AnimeWithMetadataLinks]
  */
 fun AnimeWithMetadataLinks.toAdminDetailDto(): AdminAnimeDetailDto =
     AdminAnimeDetailDto(

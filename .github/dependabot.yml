@@ -31,3 +31,14 @@ updates:
       timezone: "Europe/Paris"
     assignees:
       - "Ziedelth"
+
+  - package-ecosystem: "gitsubmodules"
+    directory: "/"
+    schedule:
+      interval: "daily"
+      time: "10:00"
+      timezone: "Europe/Paris"
+    cooldown:
+      default-days: 0
+    assignees:
+      - "Ziedelth"

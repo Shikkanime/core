@@ -7,8 +7,6 @@ import kotlin.uuid.Uuid
 
 /**
  * Persistence port of the [EpisodeRelease] rows of an episode, keyed by platform video and locale.
- *
- * @see [EpisodeRepository]
  */
 internal abstract class EpisodeReleaseRepository :
     ModelRepository<Uuid, EpisodeReleaseEntity, EpisodeRelease>(EpisodeReleaseEntity) {
@@ -20,7 +18,6 @@ internal abstract class EpisodeReleaseRepository :
      *
      * @param episodeIds identifiers of the episodes owning the releases.
      * @return the releases of each episode, an empty list for an episode without release.
-     * @see [EpisodeRelease]
      */
     abstract fun findAllByEpisodeIds(episodeIds: List<Uuid>): Map<Uuid?, List<EpisodeRelease>>
 
@@ -29,7 +26,6 @@ internal abstract class EpisodeReleaseRepository :
      *
      * @param episodeId identifier of the episode to inspect.
      * @return `true` when at least one release references the episode.
-     * @see [EpisodeRelease]
      */
     abstract fun existsByEpisodeId(episodeId: Uuid): Boolean
 
@@ -41,7 +37,6 @@ internal abstract class EpisodeReleaseRepository :
      *
      * @param release release to persist; its `episodeId` must reference the episode.
      * @return the release as stored in database.
-     * @see [EpisodeRelease]
      */
     abstract fun save(release: EpisodeRelease): EpisodeRelease
 
@@ -56,7 +51,6 @@ internal abstract class EpisodeReleaseRepository :
      * @param platform streaming platform of the releases to move.
      * @param platformId identifier of the video on the streaming platform.
      * @return the number of source release rows reassigned or deduplicated.
-     * @see [EpisodeRelease]
      */
     abstract fun reassignPlatformReleases(
         sourceEpisodeId: Uuid,

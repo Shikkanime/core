@@ -19,9 +19,10 @@ class FindEpisodeDetailUseCaseImpl(
         val episode = episodeService.findById(id) ?: return null
 
         // Resolve the metadata platform links of this episode for the detail view
-        val metadataLinks = episodeMetadataLinkService
-            .findAllByEpisodeIds(listOf(id))[id].orEmpty()
+        val metadataLinks = episodeMetadataLinkService.findAllByEpisodeIds(listOf(id))[id]
+            .orEmpty()
 
-        return EpisodeWithMetadataLinks(episode, metadataLinks).toAdminDetailDto()
+        return EpisodeWithMetadataLinks(episode, metadataLinks)
+            .toAdminDetailDto()
     }
 }

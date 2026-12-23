@@ -58,13 +58,15 @@ class EpisodeControllerTest {
             episodeType = EpisodeType.EPISODE
             releaseDateTime = TimeUtils.now()
             duration = 1440
-        }.build()
+        }
+            .build()
         images = listOf(
             ImageMockKBuilder {
                 id = Uuid.random()
                 type = ImageType.BANNER
                 url = "https://example.test/episode.png"
-            }.build()
+            }
+                .build()
         )
         localizations = listOf(
             EpisodeLocalizationMockKBuilder {
@@ -72,7 +74,8 @@ class EpisodeControllerTest {
                 locale = Locale.FR_FR
                 title = "Episode"
                 description = "Description"
-            }.build()
+            }
+                .build()
         )
         releases = listOf(
             EpisodeReleaseMockKBuilder {
@@ -83,9 +86,11 @@ class EpisodeControllerTest {
                 audioLocale = Locale.FR_FR
                 uncensored = false
                 releaseDateTime = TimeUtils.now()
-            }.build()
+            }
+                .build()
         )
-    }.build()
+    }
+        .build()
 
     @Nested
     @DisplayName("tests for listing the episodes of an anime")

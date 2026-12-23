@@ -10,9 +10,6 @@ import kotlin.uuid.Uuid
  * split a franchise into one entry per season, so the episode identifier alone never says
  * which entry it hangs from. The owning episode is referenced by [episodeId], filled by the
  * persistence when the row is attached to its owner, exactly like [Image.entityId].
- *
- * @see [MetadataPlatform]
- * @see [AnimeMetadataLink]
  */
 data class EpisodeMetadataLink(
     override val id: Uuid?,

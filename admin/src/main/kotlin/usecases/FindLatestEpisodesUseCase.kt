@@ -16,7 +16,6 @@ interface FindLatestEpisodesUseCase {
      *
      * @param request validated page bounds.
      * @return one page of episode rows with their anime title, with its pagination bounds.
-     * @see [AdminLatestEpisodeDto]
      */
     fun findLatest(request: PageRequest): PageDto<AdminLatestEpisodeDto>
 }

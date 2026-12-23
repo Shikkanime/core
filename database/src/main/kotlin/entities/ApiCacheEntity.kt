@@ -9,7 +9,8 @@ import kotlin.uuid.Uuid
 internal const val API_CACHE_TABLE_NAME = "api_cache"
 
 internal object ApiCacheTable : ShikkTable(API_CACHE_TABLE_NAME) {
-    val key = varchar("key", 512).uniqueIndex()
+    val key = varchar("key", 512)
+        .uniqueIndex()
     val body = text("body")
 }
 

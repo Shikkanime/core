@@ -13,8 +13,6 @@ import kotlin.uuid.Uuid
  * The fields of the wrapped [Episode] are exposed as delegates so callers read `animeId` or
  * `season` directly instead of repeating `episode.` on every access, and so method references
  * like `EpisodeWithChildren::animeId` stay usable in collection transforms.
- *
- * @see [Episode]
  */
 data class EpisodeWithChildren(
     val episode: Episode,
@@ -23,32 +21,42 @@ data class EpisodeWithChildren(
     val releases: List<EpisodeRelease>
 ) {
     val id: Uuid?
-        get() = episode.id
+        get() =
+            episode.id
 
     val createdAt: LocalDateTime?
-        get() = episode.createdAt
+        get() =
+            episode.createdAt
 
     val updatedAt: LocalDateTime?
-        get() = episode.updatedAt
+        get() =
+            episode.updatedAt
 
     val animeId: Uuid?
-        get() = episode.animeId
+        get() =
+            episode.animeId
 
     val season: Int
-        get() = episode.season
+        get() =
+            episode.season
 
     val episodeType: EpisodeType
-        get() = episode.episodeType
+        get() =
+            episode.episodeType
 
     val number: Int
-        get() = episode.number
+        get() =
+            episode.number
 
     val releaseDateTime: LocalDateTime
-        get() = episode.releaseDateTime
+        get() =
+            episode.releaseDateTime
 
     val duration: Long
-        get() = episode.duration
+        get() =
+            episode.duration
 
     val manualReleaseDate: Boolean
-        get() = episode.manualReleaseDate
+        get() =
+            episode.manualReleaseDate
 }

@@ -36,56 +36,61 @@ class MetadataLinkingLiveTest {
             GlobalContext.getOrNull() ?: bootstrap()
         }
 
-        private fun assumeLiveTestsEnabled() =
+        private fun assumeLiveTestsEnabled() {
             assumeTrue(
                 System.getenv("RUN_METADATA_LIVE_TESTS") == "true",
                 "live tests disabled: set RUN_METADATA_LIVE_TESTS=true to run them"
             )
+        }
     }
 
     @Test
     @DisplayName("should link every stored anime and print the chosen entries")
-    fun shouldLinkEveryStoredAnimeAndPrintTheChosenEntries() = runBlocking {
-        // Given: the real database and the linker resolved by the real dependency injection.
-        // The test working directory is the module folder, so the catalog database lives one
-        // level up unless JDBC_URL overrides it.
-        assumeLiveTestsEnabled()
-        val jdbcUrl = System.getenv("JDBC_URL")
-            ?: ("jdbc:h2:" + File("..", "data").absolutePath + "/database")
-        // The new metadata tables are created on top of the existing catalog.
-        val databaseManager = DatabaseManager(jdbcUrl)
-        databaseManager.databaseWrapper.connect()
-        databaseManager.databaseWrapper.initializeSchema()
-        val persist = System.getenv("METADATA_LINK_PERSIST") == "true"
-        val linker = koin.get<MetadataLinker>()
-        val anilistClient = koin.get<AniListClient>()
-        val malClient = koin.get<MyAnimeListClient>()
-        val anidbClient = koin.get<AniDbClient>()
+    fun `should link every stored anime and print the chosen entries`() =
+        runBlocking {
+            // Given: the real database and the linker resolved by the real dependency injection.
+            // The test working directory is the module folder, so the catalog database lives one
+            // level up unless JDBC_URL overrides it.
+            assumeLiveTestsEnabled()
+            val jdbcUrl = System.getenv("JDBC_URL")
+                ?: ("jdbc:h2:" + File("..", "data").absolutePath + "/database")
+            // The new metadata tables are created on top of the existing catalog.
+            val databaseManager = DatabaseManager(jdbcUrl)
+            databaseManager.databaseWrapper.connect()
+            databaseManager.databaseWrapper.initializeSchema()
+            val persist = System.getenv("METADATA_LINK_PERSIST") == "true"
+            val linker = koin.get<MetadataLinker>()
+            val anilistClient = koin.get<AniListClient>()
+            val malClient = koin.get<MyAnimeListClient>()
+            val anidbClient = koin.get<AniDbClient>()
 
-        // When: the whole catalog goes through the matching
-        val report = linker.linkAll(persist)
+            // When: the whole catalog goes through the matching
+            val report = linker.linkAll(persist)
 
-        // Then: every anime is reported with its chosen entries for manual verification
-        println(
-            "animes=${report.animesProcessed} animeLinks=${report.animeLinksSaved} " +
-                "episodeLinks=${report.episodeLinksSaved} persist=$persist"
-        )
-        report.unmatched.forEach { (title, platforms) ->
-            println("UNMATCHED $title -> $platforms")
-        }
-        report.assignments.forEach { (title, platforms) ->
-            println("== $title")
-            platforms.forEach { (platform, ids) ->
-                val entries = resolve(platform, ids, anilistClient, malClient, anidbClient)
-                entries.forEach { entry ->
-                    println(
-                        "   ${platform.name} ${entry.id} | ${entry.titles.joinToString(" / ").take(110)}" +
-                            " | ${entry.year} | ${entry.episodeCount ?: "?"} eps"
-                    )
+            // Then: every anime is reported with its chosen entries for manual verification
+            println(
+                "animes=${report.animesProcessed} animeLinks=${report.animeLinksSaved} " +
+                    "episodeLinks=${report.episodeLinksSaved} persist=$persist"
+            )
+            report.unmatched.forEach { (title, platforms) ->
+                println("UNMATCHED $title -> $platforms")
+            }
+            report.assignments.forEach { (title, platforms) ->
+                println("== $title")
+                platforms.forEach { (platform, ids) ->
+                    val entries = resolve(platform, ids, anilistClient, malClient, anidbClient)
+                    entries.forEach { entry ->
+                        val joinedTitles = entry.titles
+                            .joinToString(" / ")
+                            .take(110)
+                        println(
+                            "   ${platform.name} ${entry.id} | $joinedTitles" +
+                                " | ${entry.year} | ${entry.episodeCount ?: "?"} eps"
+                        )
+                    }
                 }
             }
         }
-    }
 
     private suspend fun resolve(
         platform: MetadataPlatform,
@@ -94,7 +99,7 @@ class MetadataLinkingLiveTest {
         malClient: MyAnimeListClient,
         anidbClient: AniDbClient
     ): List<ExternalAnime> {
-        val numericIds = ids.mapNotNull { it.toIntOrNull() }
+        val numericIds = ids.mapNotNull(String::toIntOrNull)
         return when (platform) {
             MetadataPlatform.ANILIST -> anilistClient.getAnimeByIds(numericIds)
             MetadataPlatform.MYANIMELIST ->

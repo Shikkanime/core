@@ -15,7 +15,6 @@ interface FindAnimeDetailUseCase {
      *
      * @param id identifier of the anime to read.
      * @return the full anime view, or `null` when no anime carries this identifier.
-     * @see [AdminAnimeDetailDto]
      */
     fun findById(id: Uuid): AdminAnimeDetailDto?
 }

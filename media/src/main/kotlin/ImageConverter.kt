@@ -19,9 +19,6 @@ private const val MAX_SUBSAMPLING_FACTOR = 4
  * Decoding and encoding both resolve codecs dynamically through registered `ImageIO` SPIs
  * (including native WebP and future AVIF), so switching target formats requires changing only the
  * [ImageFormat] parameter.
- *
- * @see [ImageFormat]
- * @see [ImageResizer]
  */
 object ImageConverter {
     const val DEFAULT_QUALITY: Float = 0.75f
@@ -35,8 +32,6 @@ object ImageConverter {
      * @param quality Normalized compression quality in `0f..1f` (defaults to [DEFAULT_QUALITY]).
      * @param lossless Whether to request lossless compression when the writer supports it.
      * @return The encoded image bytes in [targetFormat].
-     * @see [ImageType]
-     * @see [ImageFormat]
      */
     fun convert(
         sourceBytes: ByteArray,
@@ -66,7 +61,6 @@ object ImageConverter {
      * @param lossless Whether to request lossless compression when the writer supports it.
      * @return The encoded image bytes in [targetFormat].
      * @throws IOException If [sourceBytes] cannot be decoded or encoding fails.
-     * @see [ImageResizer.resize]
      */
     fun convert(
         sourceBytes: ByteArray,
@@ -167,7 +161,6 @@ object ImageConverter {
      * @param lossless Whether to request lossless compression when the writer supports it.
      * @return The encoded image bytes in [targetFormat].
      * @throws IOException If no writer is registered for [targetFormat] or encoding fails.
-     * @see [ImageFormat]
      */
     fun encode(
         image: BufferedImage,

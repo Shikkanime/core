@@ -35,6 +35,22 @@ class AniDbClient(
     private val cache: MetadataApiCache,
     private val rateLimiter: RateLimiter = RateLimiter(RATE_LIMIT_PER_MINUTE)
 ) {
+    companion object {
+        private const val API_URL = "http://api.anidb.net:9001/httpapi"
+        private const val TITLES_URL = "https://anidb.net/api/anime-titles.xml.gz"
+        private const val RATE_LIMIT_PER_MINUTE = 10
+        private const val DEFAULT_RETRY_SECONDS = 60L
+        private const val MAX_SEARCH_RESULTS = 8
+        private const val MIN_SEARCH_SCORE = 0.5
+        private const val MIN_SEARCH_PREFILTER = 0.3
+        private const val RESOURCE_TYPE_MAL = "2"
+        private const val GZIP_MAGIC_FIRST: Byte = 0x1f
+        private const val GZIP_MAGIC_SECOND: Byte = 0x8b.toByte()
+        private val CACHE_TTL: Duration = 7.days
+        private val TITLE_INDEX_TTL: Duration = 7.days
+        private val DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+    }
+
     private val logger = LoggerFactory.getLogger()
     private val httpClient = createHttpClient()
 
@@ -69,30 +85,39 @@ class AniDbClient(
 
         // The index holds hundreds of thousands of entries: a cheap lexical pass prefilters
         // them, then only the survivors pay for the edit-distance refinement.
-        return document.select("animetitles > anime").asSequence().mapNotNull { element ->
-            val aid = element.attr("aid").toIntOrNull() ?: return@mapNotNull null
-            val titles = element.select("title").map { it.text().trim() }.toSet()
-            val fastScore = TitleMatcher.bestScoreFast(titles, query)
+        return document.select("animetitles > anime")
+            .asSequence()
+            .mapNotNull { element ->
+                val aid = element.attr("aid")
+                    .toIntOrNull() ?: return@mapNotNull null
+                val titles = element.select("title")
+                    .map {
+                        it.text()
+                            .trim()
+                    }
+                    .toSet()
+                val fastScore = TitleMatcher.bestScoreFast(titles, query)
 
-            // Prefilter on the cheap score: spelling variants only emerge from the
-            // edit-distance refinement of [TitleMatcher.score], applied to the survivors.
-            if (fastScore < MIN_SEARCH_PREFILTER) return@mapNotNull null
-            ExternalAnime(
-                platform = MetadataPlatform.ANIDB,
-                id = aid.toString(),
-                titles = titles,
-                description = null,
-                episodeCount = null,
-                year = null,
-                episodes = emptyList(),
-                relatedIds = emptySet()
-            )
-        }
+                // Prefilter on the cheap score: spelling variants only emerge from the
+                // edit-distance refinement of [TitleMatcher.score], applied to the survivors.
+                if (fastScore < MIN_SEARCH_PREFILTER)
+                    return@mapNotNull null
+                ExternalAnime(
+                    platform = MetadataPlatform.ANIDB,
+                    id = aid.toString(),
+                    titles = titles,
+                    description = null,
+                    episodeCount = null,
+                    year = null,
+                    episodes = emptyList(),
+                    relatedIds = emptySet()
+                )
+            }
             .map { it to TitleMatcher.bestScore(it.titles, query) }
             .filter { it.second >= MIN_SEARCH_SCORE }
-            .sortedByDescending { it.second }
+            .sortedByDescending(Pair<ExternalAnime, Double>::second)
             .take(MAX_SEARCH_RESULTS)
-            .map { it.first }
+            .map(Pair<ExternalAnime, Double>::first)
             .toList()
     }
 
@@ -125,55 +150,101 @@ class AniDbClient(
      * @param xml raw `anime` payload of the API.
      * @param aid AniDB identifier the payload was fetched for.
      * @return the parsed entry, or `null` when the payload carries no usable anime.
-     * @see [ExternalAnime]
      */
     internal fun parseAnimeDocument(xml: String, aid: Int): ExternalAnime? {
         val document = Jsoup.parse(xml, "", Parser.xmlParser())
-        if (document.select("error").isNotEmpty())
+        if (document.select("error")
+                .isNotEmpty()
+        )
             return null
 
         val anime = document.selectFirst("anime") ?: return null
-        val titles = anime.select("titles > title").map { it.text().trim() }.toSet()
-        if (titles.isEmpty()) return null
-
-        val episodes = anime.select("episodes > episode").mapNotNull { element ->
-            val episodeId = element.attr("id")
-            if (episodeId.isBlank()) return@mapNotNull null
-            // epno type 1 is the episode number; other types carry cour or part markers
-            val epno = element.select("epno[type=1]").firstOrNull()?.text()?.trim()
-                ?: element.select("epno").firstOrNull()?.text()?.trim()
-            ExternalEpisode(
-                id = episodeId,
-                number = epno?.toIntOrNull(),
-                title = element.select("title").first()?.text()?.trim()?.ifBlank { null },
-                airDate = element.select("airdate").first()?.text()?.trim()
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { runCatching { LocalDate.parse(it, DATE_FORMATTER) }.getOrNull() }
-            )
-        }
-
-        val externalIds = anime.select("resources > resource").mapNotNull { resource ->
-            val identifier = resource.selectFirst("externalentity > identifier")?.text()?.trim()
-                ?.toIntOrNull() ?: return@mapNotNull null
-            when (resource.attr("type")) {
-                RESOURCE_TYPE_MAL -> MetadataPlatform.MYANIMELIST to identifier.toString()
-                else -> null
+        val titles = anime.select("titles > title")
+            .map {
+                it.text()
+                    .trim()
             }
-        }.toMap()
+            .toSet()
+        if (titles.isEmpty())
+            return null
+
+        val episodes = anime.select("episodes > episode")
+            .mapNotNull { element ->
+                val episodeId = element.attr("id")
+                if (episodeId.isBlank())
+                    return@mapNotNull null
+                // epno type 1 is the episode number; other types carry cour or part markers
+                val epno = element.select("epno[type=1]")
+                    .firstOrNull()
+                    ?.text()
+                    ?.trim()
+                    ?: element.select("epno")
+                        .firstOrNull()
+                        ?.text()
+                        ?.trim()
+                val episodeTitle = element.select("title")
+                    .first()
+                    ?.text()
+                    ?.trim()
+                    ?.ifBlank { null }
+                val airDate = element.select("airdate")
+                    .first()
+                    ?.text()
+                    ?.trim()
+                    ?.takeIf(String::isNotBlank)
+                    ?.let {
+                        runCatching { LocalDate.parse(it, DATE_FORMATTER) }
+                            .getOrNull()
+                    }
+                ExternalEpisode(
+                    id = episodeId,
+                    number = epno?.toIntOrNull(),
+                    title = episodeTitle,
+                    airDate = airDate
+                )
+            }
+
+        val externalIds = anime.select("resources > resource")
+            .mapNotNull { resource ->
+                val identifier = resource.selectFirst("externalentity > identifier")
+                    ?.text()
+                    ?.trim()
+                    ?.toIntOrNull() ?: return@mapNotNull null
+                when (resource.attr("type")) {
+                    RESOURCE_TYPE_MAL -> MetadataPlatform.MYANIMELIST to identifier.toString()
+                    else -> null
+                }
+            }
+            .toMap()
+
+        val description = anime.selectFirst("plot")
+            ?.text()
+            ?.trim()
+            ?.ifBlank { null }
+        val year = anime.selectFirst("startdate")
+            ?.text()
+            ?.trim()
+            ?.let {
+                runCatching {
+                    LocalDate.parse(it, DATE_FORMATTER).year
+                }
+                    .getOrNull()
+            }
+        val relatedIds = anime.select("relatedanime > anime")
+            .mapNotNull { it.attr("id") }
+            .filter(String::isNotBlank)
+            .toSet()
 
         return ExternalAnime(
             platform = MetadataPlatform.ANIDB,
             id = aid.toString(),
             titles = titles,
-            description = anime.selectFirst("plot")?.text()?.trim()?.ifBlank { null },
+            description = description,
             episodeCount = episodes.size.takeIf { it > 0 },
-            year = anime.selectFirst("startdate")?.text()?.trim()
-                ?.let { runCatching { LocalDate.parse(it, DATE_FORMATTER).year }.getOrNull() },
+            year = year,
             episodes = episodes,
             externalIds = externalIds,
-            relatedIds = anime.select("relatedanime > anime").mapNotNull { it.attr("id") }
-                .filter { it.isNotBlank() }
-                .toSet()
+            relatedIds = relatedIds
         )
     }
 
@@ -185,7 +256,6 @@ class AniDbClient(
      *
      * @param url absolute URL to GET.
      * @return the decoded body as text.
-     * @see [rateLimiter]
      */
     private suspend fun fetch(url: String): String {
         rateLimiter.throttle()
@@ -206,27 +276,12 @@ class AniDbClient(
         val bytes = response.body<ByteArray>()
         val payload = if (bytes.size > 2 && bytes[0] == GZIP_MAGIC_FIRST && bytes[1] == GZIP_MAGIC_SECOND) {
             withContext(Dispatchers.IO) {
-                GZIPInputStream(ByteArrayInputStream(bytes)).readBytes()
+                GZIPInputStream(ByteArrayInputStream(bytes))
+                    .readBytes()
             }
         } else {
             bytes
         }
         return payload.decodeToString()
-    }
-
-    companion object {
-        private const val API_URL = "http://api.anidb.net:9001/httpapi"
-        private const val TITLES_URL = "https://anidb.net/api/anime-titles.xml.gz"
-        private const val RATE_LIMIT_PER_MINUTE = 10
-        private const val DEFAULT_RETRY_SECONDS = 60L
-        private const val MAX_SEARCH_RESULTS = 8
-        private const val MIN_SEARCH_SCORE = 0.5
-        private const val MIN_SEARCH_PREFILTER = 0.3
-        private const val RESOURCE_TYPE_MAL = "2"
-        private const val GZIP_MAGIC_FIRST: Byte = 0x1f
-        private const val GZIP_MAGIC_SECOND: Byte = 0x8b.toByte()
-        private val CACHE_TTL: Duration = 7.days
-        private val TITLE_INDEX_TTL: Duration = 7.days
-        private val DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd")
     }
 }

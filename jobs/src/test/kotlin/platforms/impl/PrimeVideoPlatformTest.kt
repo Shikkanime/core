@@ -9,22 +9,31 @@ import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
-import io.mockk.junit5.MockKExtension
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.extension.ExtendWith
 import java.io.File
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlin.test.*
 import kotlin.time.Duration
 
-@ExtendWith(MockKExtension::class)
 @DisplayName("tests for PrimeVideoPlatform")
 class PrimeVideoPlatformTest {
+    private companion object {
+        const val SHOW_ID = "0SHOWCOMPACTID000000000000"
+        const val SEASON_2_ID = "0SEASON2COMPACTID00000000000"
+        const val EMPTY_PAGE = """{"body":{}}"""
+        const val EMPTY_WIDGETS = """{"widgets":{}}"""
+
+        val WIDGET_TOKEN_REGEX = Regex("""widgetToken%22%3A%22([^%]+)""")
+
+        fun compactId(key: String): String =
+            "0${key.uppercase()}COMPACTID000000000000"
+    }
+
 
     /**
      * Builds a [SmartHttpClient] backed by a mock engine routing the Prime Video endpoints.
@@ -51,7 +60,9 @@ class PrimeVideoPlatformTest {
                     val url = request.url.toString()
                     val body = when {
                         "/api/getDetailWidgets" in url -> {
-                            val token = WIDGET_TOKEN_REGEX.find(url)?.groupValues?.get(1)
+                            val token = WIDGET_TOKEN_REGEX.find(url)
+                                ?.groupValues
+                                ?.get(1)
                             widgets[token] ?: EMPTY_WIDGETS
                         }
                         "/detail/" in url -> {
@@ -115,7 +126,9 @@ class PrimeVideoPlatformTest {
         showIds: Set<String> = setOf(SHOW_ID),
         thumbnails: Map<String, String> = emptyMap()
     ): List<PlatformEpisode> =
-        platform(client, countries, showIds, thumbnails).fetchLatestEpisodes().data
+        platform(client, countries, showIds, thumbnails)
+            .fetchLatestEpisodes()
+            .data
 
     /**
      * Builds the JSON payload of a series detail page with two inline episodes.
@@ -129,11 +142,14 @@ class PrimeVideoPlatformTest {
     ): String =
         """{"body":{"atf":{"state":${atfState(header = header, seasons = "{}")}},"btf":{"state":${btfState(
             episodes = episodeEntities("episode1", "episode2") +
-                (extraEpisode?.let { "," + episodeEntities(it) }.orEmpty()),
+                (extraEpisode?.let { "," + episodeEntities(it) }
+                    .orEmpty()),
             selves = selves("episode1", "episode2") +
-                (extraEpisode?.let { "," + selves(it) }.orEmpty()),
+                (extraEpisode?.let { "," + selves(it) }
+                    .orEmpty()),
             metadatas = metadatas("episode1", "episode2") +
-                (extraEpisode?.let { "," + metadatas(it) }.orEmpty())
+                (extraEpisode?.let { "," + metadatas(it) }
+                    .orEmpty())
         )}}}}"""
 
     /**
@@ -219,7 +235,8 @@ class PrimeVideoPlatformTest {
     ): String {
         val ratingJson = ratingBadgeId?.let {
             ""","ratingBadge":{"id":"$it","displayText":"$it"}"""
-        }.orEmpty()
+        }
+            .orEmpty()
         val genresJson = genres.joinToString(",") { (id, text) ->
             """{"id":"$id","text":"$text"}"""
         }
@@ -263,7 +280,8 @@ class PrimeVideoPlatformTest {
 
     private fun selves(vararg keys: String, number: Int? = null): String =
         keys.joinToString(",") { key ->
-            val episodeNumber = number ?: key.removePrefix("episode").toIntOrNull() ?: 1
+            val episodeNumber = number ?: key.removePrefix("episode")
+                .toIntOrNull() ?: 1
             """"amzn1.dv.gti.$key":{"compactGTI":"0${key.uppercase()}COMPACTID000000000000",""" +
                 """"gti":"amzn1.dv.gti.$key","isLaunched":true,""" +
                 """"link":"/-/fr/detail/0${key.uppercase()}COMPACTID000000000000?ref_=atv_dp",""" +
@@ -280,28 +298,33 @@ class PrimeVideoPlatformTest {
             """"amzn1.dv.gti.$key":{$metadata}"""
         }
 
-    private fun episodeEntity(key: String): String = when (key) {
-        "germanOnlyEpisode" -> episodeJson(
-            key, number = 3, audio = """["Deutsch","日本語"]""",
-            subtitles = """["Deutsch"]"""
-        )
-        "subtitleOnlyEpisode" -> episodeJson(
-            key, number = 3, audio = """["日本語"]""",
-            subtitles = """["Français [CC]"]"""
-        )
-        "upcomingEpisode" -> episodeJson(key, number = 4)
-        "badDateEpisode" -> episodeJson(key, number = 5, releaseDate = "date inconnue")
-        "germanEpisode" -> episodeJson(
-            key, number = 4, audio = """["Deutsch","日本語"]""",
-            subtitles = """["Deutsch [CC]"]"""
-        )
-        "season2episode" -> episodeJson(key, number = 2, releaseDate = "4 juin 2018")
-        else -> episodeJson(
-            key,
-            number = key.removePrefix("episode").toIntOrNull() ?: 1,
-            releaseDate = if (key == "episode2") "4 juin 2018" else "28 mai 2018"
-        )
-    }
+    private fun episodeEntity(key: String): String =
+        when (key) {
+            "germanOnlyEpisode" -> episodeJson(
+                key, number = 3, audio = """["Deutsch","日本語"]""",
+                subtitles = """["Deutsch"]"""
+            )
+            "subtitleOnlyEpisode" -> episodeJson(
+                key, number = 3, audio = """["日本語"]""",
+                subtitles = """["Français [CC]"]"""
+            )
+            "upcomingEpisode" -> episodeJson(key, number = 4)
+            "badDateEpisode" -> episodeJson(key, number = 5, releaseDate = "date inconnue")
+            "germanEpisode" -> episodeJson(
+                key, number = 4, audio = """["Deutsch","日本語"]""",
+                subtitles = """["Deutsch [CC]"]"""
+            )
+            "season2episode" -> episodeJson(key, number = 2, releaseDate = "4 juin 2018")
+            else -> episodeJson(
+                key,
+                number = key.removePrefix("episode")
+                    .toIntOrNull() ?: 1,
+                releaseDate = if (key == "episode2")
+                    "4 juin 2018"
+                else
+                    "28 mai 2018"
+            )
+        }
 
     private fun episodeJson(
         key: String,
@@ -330,240 +353,261 @@ class PrimeVideoPlatformTest {
 
         @Test
         @DisplayName("should map the episodes of a season page")
-        fun shouldMapTheEpisodesOfASeasonPage() = runTest {
-            // Given
-            val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPage()))
+        fun `should map the episodes of a season page`() =
+            runTest {
+                // Given
+                val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPage()))
 
-            // When
-            val episodes = harvest(client)
+                // When
+                val episodes = harvest(client)
 
-            // Then
-            assertEquals(2, episodes.size)
-            val episode = episodes.single { it.number == 1 }
-            assertEquals(SHOW_ID, episode.anime.id)
-            assertEquals(Platform.PRIME_VIDEO, episode.platform)
-            assertEquals(compactId("episode1"), episode.id)
-            assertEquals(1, episode.season)
-            assertEquals(EpisodeType.EPISODE, episode.episodeType)
-            assertEquals(1430L, episode.duration)
-            assertEquals(
-                "https://www.primevideo.com/-/fr/detail/${compactId("episode1")}?autoplay=1&t=0",
-                episode.url
-            )
-            assertEquals(
-                listOf(Locale.FR_FR, Locale.JA_JP).toSet(),
-                episode.audioLocales.toSet()
-            )
-            assertFalse(episode.uncensored)
-            assertEquals(
-                "https://m.media-amazon.com/images/S/pv-target-images/" +
-                    "episode1._UR1920,1080_.png",
-                episode.image
-            )
-            assertEquals(
-                ZonedDateTime.of(2018, 5, 28, 0, 0, 0, 0, ZoneOffset.UTC),
-                episode.releaseDateTime
-            )
-            assertEquals("Episode 1", episode.localizations.single().title)
-            assertEquals(
-                "Synopsis 1.",
-                episode.localizations.single().description
-            )
-        }
+                // Then
+                assertEquals(2, episodes.size)
+                val episode = episodes.single { it.number == 1 }
+                assertEquals(SHOW_ID, episode.anime.id)
+                assertEquals(Platform.PRIME_VIDEO, episode.platform)
+                assertEquals(compactId("episode1"), episode.id)
+                assertEquals(1, episode.season)
+                assertEquals(EpisodeType.EPISODE, episode.episodeType)
+                assertEquals(1430L, episode.duration)
+                assertEquals(
+                    "https://www.primevideo.com/-/fr/detail/${compactId("episode1")}?autoplay=1&t=0",
+                    episode.url
+                )
+                assertEquals(
+                    listOf(Locale.FR_FR, Locale.JA_JP)
+                        .toSet(),
+                    episode.audioLocales.toSet()
+                )
+                assertFalse(episode.uncensored)
+                assertEquals(
+                    "https://m.media-amazon.com/images/S/pv-target-images/" +
+                        "episode1._UR1920,1080_.png",
+                    episode.image
+                )
+                assertEquals(
+                    ZonedDateTime.of(2018, 5, 28, 0, 0, 0, 0, ZoneOffset.UTC),
+                    episode.releaseDateTime
+                )
+                assertEquals("Episode 1", episode.localizations
+                        .single()
+                        .title)
+                assertEquals(
+                    "Synopsis 1.",
+                    episode.localizations.single().description
+                )
+            }
 
         @Test
         @DisplayName("should map the show images and localization")
-        fun shouldMapTheShowImagesAndLocalization() = runTest {
-            // Given
-            val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPage()))
+        fun `should map the show images and localization`() =
+            runTest {
+                // Given
+                val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPage()))
 
-            // When
-            val episodes = harvest(client)
+                // When
+                val episodes = harvest(client)
 
-            // Then
-            val anime = episodes.first().anime
-            assertEquals(
-                listOf(
-                    ImageType.BANNER to
-                        "https://m.media-amazon.com/images/covershot._UR1920,1080_.jpg",
-                    ImageType.THUMBNAIL to
-                        "https://m.media-amazon.com/images/" +
-                            "packshot._UR3120,2340_CR780,0,1560,2340_.jpg",
-                    ImageType.CAROUSEL to
-                        "https://m.media-amazon.com/images/heroshot._UR1920,1080_.jpg",
-                    ImageType.TITLE to "https://m.media-amazon.com/images/titlelogo.png"
-                ),
-                anime.images.map { it.type to it.url }
-            )
-            val localization = anime.localizations.single()
-            assertEquals(Country.FR, localization.country)
-            assertEquals(Locale.FR_FR, localization.locale)
-            assertEquals("Boruto - Naruto Next Generations", localization.title)
-            assertEquals("La suite de Naruto.", localization.description)
-        }
+                // Then
+                val anime = episodes.first()
+                        .anime
+                assertEquals(
+                    listOf(
+                        ImageType.BANNER to
+                            "https://m.media-amazon.com/images/covershot._UR1920,1080_.jpg",
+                        ImageType.THUMBNAIL to
+                            "https://m.media-amazon.com/images/" +
+                                "packshot._UR3120,2340_CR780,0,1560,2340_.jpg",
+                        ImageType.CAROUSEL to
+                            "https://m.media-amazon.com/images/heroshot._UR1920,1080_.jpg",
+                        ImageType.TITLE to "https://m.media-amazon.com/images/titlelogo.png"
+                    ),
+                    anime.images
+                    .map { it.type to it.url }
+                )
+                val localization = anime.localizations.single()
+                assertEquals(Country.FR, localization.country)
+                assertEquals(Locale.FR_FR, localization.locale)
+                assertEquals("Boruto - Naruto Next Generations", localization.title)
+                assertEquals("La suite de Naruto.", localization.description)
+            }
 
         @Test
         @DisplayName("should normalize the image URLs to canonical CDN dimensions")
-        fun shouldNormalizeTheImageUrlsToCanonicalCdnDimensions() = runTest {
-            // Given
-            val header = """{"title":"Show","synopsis":"S.","entityType":"TV Show",""" +
-                """"titleType":"season","seasonNumber":1,""" +
-                """"images":{"packshot":"https://m.media-amazon.com/images/S/""" +
-                """pv-target-images/poster4x3.jpg","titleshot":"",""" +
-                """"titleLogo":"https://m.media-amazon.com/images/S/pv-target-images/logo.png"}}"""
-            val packshotEpisode = """{"title":"Episode 1","synopsis":"S.","titleType":"episode",""" +
-                """"episodeNumber":1,"duration":1430,"releaseDate":"28 mai 2018",""" +
-                """"audioTracks":["Français","日本語"],"subtitles":["Français [CC]"],""" +
-                """"images":{"packshot":"https://m.media-amazon.com/images/S/""" +
-                """pv-target-images/ep4x3.png","titleshot":"https://cdn.example.com/x.jpg"}}"""
-            val page = """{"body":{"atf":{"state":${atfState(seasons = "{}", header = header)}}""" +
-                ""","btf":{"state":${btfState(
-                    episodes = """"amzn1.dv.gti.packshotEpisode":$packshotEpisode""",
-                    selves = selves("packshotEpisode"),
-                    metadatas = metadatas("packshotEpisode")
-                )}}}}"""
-            val client = smartHttpClient(pages = mapOf(SHOW_ID to page))
+        fun `should normalize the image urls to canonical cdn dimensions`() =
+            runTest {
+                // Given
+                val header = """{"title":"Show","synopsis":"S.","entityType":"TV Show",""" +
+                    """"titleType":"season","seasonNumber":1,""" +
+                    """"images":{"packshot":"https://m.media-amazon.com/images/S/""" +
+                    """pv-target-images/poster4x3.jpg","titleshot":"",""" +
+                    """"titleLogo":"https://m.media-amazon.com/images/S/pv-target-images/logo.png"}}"""
+                val packshotEpisode = """{"title":"Episode 1","synopsis":"S.","titleType":"episode",""" +
+                    """"episodeNumber":1,"duration":1430,"releaseDate":"28 mai 2018",""" +
+                    """"audioTracks":["Français","日本語"],"subtitles":["Français [CC]"],""" +
+                    """"images":{"packshot":"https://m.media-amazon.com/images/S/""" +
+                    """pv-target-images/ep4x3.png","titleshot":"https://cdn.example.com/x.jpg"}}"""
+                val page = """{"body":{"atf":{"state":${atfState(seasons = "{}", header = header)}}""" +
+                    ""","btf":{"state":${btfState(
+                        episodes = """"amzn1.dv.gti.packshotEpisode":$packshotEpisode""",
+                        selves = selves("packshotEpisode"),
+                        metadatas = metadatas("packshotEpisode")
+                    )}}}}"""
+                val client = smartHttpClient(pages = mapOf(SHOW_ID to page))
 
-            // When
-            val episodes = harvest(client)
+                // When
+                val episodes = harvest(client)
 
-            // Then
-            val anime = episodes.first().anime
-            assertEquals(
-                listOf(
-                    ImageType.THUMBNAIL to
-                        "https://m.media-amazon.com/images/S/pv-target-images/" +
-                            "poster4x3._UR3120,2340_CR780,0,1560,2340_.jpg",
-                    ImageType.TITLE to
-                        "https://m.media-amazon.com/images/S/pv-target-images/logo.png"
-                ),
-                anime.images.map { it.type to it.url }
-            )
-            assertEquals(
-                "https://m.media-amazon.com/images/S/pv-target-images/" +
-                    "ep4x3._UR1920,1440_CR0,180,1920,1080_.png",
-                episodes.single().image
-            )
-        }
+                // Then
+                val anime = episodes.first()
+                        .anime
+                assertEquals(
+                    listOf(
+                        ImageType.THUMBNAIL to
+                            "https://m.media-amazon.com/images/S/pv-target-images/" +
+                                "poster4x3._UR3120,2340_CR780,0,1560,2340_.jpg",
+                        ImageType.TITLE to
+                            "https://m.media-amazon.com/images/S/pv-target-images/logo.png"
+                    ),
+                    anime.images
+                    .map { it.type to it.url }
+                )
+                assertEquals(
+                    "https://m.media-amazon.com/images/S/pv-target-images/" +
+                        "ep4x3._UR1920,1440_CR0,180,1920,1080_.png",
+                    episodes.single().image
+                )
+            }
 
         @Test
         @DisplayName("should prefer the configured portrait poster over the packshot crop")
-        fun shouldPreferTheConfiguredPortraitPoster() = runTest {
-            // Given
-            val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPage()))
-            val thumbnails = mapOf(
-                SHOW_ID to "https://images-eu.ssl-images-amazon.com/images/S/" +
-                    "pv-target-images/poster2x3.png"
-            )
+        fun `should prefer the configured portrait poster`() =
+            runTest {
+                // Given
+                val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPage()))
+                val thumbnails = mapOf(
+                    SHOW_ID to "https://images-eu.ssl-images-amazon.com/images/S/" +
+                        "pv-target-images/poster2x3.png"
+                )
 
-            // When
-            val episodes = harvest(client, thumbnails = thumbnails)
+                // When
+                val episodes = harvest(client, thumbnails = thumbnails)
 
-            // Then
-            assertEquals(
-                "https://images-eu.ssl-images-amazon.com/images/S/" +
-                    "pv-target-images/poster2x3._UR1560,2340_.png",
-                episodes.first().anime.images
-                    .single { it.type == ImageType.THUMBNAIL }.url
-            )
-        }
+                // Then
+                assertEquals(
+                    "https://images-eu.ssl-images-amazon.com/images/S/" +
+                        "pv-target-images/poster2x3._UR1560,2340_.png",
+                    episodes.first()
+                        .anime
+                        .images
+                        .single { it.type == ImageType.THUMBNAIL }.url
+                )
+            }
 
         @Test
         @DisplayName("should leave non-Amazon and already transformed image URLs unchanged")
-        fun shouldLeaveForeignImageUrlsUnchanged() = runTest {
-            // Given
-            val header = """{"title":"Show","synopsis":"S.","entityType":"TV Show",""" +
-                """"titleType":"season","seasonNumber":1,""" +
-                """"images":{"covershot":"https://cdn.example.com/cover.jpg",""" +
-                """"packshot":"https://m.media-amazon.com/images/S/pv-target-images/""" +
-                """poster._UR2000,3000_CLs%7C2000,3000%7C_.jpg"}}"""
-            val page = """{"body":{"atf":{"state":${atfState(seasons = "{}", header = header)}}""" +
-                ""","btf":{"state":${btfState(
-                    episodes = episodeEntities("episode1"),
-                    selves = selves("episode1"),
-                    metadatas = metadatas("episode1")
-                )}}}}"""
-            val client = smartHttpClient(pages = mapOf(SHOW_ID to page))
+        fun `should leave foreign image urls unchanged`() =
+            runTest {
+                // Given
+                val header = """{"title":"Show","synopsis":"S.","entityType":"TV Show",""" +
+                    """"titleType":"season","seasonNumber":1,""" +
+                    """"images":{"covershot":"https://cdn.example.com/cover.jpg",""" +
+                    """"packshot":"https://m.media-amazon.com/images/S/pv-target-images/""" +
+                    """poster._UR2000,3000_CLs%7C2000,3000%7C_.jpg"}}"""
+                val page = """{"body":{"atf":{"state":${atfState(seasons = "{}", header = header)}}""" +
+                    ""","btf":{"state":${btfState(
+                        episodes = episodeEntities("episode1"),
+                        selves = selves("episode1"),
+                        metadatas = metadatas("episode1")
+                    )}}}}"""
+                val client = smartHttpClient(pages = mapOf(SHOW_ID to page))
 
-            // When
-            val episodes = harvest(client)
+                // When
+                val episodes = harvest(client)
 
-            // Then
-            assertEquals(
-                listOf(
-                    ImageType.BANNER to "https://cdn.example.com/cover.jpg",
-                    ImageType.THUMBNAIL to
-                        "https://m.media-amazon.com/images/S/pv-target-images/" +
-                            "poster._UR2000,3000_CLs%7C2000,3000%7C_.jpg"
-                ),
-                episodes.first().anime.images.map { it.type to it.url }
-            )
-        }
+                // Then
+                assertEquals(
+                    listOf(
+                        ImageType.BANNER to "https://cdn.example.com/cover.jpg",
+                        ImageType.THUMBNAIL to
+                            "https://m.media-amazon.com/images/S/pv-target-images/" +
+                                "poster._UR2000,3000_CLs%7C2000,3000%7C_.jpg"
+                    ),
+                    episodes.first()
+                        .anime
+                        .images
+                    .map { it.type to it.url }
+                )
+            }
 
         @Test
         @DisplayName("should harvest the episodes of every season")
-        fun shouldHarvestTheEpisodesOfEverySeason() = runTest {
-            // Given
-            val client = smartHttpClient(
-                pages = mapOf(
-                    SHOW_ID to seriesPageWithSeasons(),
-                    SEASON_2_ID to seasonTwoPage()
+        fun `should harvest the episodes of every season`() =
+            runTest {
+                // Given
+                val client = smartHttpClient(
+                    pages = mapOf(
+                        SHOW_ID to seriesPageWithSeasons(),
+                        SEASON_2_ID to seasonTwoPage()
+                    )
                 )
-            )
 
-            // When
-            val episodes = harvest(client)
+                // When
+                val episodes = harvest(client)
 
-            // Then
-            assertEquals(setOf(1, 2), episodes.map(PlatformEpisode::season).toSet())
-            assertEquals(2, episodes.size)
-            assertEquals(
-                2,
-                episodes.single { it.season == 2 }.number
-            )
-        }
+                // Then
+                assertEquals(setOf(1, 2), episodes.map(PlatformEpisode::season)
+                        .toSet())
+                assertEquals(2, episodes.size)
+                assertEquals(
+                    2,
+                    episodes.single { it.season == 2 }.number
+                )
+            }
 
         @Test
         @DisplayName("should paginate the episode cards through getDetailWidgets")
-        fun shouldPaginateTheEpisodeCardsThroughGetDetailWidgets() = runTest {
-            // Given
-            val requestedUrls = mutableListOf<String>()
-            val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPageWithPagination()))
-            val platform = platform(client)
-            platform.widgetClient = smartHttpClient(
-                widgets = mapOf("NEXT_PAGE_TOKEN" to widgetsPage()),
-                onRequest = { requestedUrls += it.url.toString() }
-            )
+        fun `should paginate the episode cards through get detail widgets`() =
+            runTest {
+                // Given
+                val requestedUrls = mutableListOf<String>()
+                val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPageWithPagination()))
+                val platform = platform(client)
+                platform.widgetClient = smartHttpClient(
+                    widgets = mapOf("NEXT_PAGE_TOKEN" to widgetsPage()),
+                    onRequest = { requestedUrls += it.url.toString() }
+                )
 
-            // When
-            val episodes = platform.fetchLatestEpisodes().data
+                // When
+                val episodes = platform.fetchLatestEpisodes().data
 
-            // Then
-            assertEquals(3, episodes.size)
-            assertTrue(requestedUrls.any { "/api/getDetailWidgets" in it })
-            assertTrue(
-                requestedUrls.any {
-                    "/api/getDetailWidgets" in it && "titleID=" in it
-                }
-            )
-        }
+                // Then
+                assertEquals(3, episodes.size)
+                assertTrue(requestedUrls.any { "/api/getDetailWidgets" in it })
+                assertTrue(
+                    requestedUrls.any {
+                        "/api/getDetailWidgets" in it && "titleID=" in it
+                    }
+                )
+            }
 
         @Test
         @DisplayName("should report no change when the payloads are identical")
-        fun shouldReportNoChangeWhenThePayloadsAreIdentical() = runTest {
-            // Given
-            val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPage()))
-            val platform = platform(client)
+        fun `should report no change when the payloads are identical`() =
+            runTest {
+                // Given
+                val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPage()))
+                val platform = platform(client)
 
-            // When
-            val first = platform.fetchLatestEpisodes()
-            val second = platform.fetchLatestEpisodes()
+                // When
+                val first = platform.fetchLatestEpisodes()
+                val second = platform.fetchLatestEpisodes()
 
-            // Then
-            assertTrue(first.hasChanged)
-            assertFalse(second.hasChanged)
-            assertEquals(first.data, second.data)
-        }
+                // Then
+                assertTrue(first.hasChanged)
+                assertFalse(second.hasChanged)
+                assertEquals(first.data, second.data)
+            }
     }
 
     @Nested
@@ -572,25 +616,28 @@ class PrimeVideoPlatformTest {
 
         @Test
         @DisplayName("should map a movie as a single film episode")
-        fun shouldMapAMovieAsASingleFilmEpisode() = runTest {
-            // Given
-            val client = smartHttpClient(pages = mapOf(SHOW_ID to moviePage()))
+        fun `should map a movie as a single film episode`() =
+            runTest {
+                // Given
+                val client = smartHttpClient(pages = mapOf(SHOW_ID to moviePage()))
 
-            // When
-            val episodes = harvest(client)
+                // When
+                val episodes = harvest(client)
 
-            // Then
-            assertEquals(1, episodes.size)
-            val episode = episodes.single()
-            assertEquals(EpisodeType.FILM, episode.episodeType)
-            assertEquals(1, episode.season)
-            assertEquals(1, episode.number)
-            assertEquals(6637L, episode.duration)
-            assertEquals(
-                "One Piece Film : Red",
-                episode.localizations.single().title
-            )
-        }
+                // Then
+                assertEquals(1, episodes.size)
+                val episode = episodes.single()
+                assertEquals(EpisodeType.FILM, episode.episodeType)
+                assertEquals(1, episode.season)
+                assertEquals(1, episode.number)
+                assertEquals(6637L, episode.duration)
+                assertEquals(
+                    "One Piece Film : Red",
+                    episode.localizations
+                        .single()
+                        .title
+                )
+            }
     }
 
     @Nested
@@ -599,117 +646,116 @@ class PrimeVideoPlatformTest {
 
         @Test
         @DisplayName("should drop episodes without audio nor subtitle for the country")
-        fun shouldDropEpisodesWithoutAudioNorSubtitleForTheCountry() = runTest {
-            // Given
-            val client = smartHttpClient(
-                pages = mapOf(SHOW_ID to seriesPage(extraEpisode = "germanOnlyEpisode"))
-            )
+        fun `should drop episodes without audio nor subtitle for the country`() =
+            runTest {
+                // Given
+                val client = smartHttpClient(
+                    pages = mapOf(SHOW_ID to seriesPage(extraEpisode = "germanOnlyEpisode"))
+                )
 
-            // When
-            val episodes = harvest(client)
+                // When
+                val episodes = harvest(client)
 
-            // Then
-            assertEquals(listOf(1, 2), episodes.map { it.number })
-        }
+                // Then
+                assertEquals(listOf(1, 2), episodes.map(PlatformEpisode::number))
+            }
 
         @Test
         @DisplayName("should keep an episode subtitled but not dubbed in the country language")
-        fun shouldKeepAnEpisodeSubtitledButNotDubbedInTheCountryLanguage() = runTest {
-            // Given
-            val client = smartHttpClient(
-                pages = mapOf(SHOW_ID to seriesPage(extraEpisode = "subtitleOnlyEpisode"))
-            )
+        fun `should keep an episode subtitled but not dubbed in the country language`() =
+            runTest {
+                // Given
+                val client = smartHttpClient(
+                    pages = mapOf(SHOW_ID to seriesPage(extraEpisode = "subtitleOnlyEpisode"))
+                )
 
-            // When
-            val episodes = harvest(client)
+                // When
+                val episodes = harvest(client)
 
-            // Then
-            val episode = episodes.single { it.number == 3 }
-            assertEquals(listOf(Locale.JA_JP), episode.audioLocales)
-        }
+                // Then
+                val episode = episodes.single { it.number == 3 }
+                assertEquals(listOf(Locale.JA_JP), episode.audioLocales)
+            }
 
         @Test
         @DisplayName("should drop upcoming and unlaunched episodes")
-        fun shouldDropUpcomingAndUnlaunchedEpisodes() = runTest {
-            // Given
-            val client = smartHttpClient(
-                pages = mapOf(SHOW_ID to seriesPage(extraEpisode = "upcomingEpisode"))
-            )
+        fun `should drop upcoming and unlaunched episodes`() =
+            runTest {
+                // Given
+                val client = smartHttpClient(
+                    pages = mapOf(SHOW_ID to seriesPage(extraEpisode = "upcomingEpisode"))
+                )
 
-            // When
-            val episodes = harvest(client)
+                // When
+                val episodes = harvest(client)
 
-            // Then
-            assertEquals(2, episodes.size)
-        }
+                // Then
+                assertEquals(2, episodes.size)
+            }
 
         @Test
         @DisplayName("should keep an episode with an unparseable release date out")
-        fun shouldKeepAnEpisodeWithAnUnparseableReleaseDateOut() = runTest {
-            // Given
-            val client = smartHttpClient(
-                pages = mapOf(SHOW_ID to seriesPage(extraEpisode = "badDateEpisode"))
-            )
+        fun `should keep an episode with an unparseable release date out`() =
+            runTest {
+                // Given
+                val client = smartHttpClient(
+                    pages = mapOf(SHOW_ID to seriesPage(extraEpisode = "badDateEpisode"))
+                )
 
-            // When
-            val episodes = harvest(client)
+                // When
+                val episodes = harvest(client)
 
-            // Then
-            assertEquals(2, episodes.size)
-        }
+                // Then
+                assertEquals(2, episodes.size)
+            }
 
         @Test
         @DisplayName("should resolve the German audio locale for the German distribution")
-        fun shouldResolveTheGermanAudioLocaleForTheGermanDistribution() = runTest {
-            // Given
-            val client = smartHttpClient(
-                pages = mapOf(SHOW_ID to seriesPage(extraEpisode = "germanEpisode"))
-            )
+        fun `should resolve the german audio locale for the german distribution`() =
+            runTest {
+                // Given
+                val client = smartHttpClient(
+                    pages = mapOf(SHOW_ID to seriesPage(extraEpisode = "germanEpisode"))
+                )
 
-            // When
-            val episodes = harvest(client, countries = setOf(Country.DE))
+                // When
+                val episodes = harvest(client, countries = setOf(Country.DE))
 
-            // Then
-            val episode = episodes.single { it.number == 4 }
-            assertEquals(listOf(Locale.DE_DE, Locale.JA_JP).toSet(), episode.audioLocales.toSet())
-            assertEquals(Country.DE, episode.localizations.single().country)
-        }
+                // Then
+                val episode = episodes.single { it.number == 4 }
+                assertEquals(listOf(Locale.DE_DE, Locale.JA_JP)
+                        .toSet(), episode.audioLocales.toSet())
+                assertEquals(Country.DE, episode.localizations
+                        .single()
+                        .country)
+            }
 
         @Test
         @DisplayName("should harvest age rating, genres, and url")
-        fun shouldHarvestAgeRatingGenresAndUrl() = runTest {
-            // Given
-            val header = seriesHeader(
-                ratingBadgeId = "16+",
-                genres = listOf(
-                    "av_genre_anime" to "Anime",
-                    "av_genre_action" to "Action",
-                    "av_genre_fantasy" to "Fantastique",
-                    "av_genre_horror" to "Horreur"
+        fun `should harvest age rating genres and url`() =
+            runTest {
+                // Given
+                val header = seriesHeader(
+                    ratingBadgeId = "16+",
+                    genres = listOf(
+                        "av_genre_anime" to "Anime",
+                        "av_genre_action" to "Action",
+                        "av_genre_fantasy" to "Fantastique",
+                        "av_genre_horror" to "Horreur"
+                    )
                 )
-            )
-            val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPage(header = header)))
+                val client = smartHttpClient(pages = mapOf(SHOW_ID to seriesPage(header = header)))
 
-            // When
-            val anime = harvest(client).first().anime
+                // When
+                val anime = harvest(client)
+                        .first()
+                        .anime
 
-            // Then
-            assertEquals(AgeRating.AGE_16, anime.ageRating)
-            assertEquals("https://www.primevideo.com/-/fr/detail/$SHOW_ID", anime.url)
-            assertEquals(setOf(Genre.ACTION, Genre.FANTASY, Genre.HORROR), anime.genres)
-        }
+                // Then
+                assertEquals(AgeRating.AGE_16, anime.ageRating)
+                assertEquals("https://www.primevideo.com/-/fr/detail/$SHOW_ID", anime.url)
+                assertEquals(setOf(Genre.ACTION, Genre.FANTASY, Genre.HORROR), anime.genres)
+            }
     }
 
-    private companion object {
-        const val SHOW_ID = "0SHOWCOMPACTID000000000000"
-        const val SEASON_2_ID = "0SEASON2COMPACTID00000000000"
-
-        val WIDGET_TOKEN_REGEX = Regex("""widgetToken%22%3A%22([^%]+)""")
-
-        fun compactId(key: String): String =
-            "0${key.uppercase()}COMPACTID000000000000"
-
-        const val EMPTY_PAGE = """{"body":{}}"""
-        const val EMPTY_WIDGETS = """{"widgets":{}}"""
-    }
 }

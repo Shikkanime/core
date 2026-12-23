@@ -72,6 +72,23 @@ class MetadataLinker(
         val episodeOffset: Int = 0
     )
 
+    companion object {
+        private const val MATCH_SCORE_THRESHOLD = 0.55
+        private const val PREFERRED_ID_BONUS = 0.1
+        private const val EXPAND_SCORE_THRESHOLD = 0.5
+        private const val MAX_EXPANSIONS = 3
+        private const val MAX_ANI_DB_CANDIDATES = 6
+        private const val MAX_MAL_ENRICHMENTS = 5
+
+        private val SEASON_PATTERNS = listOf(
+            Regex("""(?i)\bseason\s*(\d{1,2})\b"""),
+            Regex("""(?i)\b(\d{1,2})(?:st|nd|rd|th)\s+season\b"""),
+            Regex("""第\s*(\d{1,2})\s*期"""),
+            Regex("""(?<![\p{L}\p{N}])(\d{1,2})\s*期"""),
+            Regex("""(?i)\bs(\d{1,2})\b"""),
+        )
+    }
+
     private val logger = LoggerFactory.getLogger()
 
     /**
@@ -92,11 +109,15 @@ class MetadataLinker(
             results.sumOf { it.second.animeLinks },
             results.sumOf { it.second.episodeLinks },
             results.mapNotNull { (title, result) ->
-                result.missing.takeIf { it.isNotEmpty() }?.let { title to it }
-            }.toMap(),
+                result.missing.takeIf(Set<MetadataPlatform>::isNotEmpty)
+                    ?.let { title to it }
+            }
+                .toMap(),
             results.mapNotNull { (title, result) ->
-                result.assignments.takeIf { it.isNotEmpty() }?.let { title to it }
-            }.toMap()
+                result.assignments.takeIf(Map<MetadataPlatform, Set<String>>::isNotEmpty)
+                    ?.let { title to it }
+            }
+                .toMap()
         )
     }
 
@@ -111,8 +132,6 @@ class MetadataLinker(
      * @param anime stored anime aggregate to link.
      * @param persist when false, the matching runs and logs but nothing is written.
      * @return the counts of links persisted and the platforms left unmatched.
-     * @see [linkAll]
-     * @see [resolveAssignments]
      */
     private suspend fun linkAnime(
         anime: AnimeWithChildren,
@@ -120,10 +139,11 @@ class MetadataLinker(
     ): AnimeLinkResult {
         val normalizedTitle = anime.normalizedTitle
         val animeId = requireNotNull(anime.id)
-        val episodes = episodeService.findAllByAnimeId(animeId).map { it.episode }
+        val episodes = episodeService.findAllByAnimeId(animeId)
+            .map(EpisodeWithChildren::episode)
         val ourTitles = (anime.localizations.map(AnimeLocalization::title) + normalizedTitle).distinct()
         val seasons = episodes.filter { it.episodeType == EpisodeType.EPISODE }
-            .map { it.season }
+            .map(Episode::season)
             .toSet()
             .ifEmpty { setOf(1) }
 
@@ -153,7 +173,8 @@ class MetadataLinker(
             logger.warning("No metadata match for '$normalizedTitle' on $missing")
 
         val detail = assignments.mapValues { (_, list) ->
-            list.map { it.externalId }.toSet()
+            list.map(SeasonAssignment::externalId)
+                .toSet()
         }
         return AnimeLinkResult(animeLinks, episodeLinks, missing, detail)
     }
@@ -170,8 +191,6 @@ class MetadataLinker(
      * @param ourTitles titles the stored anime is known under.
      * @param seasons stored seasons the external entries must cover.
      * @return the assignments per platform, empty for platforms left unmatched.
-     * @see [assignSeasons]
-     * @see [MetadataOverrides]
      */
     private suspend fun resolveAssignments(
         normalizedTitle: String,
@@ -180,16 +199,14 @@ class MetadataLinker(
     ): Map<MetadataPlatform, List<SeasonAssignment>> {
         val override = MetadataOverrides.anime[normalizedTitle]
 
-        val anilistCandidates = if (MetadataPlatform.ANILIST in override.orEmpty().keys) {
+        val anilistCandidates = if (MetadataPlatform.ANILIST in override.orEmpty().keys)
             emptyList()
-        } else {
+        else
             gatherAniListCandidates(ourTitles)
-        }
-        val anidbCandidates = if (MetadataPlatform.ANIDB in override.orEmpty().keys) {
+        val anidbCandidates = if (MetadataPlatform.ANIDB in override.orEmpty().keys)
             emptyList()
-        } else {
+        else
             gatherAniDbCandidates(ourTitles)
-        }
 
         val anilist = override?.get(MetadataPlatform.ANILIST)
             ?.map { SeasonAssignment(it.id, it.seasons, it.episodeOffset) }
@@ -227,7 +244,7 @@ class MetadataLinker(
             // resolved, the rest stay cheap.
             malCandidates.values
                 .map { it to scoreCandidate(it, ourTitles) }
-                .sortedByDescending { it.second }
+                .sortedByDescending(Pair<ExternalAnime, Double>::second)
                 .take(MAX_MAL_ENRICHMENTS)
                 .forEach { (stub, _) ->
                     stub.id.toIntOrNull()
@@ -238,7 +255,9 @@ class MetadataLinker(
             // Franchise siblings share titles ("Sgt. Frog" names both Keroro Gunsou and
             // KERORO): the MAL identifier declared by the already-matched platforms is the
             // tiebreaker.
-            val selectedIds = (anilist + anidb).map { it.externalId }.toSet()
+            val selectedIds = (anilist + anidb)
+                .map(SeasonAssignment::externalId)
+                .toSet()
             val preferredMalIds = (anilistCandidates + anidbCandidates)
                 .filter { it.id in selectedIds }
                 .mapNotNull { it.externalIds[MetadataPlatform.MYANIMELIST] }
@@ -261,9 +280,12 @@ class MetadataLinker(
         )
 
         return buildMap {
-            if (anilist.isNotEmpty()) put(MetadataPlatform.ANILIST, anilist)
-            if (malAssignments.isNotEmpty()) put(MetadataPlatform.MYANIMELIST, malAssignments)
-            if (anidb.isNotEmpty()) put(MetadataPlatform.ANIDB, anidb)
+            if (anilist.isNotEmpty())
+                put(MetadataPlatform.ANILIST, anilist)
+            if (malAssignments.isNotEmpty())
+                put(MetadataPlatform.MYANIMELIST, malAssignments)
+            if (anidb.isNotEmpty())
+                put(MetadataPlatform.ANIDB, anidb)
         }
     }
 
@@ -275,8 +297,6 @@ class MetadataLinker(
      *
      * @param ourTitles titles the stored anime is known under.
      * @return the deduplicated AniList candidates.
-     * @see [AniListClient.searchAnime]
-     * @see [scoreCandidate]
      */
     private suspend fun gatherAniListCandidates(ourTitles: List<String>): List<ExternalAnime> {
         val candidates = LinkedHashMap<String, ExternalAnime>()
@@ -288,13 +308,15 @@ class MetadataLinker(
         val expandable = candidates.values
             .map { it to scoreCandidate(it, ourTitles) }
             .filter { it.second >= EXPAND_SCORE_THRESHOLD }
-            .sortedByDescending { it.second }
+            .sortedByDescending(Pair<ExternalAnime, Double>::second)
             .take(MAX_EXPANSIONS)
-        val relatedIds = expandable
-            .flatMap { it.first.relatedIds }
-            .mapNotNull { it.toIntOrNull() }
+        val existingIds = candidates.keys
+            .mapNotNull(String::toIntOrNull)
             .toSet()
-            .minus(candidates.keys.mapNotNull { it.toIntOrNull() }.toSet())
+        val relatedIds = expandable.flatMap { it.first.relatedIds }
+            .mapNotNull(String::toIntOrNull)
+            .toSet()
+            .minus(existingIds)
         if (relatedIds.isNotEmpty()) {
             anilistClient.getAnimeByIds(relatedIds)
                 .forEach { candidates.putIfAbsent(it.id, it) }
@@ -311,7 +333,6 @@ class MetadataLinker(
      *
      * @param ourTitles titles the stored anime is known under.
      * @return the AniDB candidates, full entries when available.
-     * @see [AniDbClient.searchAnime]
      */
     private suspend fun gatherAniDbCandidates(ourTitles: List<String>): List<ExternalAnime> {
         val stubs = LinkedHashMap<String, ExternalAnime>()
@@ -337,7 +358,6 @@ class MetadataLinker(
      * @param preferredIds external identifiers declared by the other platforms, used to break
      * ties between comparable title scores.
      * @return the external entries assigned to the stored seasons.
-     * @see [scoreCandidate]
      */
     private fun assignSeasons(
         platform: MetadataPlatform,
@@ -346,11 +366,11 @@ class MetadataLinker(
         seasons: Set<Int>,
         preferredIds: Set<String> = emptySet()
     ): List<SeasonAssignment> {
-        if (candidates.isEmpty()) return emptyList()
+        if (candidates.isEmpty())
+            return emptyList()
 
-        val scored = candidates
-            .map { it to scoreCandidate(it, ourTitles) }
-        val best = scored.maxByOrNull { it.second }!!
+        val scored = candidates.map { it to scoreCandidate(it, ourTitles) }
+        val best = scored.maxByOrNull(Pair<ExternalAnime, Double>::second)!!
 
         if (best.second < MATCH_SCORE_THRESHOLD) {
             logger.info(
@@ -363,44 +383,88 @@ class MetadataLinker(
         // Cross-platform identifiers only break ties between comparable title scores: they
         // order the candidates but never lower the title bar for a match.
         val ranked = scored.sortedByDescending { (candidate, score) ->
-            score + if (candidate.id in preferredIds)
-                PREFERRED_ID_BONUS
-            else
-                0.0
+            score + preferredBonus(candidate.id, preferredIds)
         }
-
-        fun seasonMarkerOf(candidate: ExternalAnime): Int? =
-            candidate.titles.mapNotNull(::extractSeasonMarker).maxOrNull()
-
         val assignments = mutableListOf<SeasonAssignment>()
         val assignedIds = mutableSetOf<String>()
+        val firstSeason = seasons.min()
 
-        seasons.sorted().forEach { season ->
-            val marked = ranked.firstOrNull { (candidate, _) ->
-                seasonMarkerOf(candidate) == season
-            }
-            if (marked != null) {
-                assignments += SeasonAssignment(marked.first.id, setOf(season))
-                assignedIds += marked.first.id
-                return@forEach
+        seasons.sorted()
+            .forEach { season ->
+                val assignment = pickSeasonAssignment(
+                    platform, ranked, seasons, season, firstSeason, assignedIds
+                )
+                if (assignment != null) {
+                    assignments += assignment
+                    assignedIds += assignment.externalId
+                }
             }
 
-            val unmarked = ranked.firstOrNull { (candidate, _) ->
-                seasonMarkerOf(candidate) == null && candidate.id !in assignedIds
-            }
-            if (unmarked != null &&
-                (platform == MetadataPlatform.ANIDB || season == seasons.min())) {
-                val covered = if (platform == MetadataPlatform.ANIDB)
-                    seasons
-                else
-                    setOf(season)
-                assignments += SeasonAssignment(unmarked.first.id, covered)
-                assignedIds += unmarked.first.id
-            }
-        }
-
-        return assignments.distinctBy { it.externalId }
+        return assignments.distinctBy(SeasonAssignment::externalId)
     }
+
+    /**
+     * Returns the tie-breaking score bonus when [candidateId] is declared by another platform.
+     *
+     * @param candidateId candidate external identifier.
+     * @param preferredIds identifiers endorsed by already-matched platforms.
+     * @return [PREFERRED_ID_BONUS] when preferred, otherwise `0.0`.
+     */
+    private fun preferredBonus(candidateId: String, preferredIds: Set<String>): Double =
+        if (candidateId in preferredIds)
+            PREFERRED_ID_BONUS
+        else
+            0.0
+
+    /**
+     * Selects the best candidate assignment covering a single stored [season].
+     *
+     * @param platform metadata platform being assigned.
+     * @param ranked scored candidates ordered from best to worst.
+     * @param seasons all stored seasons requiring coverage.
+     * @param season specific season being assigned.
+     * @param firstSeason lowest stored season number.
+     * @param assignedIds external identifiers already used by prior seasons.
+     * @return chosen [SeasonAssignment], or `null` when no candidate fits.
+     */
+    private fun pickSeasonAssignment(
+        platform: MetadataPlatform,
+        ranked: List<Pair<ExternalAnime, Double>>,
+        seasons: Set<Int>,
+        season: Int,
+        firstSeason: Int,
+        assignedIds: Set<String>
+    ): SeasonAssignment? {
+        val marked = ranked.firstOrNull { (candidate, _) ->
+            seasonMarkerOf(candidate) == season
+        }
+        if (marked != null)
+            return SeasonAssignment(marked.first.id, setOf(season))
+
+        if (platform != MetadataPlatform.ANIDB && season != firstSeason)
+            return null
+
+        val unmarked = ranked.firstOrNull { (candidate, _) ->
+            seasonMarkerOf(candidate) == null && candidate.id !in assignedIds
+        } ?: return null
+
+        val covered = if (platform == MetadataPlatform.ANIDB)
+            seasons
+        else
+            setOf(season)
+        return SeasonAssignment(unmarked.first.id, covered)
+    }
+
+    /**
+     * Extracts the highest season marker declared across all titles of [candidate].
+     *
+     * @param candidate external entry whose titles are inspected.
+     * @return highest announced season number, or `null` when none is present.
+     */
+    private fun seasonMarkerOf(candidate: ExternalAnime): Int? =
+        candidate.titles
+            .mapNotNull(::extractSeasonMarker)
+            .maxOrNull()
 
     /**
      * Scores one external candidate against the stored titles.
@@ -410,7 +474,6 @@ class MetadataLinker(
      * @param candidate external entry to score.
      * @param ourTitles titles the stored anime is known under.
      * @return the matching score between `0.0` and `1.0`.
-     * @see [TitleMatcher.bestScore]
      */
     private fun scoreCandidate(candidate: ExternalAnime, ourTitles: List<String>): Double {
         val titleScore = ourTitles.maxOfOrNull { TitleMatcher.bestScore(candidate.titles, it) }
@@ -425,11 +488,13 @@ class MetadataLinker(
      *
      * @param title external title to inspect.
      * @return the announced season number, or `null` when the title carries no marker.
-     * @see [SEASON_PATTERNS]
      */
     private fun extractSeasonMarker(title: String): Int? =
         SEASON_PATTERNS.firstNotNullOfOrNull { pattern ->
-            pattern.find(title)?.groupValues?.get(1)?.toIntOrNull()
+            pattern.find(title)
+                ?.groupValues
+                ?.get(1)
+                ?.toIntOrNull()
         }
 
     /**
@@ -445,7 +510,6 @@ class MetadataLinker(
      * @param assignment external entry and the stored seasons it covers.
      * @param persist when false, the matching runs and logs but nothing is written.
      * @return the number of episode links persisted.
-     * @see [SeasonAssignment]
      */
     private suspend fun linkEpisodes(
         episodes: List<Episode>,
@@ -453,13 +517,16 @@ class MetadataLinker(
         assignment: SeasonAssignment,
         persist: Boolean
     ): Int {
-        if (platform == MetadataPlatform.ANILIST) return 0
+        if (platform == MetadataPlatform.ANILIST)
+            return 0
 
-        val ourEpisodes = episodes
-            .filter { it.episodeType == EpisodeType.EPISODE && it.season in assignment.seasons }
-            .sortedBy { it.number }
+        val ourEpisodes = episodes.filter {
+            it.episodeType == EpisodeType.EPISODE && it.season in assignment.seasons
+        }
+            .sortedBy(Episode::number)
         // A franchise reference owns no stored season: skip the external fetch entirely.
-        if (ourEpisodes.isEmpty()) return 0
+        if (ourEpisodes.isEmpty())
+            return 0
 
         val id = assignment.externalId.toIntOrNull() ?: return 0
         val external = when (platform) {
@@ -468,13 +535,15 @@ class MetadataLinker(
                 anime.copy(episodes = myAnimeListClient.getEpisodesByMediaId(id))
             }
             MetadataPlatform.ANIDB ->
-                aniDbClient.getAnimeByIds(listOf(id)).firstOrNull() ?: return 0
+                aniDbClient.getAnimeByIds(listOf(id))
+                    .firstOrNull() ?: return 0
             MetadataPlatform.ANILIST -> return 0
         }
-        if (external.episodes.isEmpty()) return 0
+        if (external.episodes.isEmpty())
+            return 0
 
         val externalEpisodes = external.episodes.sortedWith(
-            compareBy({ it.number ?: Int.MAX_VALUE }, { it.id })
+            compareBy({ it.number ?: Int.MAX_VALUE }, ExternalEpisode::id)
         )
 
         var saved = 0
@@ -510,22 +579,5 @@ class MetadataLinker(
             saved++
         }
         return saved
-    }
-
-    companion object {
-        private const val MATCH_SCORE_THRESHOLD = 0.55
-        private const val PREFERRED_ID_BONUS = 0.1
-        private const val EXPAND_SCORE_THRESHOLD = 0.5
-        private const val MAX_EXPANSIONS = 3
-        private const val MAX_ANI_DB_CANDIDATES = 6
-        private const val MAX_MAL_ENRICHMENTS = 5
-
-        private val SEASON_PATTERNS = listOf(
-            Regex("""(?i)\bseason\s*(\d{1,2})\b"""),
-            Regex("""(?i)\b(\d{1,2})(?:st|nd|rd|th)\s+season\b"""),
-            Regex("""第\s*(\d{1,2})\s*期"""),
-            Regex("""(?<![\p{L}\p{N}])(\d{1,2})\s*期"""),
-            Regex("""(?i)\bs(\d{1,2})\b"""),
-        )
     }
 }
