@@ -8,7 +8,11 @@ environment:
   flutter: '>=3.47.0'
 
 dependencies:
-  cbor: ^6.5.1
+  binary_annotation:
+    git:
+      url: https://github.com/Shikkanime/binary-serializable.git
+      ref: master
+      path: packages/binary_annotation
   flutter:
     sdk: flutter
   go_router: ^18.1.2
@@ -22,14 +26,23 @@ dependencies:
   url_launcher: ^6.3.3
 
 dev_dependencies:
-  analyzer: '>=14.0.0 <15.0.0'
-  build: ^5.0.0
+  binary_serializable:
+    git:
+      url: https://github.com/Shikkanime/binary-serializable.git
+      ref: master
+      path: packages/binary_serializable
   build_runner: ^2.16.0
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
   json_serializable: ^6.14.1
-  source_gen: ^4.3.1
+
+dependency_overrides:
+  binary_annotation:
+    git:
+      url: https://github.com/Shikkanime/binary-serializable.git
+      ref: master
+      path: packages/binary_annotation
 
 flutter:
   uses-material-design: true

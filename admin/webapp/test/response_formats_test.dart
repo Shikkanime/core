@@ -1,18 +1,16 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:cbor/simple.dart';
+import 'package:binary_annotation/binary_annotation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shikkanime_admin/core/network/schemas.dart';
 import 'package:shikkanime_admin/core/network/api_result.dart';
-import 'package:shikkanime_admin/core/network/cbor_decoder.dart';
 import 'package:shikkanime_admin/core/network/http_client.dart';
-import 'package:shikkanime_admin/core/network/protobuf_decoder.dart';
+import 'package:shikkanime_admin/core/network/response_decoder.dart';
 import 'package:shikkanime_admin/core/settings/response_format.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
 import 'package:shikkanime_admin/models/anime/anime_detail_model.dart';
@@ -88,12 +86,9 @@ void main() {
 
   group('protobuf decoder', () {
     test('decodes the anime page', () {
-      final page = PagedResult.fromJson(
-        decodeProtobuf(
-          _bytes(_animesPageProtobuf),
-          pageSchema(animeSummaryModelProtoSchema),
-        ),
-        AnimeSummaryModel.fromJson,
+      final page = PagedResult.fromProtobuf(
+        _bytes(_animesPageProtobuf),
+        AnimeSummaryModel.fromProtobuf,
       );
 
       expect(page.data.single.title, "L'Attaque des Titans");
@@ -107,12 +102,7 @@ void main() {
     });
 
     test('decodes the anime detail', () {
-      final anime = AnimeDetailModel.fromJson(
-        decodeProtobuf(
-          _bytes(_animeDetailProtobuf),
-          animeDetailModelProtoSchema,
-        ),
-      );
+      final anime = AnimeDetailModel.fromProtobuf(_bytes(_animeDetailProtobuf));
 
       expect(
         anime.localizations.map((localization) => localization.title),
@@ -142,9 +132,7 @@ void main() {
         0x50, 0x05, // field 10: FANTASY
       ]);
 
-      final anime = AnimeDetailModel.fromJson(
-        decodeProtobuf(payload, animeDetailModelProtoSchema),
-      );
+      final anime = AnimeDetailModel.fromProtobuf(payload);
 
       expect(anime.ageRating, AgeRating.AGE_16);
       expect(anime.genres, [Genre.ACTION, Genre.FANTASY]);
@@ -155,19 +143,14 @@ void main() {
         0x12, 0x04, ...utf8.encode('Test'),
         0x48, 0x00, // field 9 explicitly ALL
       ]);
-      final allAgesAnime = AnimeDetailModel.fromJson(
-        decodeProtobuf(allAgesPayload, animeDetailModelProtoSchema),
-      );
+      final allAgesAnime = AnimeDetailModel.fromProtobuf(allAgesPayload);
       expect(allAgesAnime.ageRating, AgeRating.ALL);
     });
 
     test('decodes the episode page', () {
-      final page = PagedResult.fromJson(
-        decodeProtobuf(
-          _bytes(_episodesPageProtobuf),
-          pageSchema(episodeSummaryModelProtoSchema),
-        ),
-        EpisodeSummaryModel.fromJson,
+      final page = PagedResult.fromProtobuf(
+        _bytes(_episodesPageProtobuf),
+        EpisodeSummaryModel.fromProtobuf,
       );
 
       expect(page.data.single.title, 'Épisode 1');
@@ -177,11 +160,8 @@ void main() {
     });
 
     test('decodes the episode detail', () {
-      final episode = EpisodeDetailModel.fromJson(
-        decodeProtobuf(
-          _bytes(_episodeDetailProtobuf),
-          episodeDetailModelProtoSchema,
-        ),
+      final episode = EpisodeDetailModel.fromProtobuf(
+        _bytes(_episodeDetailProtobuf),
       );
 
       expect(episode.animeId, '00000001-1111-1111-1111-111111111111');
@@ -193,11 +173,8 @@ void main() {
 
     test('decodes the bulk release dates result', () {
       // Field 1 (updatedCount), wire type 0 (varint), value 3 -> [0x08, 0x03].
-      final result = BulkReleaseDatesResultModel.fromJson(
-        decodeProtobuf(
-          Uint8List.fromList([0x08, 0x03]),
-          bulkReleaseDatesResultModelProtoSchema,
-        ),
+      final result = BulkReleaseDatesResultModel.fromProtobuf(
+        Uint8List.fromList([0x08, 0x03]),
       );
 
       expect(result.updatedCount, 3);
@@ -206,10 +183,9 @@ void main() {
 
   group('CBOR', () {
     test('decodes the anime page', () {
-      final page = PagedResult.fromJson(
-        normalizeCbor(cbor.decode(_decode(_animesPageCbor)))
-            as Map<String, dynamic>,
-        AnimeSummaryModel.fromJson,
+      final page = PagedResult.fromCbor(
+        _bytes(_animesPageCbor),
+        AnimeSummaryModel.fromCbor,
       );
 
       expect(page.data.single.normalizedTitle, 'Attack on Titan');
@@ -217,10 +193,7 @@ void main() {
     });
 
     test('decodes the anime detail', () {
-      final anime = AnimeDetailModel.fromJson(
-        normalizeCbor(cbor.decode(_decode(_animeDetailCbor)))
-            as Map<String, dynamic>,
-      );
+      final anime = AnimeDetailModel.fromCbor(_bytes(_animeDetailCbor));
 
       expect(
         anime.localizations.map((localization) => localization.title),
@@ -231,10 +204,9 @@ void main() {
     });
 
     test('decodes the episode page', () {
-      final page = PagedResult.fromJson(
-        normalizeCbor(cbor.decode(_decode(_episodesPageCbor)))
-            as Map<String, dynamic>,
-        EpisodeSummaryModel.fromJson,
+      final page = PagedResult.fromCbor(
+        _bytes(_episodesPageCbor),
+        EpisodeSummaryModel.fromCbor,
       );
 
       expect(page.data.single.title, 'Épisode 1');
@@ -243,10 +215,7 @@ void main() {
     });
 
     test('decodes the episode detail', () {
-      final episode = EpisodeDetailModel.fromJson(
-        normalizeCbor(cbor.decode(_decode(_episodeDetailCbor)))
-            as Map<String, dynamic>,
-      );
+      final episode = EpisodeDetailModel.fromCbor(_bytes(_episodeDetailCbor));
 
       expect(episode.animeId, '00000001-1111-1111-1111-111111111111');
       expect(episode.releases, hasLength(2));
@@ -255,16 +224,25 @@ void main() {
     });
 
     test('decodes the bulk release dates result', () {
-      final encoded = cbor.encode({'updatedCount': 4});
-      final result = BulkReleaseDatesResultModel.fromJson(
-        normalizeCbor(cbor.decode(encoded)) as Map<String, dynamic>,
-      );
+      final writer = CborWriter()
+        ..writeMapHeader(1)
+        ..writeString('updatedCount')
+        ..writeInt(4);
+      final result = BulkReleaseDatesResultModel.fromCbor(writer.toBytes());
 
       expect(result.updatedCount, 4);
     });
   });
 
   group('HTTP client', () {
+    final animePageDecoder = ResponseDecoder.paged(
+      const ResponseDecoder<AnimeSummaryModel>(
+        fromJson: AnimeSummaryModel.fromJson,
+        fromProtobuf: AnimeSummaryModel.fromProtobuf,
+        fromCbor: AnimeSummaryModel.fromCbor,
+      ),
+    );
+
     test('sends the negotiated Accept header and decodes JSON', () async {
       final settings = SettingsViewModel();
       await settings.load();
@@ -287,9 +265,12 @@ void main() {
         baseUrl: 'http://localhost:8081',
       );
 
-      final result = await httpClient.get<Map<String, dynamic>>('v1/animes');
+      final result = await httpClient.get<PagedResult<AnimeSummaryModel>>(
+        'v1/animes',
+        decoder: animePageDecoder,
+      );
 
-      expect(result, isA<ApiSuccess<Map<String, dynamic>>>());
+      expect(result, isA<ApiSuccess<PagedResult<AnimeSummaryModel>>>());
     });
 
     test('sends the negotiated Accept header and decodes protobuf', () async {
@@ -310,12 +291,12 @@ void main() {
         baseUrl: 'http://localhost:8081',
       );
 
-      final result = await httpClient.get<Map<String, dynamic>>(
+      final result = await httpClient.get<PagedResult<AnimeSummaryModel>>(
         'v1/animes',
-        protoSchema: pageSchema(animeSummaryModelProtoSchema),
+        decoder: animePageDecoder,
       );
 
-      expect(result, isA<ApiSuccess<Map<String, dynamic>>>());
+      expect(result, isA<ApiSuccess<PagedResult<AnimeSummaryModel>>>());
     });
 
     test('sends the negotiated Accept header and decodes CBOR', () async {
@@ -336,9 +317,12 @@ void main() {
         baseUrl: 'http://localhost:8081',
       );
 
-      final result = await httpClient.get<Map<String, dynamic>>('v1/animes');
+      final result = await httpClient.get<PagedResult<AnimeSummaryModel>>(
+        'v1/animes',
+        decoder: animePageDecoder,
+      );
 
-      expect(result, isA<ApiSuccess<Map<String, dynamic>>>());
+      expect(result, isA<ApiSuccess<PagedResult<AnimeSummaryModel>>>());
     });
   });
 
@@ -394,7 +378,11 @@ void main() {
               headers: {'content-type': 'application/protobuf'},
             ),
             ResponseFormat.cbor => http.Response.bytes(
-              cbor.encode({'updatedCount': 2}),
+              (CborWriter()
+                    ..writeMapHeader(1)
+                    ..writeString('updatedCount')
+                    ..writeInt(2))
+                  .toBytes(),
               200,
               headers: {'content-type': 'application/cbor'},
             ),
@@ -450,6 +438,7 @@ void main() {
       expect(preferences.getString('response_format'), 'cbor');
     });
   });
+
 }
 
 Uint8List _bytes(String value) => Uint8List.fromList(_decode(value));

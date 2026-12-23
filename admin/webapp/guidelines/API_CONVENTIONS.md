@@ -87,15 +87,16 @@ at all. Adding an `Image.network` back would fail at runtime, not at build time.
 ## Wire formats
 
 The client selects JSON, Protobuf or CBOR in the Settings screen; the default is JSON and the choice
-is stored in `shared_preferences`. `HttpClient` sends the matching `Accept` header and decodes to the
-same JSON-like `Map<String, dynamic>` shape, so repositories and models do not know the transport.
+is stored in `shared_preferences`. `HttpClient` sends the matching `Accept` header and decodes
+directly into the typed model through `ResponseDecoder<T>` (backed by
+`Shikkanime/binary-serializable` generated decoders in `*.g.dart`), with no intermediate map on
+Protobuf or CBOR.
 
-- JSON: `application/json`, decoded with `jsonDecode`.
-- Protobuf: `application/protobuf`, decoded with `decodeProtobuf` and the schema generated for the
-  model (`<model>.proto.dart`, see MODELS.md). Kotlinx serialization numbers fields in declaration
-  order; a DTO field added, removed or reordered on the server must be mirrored by the Dart model
-  field order in the same change.
-- CBOR: `application/cbor`, decoded with the `cbor` package and normalized to string keys.
+- JSON: `application/json`, decoded with `jsonDecode` + `fromJson`.
+- Protobuf: `application/protobuf`, decoded directly with `fromProtobuf` (zero-copy single-pass).
+  Kotlinx serialization numbers fields in declaration order; a DTO field added, removed or reordered
+  on the server must be mirrored by the Dart model field order in the same change.
+- CBOR: `application/cbor`, decoded directly with `fromCbor` (streaming single-pass RFC 8949).
 
 `flutter test test/response_formats_test.dart` decodes captured responses of the three formats for
 the four admin endpoints. A new endpoint needs its schema and a fixture in that test.
