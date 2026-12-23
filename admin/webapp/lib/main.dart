@@ -40,6 +40,7 @@ Future<void> main() async {
 
 /// Composition root of the administration interface.
 class AdminApp extends StatelessWidget {
+  /// Creates the root application widget with an optional widget [key].
   const AdminApp({super.key});
 
   @override

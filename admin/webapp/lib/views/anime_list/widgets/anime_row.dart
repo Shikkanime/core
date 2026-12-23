@@ -8,9 +8,13 @@ import 'package:shikkanime_admin/models/anime/anime_summary_model.dart';
 /// origin, and the summary payload has no image field. The full artwork URLs are listed on the
 /// detail screen instead.
 class AnimeRow extends StatelessWidget {
+  /// Creates a compact row for [anime] invoking [onTap] on press, with an optional widget [key].
   const AnimeRow({super.key, required this.anime, required this.onTap});
 
+  /// Anime summary displayed by this row.
   final AnimeSummaryModel anime;
+
+  /// Callback invoked when the administrator taps the row.
   final VoidCallback onTap;
 
   @override

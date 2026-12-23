@@ -7,5 +7,5 @@ library;
 
 import 'package:shikkanime_admin/models/enums/content_locale.dart';
 
-/// Language code of a content locale, reduced to its language (`FR_FR` reads `FR`).
+/// Language code of [value], reduced to its language (`FR_FR` reads `FR`).
 String localeLabel(ContentLocale value) => value.name.split('_').first;

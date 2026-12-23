@@ -9,8 +9,10 @@ import 'package:shikkanime_admin/models/image/image_model.dart';
 /// The preview reads from [ImageModel.previewUrl] served by the admin backend so external platform
 /// CORS restrictions never block rendering.
 class ArtworkPreview extends StatelessWidget {
+  /// Creates a preview thumbnail for [image] with an optional widget [key].
   const ArtworkPreview({super.key, required this.image});
 
+  /// Artwork metadata supplying the preview URL and aspect ratio.
   final ImageModel image;
 
   @override

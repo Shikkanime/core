@@ -13,6 +13,7 @@ import 'package:shikkanime_admin/viewmodels/anime_detail_view_model.dart';
 
 /// Detail screen of one anime: everything stored about it, and its paged episodes.
 class AnimeDetailView extends StatefulWidget {
+  /// Creates an anime detail screen with an optional widget [key].
   const AnimeDetailView({super.key});
 
   @override
@@ -28,6 +29,7 @@ class _AnimeDetailViewState extends State<AnimeDetailView> {
     );
   }
 
+  /// Navigates to the detail screen for [episode].
   void _openEpisode(EpisodeSummaryModel episode) {
     context.push(Routes.episode(episode.id), extra: episode.title);
   }

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 /// card always reads lighter than the page: white on grey in light mode, `#161616` on deep black in
 /// dark mode. Secondary text and icons use the grey of the palette in both modes.
 abstract final class AppTheme {
+  /// Light theme variant of the administration interface.
   static ThemeData get light => _build(
     brightness: Brightness.light,
     scaffoldBackgroundColor: const Color(0xFFF0F0F0),
@@ -17,6 +18,7 @@ abstract final class AppTheme {
     elevatedButtonShadowColor: Colors.grey[300]!,
   );
 
+  /// Dark theme variant of the administration interface.
   static ThemeData get dark => _build(
     brightness: Brightness.dark,
     scaffoldBackgroundColor: Colors.black,
@@ -28,6 +30,11 @@ abstract final class AppTheme {
     elevatedButtonShadowColor: Colors.grey[900]!,
   );
 
+  /// Builds a [ThemeData] for [brightness] from the supplied palette colors.
+  ///
+  /// Uses [scaffoldBackgroundColor] for page backgrounds, [canvasColor] for surfaces,
+  /// [primaryColor] for accents, [textColor] and [greyColor] for typography, and
+  /// [elevatedButtonBackgroundColor] with [elevatedButtonShadowColor] for raised buttons.
   static ThemeData _build({
     required Brightness brightness,
     required Color scaffoldBackgroundColor,

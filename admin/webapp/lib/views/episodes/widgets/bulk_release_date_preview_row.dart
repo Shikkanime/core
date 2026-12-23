@@ -9,7 +9,7 @@ import 'package:shikkanime_admin/l10n/app_localizations.dart';
 /// from missing episode numbers, and a button showing its scheduled broadcast timestamp so an
 /// administrator can override that episode and cascade the change to following entries.
 class BulkReleaseDatePreviewRow extends StatelessWidget {
-  /// Creates a preview row for one scheduled [entry].
+  /// Creates a preview row for [entry] controlled by [enabled] and [onEditDate], with an optional widget [key].
   const BulkReleaseDatePreviewRow({
     super.key,
     required this.entry,

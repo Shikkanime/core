@@ -5,9 +5,13 @@ import 'package:shikkanime_admin/models/episode/episode_summary_model.dart';
 
 /// One episode of an anime, as the compact list displays it.
 class EpisodeRow extends StatelessWidget {
+  /// Creates a compact row for [episode] invoking [onTap] on press, with an optional widget [key].
   const EpisodeRow({super.key, required this.episode, required this.onTap});
 
+  /// Episode summary displayed by this row.
   final EpisodeSummaryModel episode;
+
+  /// Callback invoked when the administrator taps the row.
   final VoidCallback onTap;
 
   @override

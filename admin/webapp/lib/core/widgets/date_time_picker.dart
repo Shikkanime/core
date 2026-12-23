@@ -11,7 +11,7 @@ typedef DateTimePickerCallback = Future<DateTime?> Function(
   required DateTime initialDateTime,
 });
 
-/// Opens the platform date and time pickers in sequence and returns the chosen timestamp.
+/// Opens the platform date and time pickers anchored at [initialDateTime] and returns the choice.
 ///
 /// The dialogs resolve their labels and calendar conventions against the platform locale through
 /// [Localizations.override] while the administration interface stays English. Returns `null` if

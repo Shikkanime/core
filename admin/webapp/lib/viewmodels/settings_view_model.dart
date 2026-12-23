@@ -9,8 +9,10 @@ class SettingsViewModel extends ChangeNotifier {
   ResponseFormat _format = ResponseFormat.json;
   bool _loaded = false;
 
+  /// Currently selected response serialization format.
   ResponseFormat get format => _format;
 
+  /// Whether persisted settings have finished loading.
   bool get isLoaded => _loaded;
 
   /// Loads the stored format; JSON is used when nothing valid is stored yet.
@@ -29,7 +31,7 @@ class SettingsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Stores the selected format and notifies the API client immediately.
+  /// Stores the selected [format] and notifies the API client immediately.
   Future<void> select(ResponseFormat format) async {
     if (_format == format) return;
 

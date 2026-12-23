@@ -71,7 +71,8 @@ class BulkReleaseDateDialogViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Toggles incremental weekly scheduling and recomputes the schedule when a start date is set.
+  /// Toggles incremental weekly scheduling to [value] and recomputes the
+  /// schedule when a start date is set.
   void setIncremental(bool value) {
     if (_isIncremental == value) return;
     _isIncremental = value;
@@ -86,7 +87,8 @@ class BulkReleaseDateDialogViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Manually adjusts the scheduled timestamp at [index] and cascades it to following episodes.
+  /// Manually adjusts the scheduled timestamp at [index] to [newDateTime] and
+  /// cascades it to following episodes.
   ///
   /// Throws a [RangeError] if [index] is outside the bounds of [schedule].
   void overrideEpisodeDate(int index, DateTime newDateTime) {

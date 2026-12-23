@@ -8,12 +8,13 @@ enum ResponseFormat {
   protobuf('application/protobuf'),
   cbor('application/cbor');
 
+  /// Creates a response format mapped to its HTTP [acceptHeader].
   const ResponseFormat(this.acceptHeader);
 
   /// `Accept` header value identifying this format.
   final String acceptHeader;
 
-  /// Resolves a stored format name, falling back to [json] for an unknown or missing value.
+  /// Resolves a stored format [name], falling back to [json] for an unknown or missing value.
   static ResponseFormat fromName(String? name) =>
       values.firstWhere((format) => format.name == name, orElse: () => json);
 }

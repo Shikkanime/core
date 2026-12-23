@@ -10,6 +10,7 @@ import 'package:shikkanime_admin/views/anime_list/widgets/anime_list_body.dart';
 
 /// Catalog screen: the stored animes, one page at a time, searchable by title.
 class AnimeListView extends StatefulWidget {
+  /// Creates the anime catalog screen with an optional widget [key].
   const AnimeListView({super.key});
 
   @override
@@ -35,6 +36,7 @@ class _AnimeListViewState extends State<AnimeListView> {
     super.dispose();
   }
 
+  /// Pushes the detail screen for [anime] on top of the catalog list.
   void _open(AnimeSummaryModel anime) {
     // `push` keeps this list — page and search included — under the detail screen
     context.push(Routes.anime(anime.id), extra: anime);

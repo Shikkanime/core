@@ -4,11 +4,4 @@
 ///
 /// The declaration order mirrors the Kotlin enum so generated Protobuf ordinals stay aligned.
 /// [unknown] is a client-side fallback for newer server values and excluded from Protobuf.
-enum AgeRating {
-  ALL,
-  AGE_10,
-  AGE_12,
-  AGE_16,
-  AGE_18,
-  unknown,
-}
+enum AgeRating { ALL, AGE_10, AGE_12, AGE_16, AGE_18, unknown }

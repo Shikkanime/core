@@ -8,6 +8,7 @@ import 'package:shikkanime_admin/views/anime_list/widgets/anime_row.dart';
 
 /// Body of the catalog screen: skeleton, failure, empty state or the paged rows.
 class AnimeListBody extends StatelessWidget {
+  /// Creates a catalog body backed by [viewModel] and [onOpen], with an optional widget [key].
   const AnimeListBody({
     super.key,
     required this.viewModel,

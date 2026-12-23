@@ -8,6 +8,7 @@ import 'package:shikkanime_admin/models/paged_result.dart';
 /// reads [items], [page], [totalPages] and [total] like any other state. The request token lives
 /// here once: an answer superseded by a newer request is dropped instead of overwriting the state.
 abstract class PagedViewModel<T> extends ChangeNotifier {
+  /// Creates a [PagedViewModel] with [pageSize] and starting at [initialPage].
   PagedViewModel({this.pageSize = 20, int initialPage = 1})
     : _page = initialPage;
 
@@ -76,7 +77,7 @@ abstract class PagedViewModel<T> extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Loads a page selected in the paginator.
+  /// Loads [page] selected in the paginator.
   void goToPage(int page) {
     final target = page.clamp(1, _totalPages == 0 ? 1 : _totalPages);
 

@@ -6,13 +6,13 @@ import 'package:intl/intl.dart';
 /// system reads `04/04/2007 21:00` and an English one `4/4/2007 9:00 PM`.
 String platformLocale() => PlatformDispatcher.instance.locale.toString();
 
-/// Formats a date and time in the platform locale.
+/// Formats [value] as a date and time in [locale], defaulting to [platformLocale].
 String formatDateTime(DateTime value, [String? locale]) =>
     DateFormat.yMd(locale ?? platformLocale()).add_jm().format(value);
 
-/// Formats an optional audit date, with a dash when the API did not publish one.
+/// Formats an optional audit timestamp [value], returning a dash when `null`.
 String formatOptionalDateTime(DateTime? value) =>
     value == null ? '—' : formatDateTime(value);
 
-/// Formats a duration in seconds as whole minutes.
+/// Rounds a duration in [seconds] to whole minutes.
 int durationInMinutes(int seconds) => (seconds / 60).round();

@@ -96,6 +96,8 @@ class HttpClient {
   }
 
   /// Executes an HTTP [method] request for [endpoint] and decodes the response with [decoder].
+  ///
+  /// Appends [queryParameters] and encodes [body] as JSON when present.
   Future<ApiResult<T>> _request<T>(
     String method,
     String endpoint, {

@@ -12,6 +12,7 @@ import 'package:shikkanime_admin/views/episodes/widgets/episodes_body.dart';
 /// episode, newest first, instead of loading the table to sort it. Each row pushes the episode
 /// detail on top of this list, so the back button returns here with the page preserved.
 class LatestEpisodesView extends StatefulWidget {
+  /// Creates the latest episodes screen with an optional widget [key].
   const LatestEpisodesView({super.key});
 
   @override
@@ -27,6 +28,7 @@ class _LatestEpisodesViewState extends State<LatestEpisodesView> {
     );
   }
 
+  /// Opens the bulk release date dialog for the episodes selected in [viewModel] using [context].
   Future<void> _openBulkDialog(
     BuildContext context,
     LatestEpisodesViewModel viewModel,

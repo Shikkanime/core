@@ -8,13 +8,17 @@ import 'package:shikkanime_admin/viewmodels/episode_detail_view_model.dart';
 
 /// Detail screen of one episode: everything stored about it.
 class EpisodeDetailView extends StatefulWidget {
+  /// Creates an episode detail screen for [episodeId] with an optional [initialTitle] and widget [key].
   const EpisodeDetailView({
     super.key,
     required this.episodeId,
     this.initialTitle,
   });
 
+  /// Identifier of the episode loaded by this screen.
   final String episodeId;
+
+  /// Title shown in the app bar before episode details finish loading.
   final String? initialTitle;
 
   @override

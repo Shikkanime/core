@@ -149,6 +149,18 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  dart-lint:
+    name: Dart Linter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run Dart Linter
+        uses: Shikkanime/linter@master
+        with:
+          mode: dart
+          dart-working-directory: admin/webapp
+
   media-docker-check:
     name: Media Docker check
     runs-on: ubuntu-latest

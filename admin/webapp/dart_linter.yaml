@@ -1,0 +1,54 @@
+exclude:
+  - "**/*.g.dart"
+  - "**/*.proto.dart"
+  - "lib/l10n/app_localizations*.dart"
+  - "**/.dart_tool/**"
+  - "**/build/**"
+  - "**/web/**"
+
+complexity:
+  enabled: true
+  max_complexity: 15
+  split_test_callbacks: true
+
+max_condition_operands:
+  enabled: true
+  max_operands: 3
+
+mergeable_if_return:
+  enabled: true
+
+consecutive_where:
+  enabled: true
+
+where_not_null:
+  enabled: true
+
+constant_order:
+  enabled: true
+
+dartdoc:
+  enabled: true
+  include_private: true
+  require_on_public_types: true
+  require_on_public_fields: true
+  require_params: true
+  forbid_block_comments: true
+  forbid_javadoc_tags: true
+  forbid_on_properties: false
+  exclude_test_files: true
+
+unused_functions:
+  enabled: true
+  check_public: false
+
+max_file_lines:
+  enabled: true
+  max_lines: 500
+  ignore_comments: true
+  ignore_blank_lines: true
+  exclude_test_files: true
+  excluded_paths: []
+
+conventions:
+  enabled: true

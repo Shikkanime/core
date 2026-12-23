@@ -72,20 +72,18 @@ void main() {
     expect(anime.createdAt, DateTime(2025, 1, 1, 10));
     expect(anime.updatedAt, isNull);
     expect(anime.localizations.single.description, 'Gomu Gomu no Mi');
-    expect(
-      anime.images.map((image) => image.type),
-      [ImageType.BANNER, ImageType.CAROUSEL, ImageType.TITLE],
-    );
+    expect(anime.images.map((image) => image.type), [
+      ImageType.BANNER,
+      ImageType.CAROUSEL,
+      ImageType.TITLE,
+    ]);
     expect(anime.images.first.previewUrl, '/v1/images/img-1?v=abc');
-    expect(
-      anime.images.editableSlots.map((image) => image.type),
-      [
-        ImageType.THUMBNAIL,
-        ImageType.BANNER,
-        ImageType.CAROUSEL,
-        ImageType.TITLE,
-      ],
-    );
+    expect(anime.images.editableSlots.map((image) => image.type), [
+      ImageType.THUMBNAIL,
+      ImageType.BANNER,
+      ImageType.CAROUSEL,
+      ImageType.TITLE,
+    ]);
     expect(anime.images.editableSlots.first.url, isEmpty);
     expect(anime.metadataLinks, isEmpty);
     expect(anime.ageRating, AgeRating.AGE_16);

@@ -5,9 +5,12 @@ import 'package:shikkanime_admin/repositories/episode_repository.dart';
 
 /// State of the episode detail screen: the stored episode and its loading state.
 class EpisodeDetailViewModel extends ChangeNotifier {
+  /// Creates an [EpisodeDetailViewModel] backed by [_repository] for [episodeId].
   EpisodeDetailViewModel(this._repository, this.episodeId);
 
   final EpisodeRepository _repository;
+
+  /// Identifier of the episode being displayed.
   final String episodeId;
 
   EpisodeDetailModel? _episode;
@@ -15,13 +18,16 @@ class EpisodeDetailViewModel extends ChangeNotifier {
   bool _savingReleaseDate = false;
   String? _error;
 
+  /// Loaded episode details, or `null` before loading completes.
   EpisodeDetailModel? get episode => _episode;
 
+  /// Whether the episode fetch request is in flight.
   bool get isLoading => _loading;
 
   /// Whether a broadcast date override or release is in flight.
   bool get isSavingReleaseDate => _savingReleaseDate;
 
+  /// Error message from the last failed load, or `null`.
   String? get error => _error;
 
   /// Loads the episode displayed by the screen.
@@ -43,7 +49,7 @@ class EpisodeDetailViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Overrides the broadcast date of the episode.
+  /// Overrides the broadcast date of the episode to [releaseDateTime].
   ///
   /// The date is marked as manually managed, so platform harvests keep it. Returns `null` on
   /// success, or the error message to display.
@@ -59,6 +65,7 @@ class EpisodeDetailViewModel extends ChangeNotifier {
   Future<String?> resetReleaseDate() =>
       _mutateReleaseDate(() => _repository.resetReleaseDate(episodeId));
 
+  /// Runs a broadcast date mutation [call] and updates the stored episode on success.
   Future<String?> _mutateReleaseDate(
     Future<ApiResult<EpisodeDetailModel>> Function() call,
   ) async {

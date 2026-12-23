@@ -15,6 +15,7 @@ import 'package:shikkanime_admin/views/episode_detail/widgets/release_date_row.d
 
 /// Cards of one episode: its identity, its translations, its releases and its artwork.
 class EpisodeContent extends StatelessWidget {
+  /// Creates detail cards for [episode] using [isSavingReleaseDate], [onUpdateReleaseDate], and [onResetReleaseDate], with an optional widget [key].
   const EpisodeContent({
     super.key,
     required this.episode,
@@ -23,6 +24,7 @@ class EpisodeContent extends StatelessWidget {
     required this.onResetReleaseDate,
   });
 
+  /// Episode whose identity, translations, releases, and artwork are rendered.
   final EpisodeDetailModel episode;
 
   /// Whether a broadcast date override or release is in flight.
@@ -33,6 +35,121 @@ class EpisodeContent extends StatelessWidget {
 
   /// Releases the manual management of the broadcast date; same result contract.
   final Future<String?> Function() onResetReleaseDate;
+
+  /// Builds the episode localizations card using [theme] and [localizations].
+  Widget _buildLocalizationsCard(
+    ThemeData theme,
+    AppLocalizations localizations,
+  ) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DetailSectionTitle(title: localizations.localizations),
+          const SizedBox(height: 8),
+          if (episode.localizations.isEmpty)
+            const EmptyDetailValue()
+          else
+            for (final localization in episode.localizations)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        LocaleBadge(locale: localeLabel(localization.locale)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: SelectableText(
+                            localization.title ?? '—',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    SelectableText(
+                      localization.description?.isNotEmpty == true
+                          ? localization.description!
+                          : localizations.noDescription,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    ),
+  );
+
+  /// Builds the episode releases card using [localizations].
+  Widget _buildReleasesCard(AppLocalizations localizations) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DetailSectionTitle(title: localizations.platforms),
+          const SizedBox(height: 8),
+          if (episode.releases.isEmpty)
+            const EmptyDetailValue()
+          else
+            for (final release in episode.releases)
+              ReleaseBlock(release: release),
+        ],
+      ),
+    ),
+  );
+
+  /// Builds the episode artwork card using [theme] and [localizations].
+  Widget _buildArtworkCard(ThemeData theme, AppLocalizations localizations) =>
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DetailSectionTitle(title: localizations.artwork),
+              const SizedBox(height: 8),
+              if (episode.images.isEmpty)
+                const EmptyDetailValue()
+              else
+                for (final image in episode.images.displayOrder)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        ArtworkPreview(image: image),
+                        const SizedBox(width: 10),
+                        Tooltip(
+                          message: localizations.imageTypeName(image.type.name),
+                          child: Icon(
+                            imageTypeIcon(image.type),
+                            size: 14,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: SelectableText(
+                            '${localizations.imageTypeName(image.type.name)} — '
+                            '${image.url}',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -107,73 +224,9 @@ class EpisodeContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DetailSectionTitle(title: localizations.localizations),
-                const SizedBox(height: 8),
-                if (episode.localizations.isEmpty)
-                  const EmptyDetailValue()
-                else
-                  for (final localization in episode.localizations)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              LocaleBadge(
-                                locale: localeLabel(localization.locale),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: SelectableText(
-                                  localization.title ?? '—',
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          SelectableText(
-                            localization.description?.isNotEmpty == true
-                                ? localization.description!
-                                : localizations.noDescription,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-              ],
-            ),
-          ),
-        ),
+        _buildLocalizationsCard(theme, localizations),
         const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DetailSectionTitle(title: localizations.platforms),
-                const SizedBox(height: 8),
-                if (episode.releases.isEmpty)
-                  const EmptyDetailValue()
-                else
-                  for (final release in episode.releases)
-                    ReleaseBlock(release: release),
-              ],
-            ),
-          ),
-        ),
+        _buildReleasesCard(localizations),
         const SizedBox(height: 16),
         Card(
           child: Padding(
@@ -189,49 +242,7 @@ class EpisodeContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DetailSectionTitle(title: localizations.artwork),
-                const SizedBox(height: 8),
-                if (episode.images.isEmpty)
-                  const EmptyDetailValue()
-                else
-                  for (final image in episode.images.displayOrder)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(
-                        children: [
-                          ArtworkPreview(image: image),
-                          const SizedBox(width: 10),
-                          Tooltip(
-                            message: localizations.imageTypeName(
-                              image.type.name,
-                            ),
-                            child: Icon(
-                              imageTypeIcon(image.type),
-                              size: 14,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: SelectableText(
-                              '${localizations.imageTypeName(image.type.name)} — '
-                              '${image.url}',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-              ],
-            ),
-          ),
-        ),
+        _buildArtworkCard(theme, localizations),
       ],
     );
   }

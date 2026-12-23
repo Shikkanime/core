@@ -6,8 +6,10 @@ import 'package:shikkanime_admin/models/anime/anime_localization_model.dart';
 
 /// One translation of an anime: its locale, title and description.
 class AnimeLocalizationBlock extends StatelessWidget {
+  /// Creates a block displaying [localization], with an optional widget [key].
   const AnimeLocalizationBlock({super.key, required this.localization});
 
+  /// Localized anime title and description to display.
   final AnimeLocalizationModel localization;
 
   @override

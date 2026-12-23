@@ -3,6 +3,7 @@ import 'package:shikkanime_admin/core/widgets/app_skeleton.dart';
 
 /// Placeholder of the anime card while the detail loads.
 class AnimeDetailSkeleton extends StatelessWidget {
+  /// Creates an anime detail placeholder with an optional widget [key].
   const AnimeDetailSkeleton({super.key});
 
   @override

@@ -5,7 +5,10 @@ import 'package:shikkanime_admin/models/episode/latest_episode_model.dart';
 /// Tracks both the relative week step from the previous row and whether an administrator
 /// manually adjusted this entry so the preview can highlight overrides and gaps.
 class ScheduledEpisodeRelease {
-  /// Creates an immutable scheduled release entry for [episode].
+  /// Creates an immutable scheduled release entry for [episode] at [scheduledDateTime].
+  ///
+  /// Records [weeksFromPrevious] relative to the preceding entry and whether the date
+  /// [isOverridden] manually.
   const ScheduledEpisodeRelease({
     required this.episode,
     required this.scheduledDateTime,
@@ -60,7 +63,7 @@ List<LatestEpisodeModel> sortEpisodesForScheduling(
   return sorted;
 }
 
-/// Computes the week interval between two consecutive episodes in a schedule.
+/// Computes the week interval between [previous] and [next] in a schedule.
 ///
 /// When both episodes belong to the same anime, season, and episode type with increasing numbers,
 /// the difference in episode numbers is preserved so missing episodes leave an accurate gap.
@@ -176,6 +179,7 @@ List<ScheduledEpisodeRelease> overrideScheduledDateAt({
   return updated;
 }
 
+/// Returns [dateTime] truncated to minute precision.
 DateTime _truncateToMinute(DateTime dateTime) => DateTime(
   dateTime.year,
   dateTime.month,

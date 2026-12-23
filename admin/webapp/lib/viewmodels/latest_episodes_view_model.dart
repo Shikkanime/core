@@ -11,7 +11,7 @@ import 'package:shikkanime_admin/viewmodels/paged_view_model.dart';
 /// Tracks selected episodes by identifier so administrators can pick episodes across multiple
 /// pages before opening the bulk release date editor.
 class LatestEpisodesViewModel extends PagedViewModel<LatestEpisodeModel> {
-  /// Creates a view model backed by [EpisodeRepository].
+  /// Creates a view model backed by [_repository].
   LatestEpisodesViewModel(this._repository);
 
   final EpisodeRepository _repository;
@@ -86,7 +86,8 @@ class LatestEpisodesViewModel extends PagedViewModel<LatestEpisodeModel> {
     notifyListeners();
   }
 
-  /// Applies manual broadcast dates to the selected episodes in a single transaction.
+  /// Applies manual broadcast date [updates] to the selected episodes in a
+  /// single transaction.
   ///
   /// Clears the selection and reloads the current page on success so the displayed dates reflect
   /// the server state. Returns `null` on success, or an error message to display on failure while

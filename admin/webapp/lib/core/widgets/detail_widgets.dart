@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// Title of a section inside a detail card.
 class DetailSectionTitle extends StatelessWidget {
+  /// Creates a section heading displaying [title] with an optional widget [key].
   const DetailSectionTitle({super.key, required this.title});
 
+  /// Heading text displayed above the section content.
   final String title;
 
   @override
@@ -13,6 +15,7 @@ class DetailSectionTitle extends StatelessWidget {
 
 /// Label and value of one field of a detail card.
 class DetailInfoRow extends StatelessWidget {
+  /// Creates a detail row pairing [label] with [value], optional [trailing], and widget [key].
   const DetailInfoRow({
     super.key,
     required this.label,
@@ -20,7 +23,10 @@ class DetailInfoRow extends StatelessWidget {
     this.trailing,
   });
 
+  /// Field name displayed in the leading column.
   final String label;
+
+  /// Selectable value displayed next to [label].
   final String value;
 
   /// Optional widget placed after the value, for example a link to a related screen.
@@ -56,8 +62,10 @@ class DetailInfoRow extends StatelessWidget {
 
 /// Compact badge carrying a locale code.
 class LocaleBadge extends StatelessWidget {
+  /// Creates a compact badge showing [locale] with an optional widget [key].
   const LocaleBadge({super.key, required this.locale});
 
+  /// Locale code rendered inside the badge.
   final String locale;
 
   @override
@@ -77,6 +85,7 @@ class LocaleBadge extends StatelessWidget {
 
 /// Placeholder of a detail field the database leaves empty.
 class EmptyDetailValue extends StatelessWidget {
+  /// Creates a placeholder dash for an empty detail field with an optional widget [key].
   const EmptyDetailValue({super.key});
 
   @override
