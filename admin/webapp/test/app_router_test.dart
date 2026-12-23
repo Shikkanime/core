@@ -14,11 +14,13 @@ import 'package:shikkanime_admin/models/user/admin_user_model.dart';
 import 'package:shikkanime_admin/repositories/anime_repository.dart';
 import 'package:shikkanime_admin/repositories/auth_repository.dart';
 import 'package:shikkanime_admin/repositories/episode_repository.dart';
+import 'package:shikkanime_admin/repositories/tracked_show_repository.dart';
 import 'package:shikkanime_admin/router/app_router.dart';
 import 'package:shikkanime_admin/viewmodels/auth_view_model.dart';
 import 'package:shikkanime_admin/viewmodels/settings_view_model.dart';
 import 'package:shikkanime_admin/views/episode_detail/episode_detail_view.dart';
 import 'package:shikkanime_admin/views/login/login_view.dart';
+import 'package:shikkanime_admin/views/tracked_shows/tracked_shows_view.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -89,6 +91,7 @@ void main() {
           Provider.value(value: authRepository),
           Provider(create: (c) => AnimeRepository(c.read<HttpClient>())),
           Provider(create: (c) => EpisodeRepository(c.read<HttpClient>())),
+          Provider(create: (c) => TrackedShowRepository(c.read<HttpClient>())),
         ],
         child: MaterialApp.router(
           localizationsDelegates: const [
@@ -166,5 +169,16 @@ void main() {
 
     expect(find.byType(LoginView), findsOneWidget);
     expect(app.router.state.matchedLocation, Routes.login);
+  });
+
+  testWidgets('navigating to tracked shows renders the screen', (tester) async {
+    final app = await pumpApp(tester);
+
+    app.router.go(Routes.trackedShows);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.byType(TrackedShowsView), findsOneWidget);
+    expect(app.router.state.matchedLocation, Routes.trackedShows);
   });
 }

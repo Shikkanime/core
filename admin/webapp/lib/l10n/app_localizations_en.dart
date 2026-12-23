@@ -490,4 +490,98 @@ class AppLocalizationsEn extends AppLocalizations {
   String signedInAs(String username) {
     return 'Signed in as $username';
   }
+
+  @override
+  String get navigationTrackedShows => 'Tracked shows';
+
+  @override
+  String get trackedShowsTitle => 'Prime Video tracked shows';
+
+  @override
+  String get searchTrackedShows => 'Search an identifier or label...';
+
+  @override
+  String get addTrackedShow => 'Add show';
+
+  @override
+  String get addTrackedShowTitle => 'Add Prime Video show';
+
+  @override
+  String get primeVideoIdOrUrl => 'Prime Video ID or URL';
+
+  @override
+  String get primeVideoIdOrUrlHint =>
+      'https://www.primevideo.com/-/fr/detail/0FHCA8284...';
+
+  @override
+  String get primeVideoIdRequired =>
+      'Enter a Prime Video identifier or detail URL';
+
+  @override
+  String get optionalLabel => 'Label (optional)';
+
+  @override
+  String get enabled => 'Enabled';
+
+  @override
+  String get disabled => 'Disabled';
+
+  @override
+  String get lastDetected => 'Last detected';
+
+  @override
+  String get neverDetected => 'Never';
+
+  @override
+  String get noTrackedShows => 'No tracked show configured';
+
+  @override
+  String get noTrackedShowResult => 'No tracked show matches this search';
+
+  @override
+  String get editLabel => 'Edit label';
+
+  @override
+  String get editLabelTitle => 'Edit tracked show label';
+
+  @override
+  String get deleteTrackedShow => 'Delete';
+
+  @override
+  String get deleteTrackedShowTitle => 'Remove tracked show';
+
+  @override
+  String deleteTrackedShowConfirm(String name) {
+    return 'Remove $name from the tracking list? Already harvested animes stay in the catalog.';
+  }
+
+  @override
+  String trackedShowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tracked shows',
+      one: '1 tracked show',
+      zero: 'No tracked show',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trackedShowAdded => 'Tracked show added';
+
+  @override
+  String get trackedShowUpdated => 'Tracked show updated';
+
+  @override
+  String get trackedShowDeleted => 'Tracked show removed';
+
+  @override
+  String get trackedShowDuplicate => 'This show is already tracked';
+
+  @override
+  String get trackedShowInvalid => 'Invalid Prime Video identifier or URL';
+
+  @override
+  String get trackedShowActionFailed => 'Unable to update tracked show';
 }

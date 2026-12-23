@@ -69,6 +69,51 @@ class AnimePlatformRepositoryImplTest {
     }
 
     @Nested
+    @DisplayName("tests for the 'findAllByPlatformAndPlatformIds' method")
+    inner class FindAllByPlatformAndPlatformIdsTests {
+        @Test
+        @DisplayName("should return only links matching the platform and requested identifiers")
+        fun `should return only links matching the platform and requested identifiers`() {
+            // Given
+            val anime = savedAnime()
+            transaction {
+                platformRepository.save(
+                    AnimePlatformMockKBuilder {
+                        id = Uuid.random()
+                        animeId = anime.id
+                        platform = Platform.PRIME_VIDEO
+                        platformId = "PV1"
+                    }
+                        .build()
+                )
+                platformRepository.save(
+                    AnimePlatformMockKBuilder {
+                        id = Uuid.random()
+                        animeId = anime.id
+                        platform = Platform.NETFLIX
+                        platformId = "PV1"
+                    }
+                        .build()
+                )
+            }
+
+            // When
+            val found = transaction {
+                platformRepository.findAllByPlatformAndPlatformIds(Platform.PRIME_VIDEO, listOf("PV1"))
+            }
+            val empty = transaction {
+                platformRepository.findAllByPlatformAndPlatformIds(Platform.PRIME_VIDEO, emptyList())
+            }
+
+            // Then
+            assertEquals(1, found.size)
+            assertEquals(Platform.PRIME_VIDEO, found.single().platform)
+            assertEquals("PV1", found.single().platformId)
+            assertEquals(0, empty.size)
+        }
+    }
+
+    @Nested
     @DisplayName("tests for the 'save' method")
     inner class SaveTests {
         @Test

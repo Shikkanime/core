@@ -48,6 +48,20 @@ internal class AnimePlatformRepositoryImpl(
             .map(AnimePlatformEntity::toModel)
             .groupBy(AnimePlatform::animeId)
 
+    override fun findAllByPlatformAndPlatformIds(
+        platform: Platform,
+        platformIds: List<String>
+    ): List<AnimePlatform> {
+        if (platformIds.isEmpty())
+            return emptyList()
+
+        return AnimePlatformEntity.find {
+            (AnimePlatformTable.platform eq platform) and
+                (AnimePlatformTable.platformId inList platformIds)
+        }
+            .map(AnimePlatformEntity::toModel)
+    }
+
     override fun save(animePlatform: AnimePlatform): AnimePlatform =
         findByIdPlatformAndPlatformId(
             requireNotNull(animePlatform.animeId),

@@ -234,5 +234,46 @@
         "type": "String"
       }
     }
-  }
+  },
+  "navigationTrackedShows": "Tracked shows",
+  "trackedShowsTitle": "Prime Video tracked shows",
+  "searchTrackedShows": "Search an identifier or label...",
+  "addTrackedShow": "Add show",
+  "addTrackedShowTitle": "Add Prime Video show",
+  "primeVideoIdOrUrl": "Prime Video ID or URL",
+  "primeVideoIdOrUrlHint": "https://www.primevideo.com/-/fr/detail/0FHCA8284...",
+  "primeVideoIdRequired": "Enter a Prime Video identifier or detail URL",
+  "optionalLabel": "Label (optional)",
+  "enabled": "Enabled",
+  "disabled": "Disabled",
+  "lastDetected": "Last detected",
+  "neverDetected": "Never",
+  "noTrackedShows": "No tracked show configured",
+  "noTrackedShowResult": "No tracked show matches this search",
+  "editLabel": "Edit label",
+  "editLabelTitle": "Edit tracked show label",
+  "deleteTrackedShow": "Delete",
+  "deleteTrackedShowTitle": "Remove tracked show",
+  "deleteTrackedShowConfirm": "Remove {name} from the tracking list? Already harvested animes stay in the catalog.",
+  "@deleteTrackedShowConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trackedShowCount": "{count, plural, =0{No tracked show} =1{1 tracked show} other{{count} tracked shows}}",
+  "@trackedShowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trackedShowAdded": "Tracked show added",
+  "trackedShowUpdated": "Tracked show updated",
+  "trackedShowDeleted": "Tracked show removed",
+  "trackedShowDuplicate": "This show is already tracked",
+  "trackedShowInvalid": "Invalid Prime Video identifier or URL",
+  "trackedShowActionFailed": "Unable to update tracked show"
 }

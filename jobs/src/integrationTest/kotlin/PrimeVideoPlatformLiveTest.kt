@@ -2,12 +2,17 @@ package fr.shikkanime.jobs
 
 import fr.shikkanime.database.DatabaseManager
 import fr.shikkanime.database.services.AnimeService
+import fr.shikkanime.database.services.TrackedShowService
 import fr.shikkanime.jobs.platforms.impl.PrimeVideoPlatform
 import fr.shikkanime.jobs.services.HarvestIngestionService
+import fr.shikkanime.models.Platform
+import io.mockk.impl.annotations.MockK
+import io.mockk.junit5.MockKExtension
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.koin.core.context.GlobalContext
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
@@ -24,6 +29,7 @@ import kotlin.uuid.Uuid
  * They are skipped unless the `RUN_PRIME_VIDEO_LIVE_TESTS` environment variable is set, so
  * that CI builds do not depend on the availability of the external service.
  */
+@ExtendWith(MockKExtension::class)
 @DisplayName("live end-to-end tests for the Prime Video platform")
 class PrimeVideoPlatformLiveTest {
 
@@ -40,6 +46,8 @@ class PrimeVideoPlatformLiveTest {
         }
     }
 
+    @MockK(relaxed = true) private lateinit var trackedShowService: TrackedShowService
+
     @Test
     @DisplayName("should harvest the episodes of a tracked show from the real Prime Video API")
     fun `should harvest the episodes of a tracked show from the real Prime Video API`() =
@@ -48,7 +56,8 @@ class PrimeVideoPlatformLiveTest {
             assumeLiveTestsEnabled()
             val platform = PrimeVideoPlatform(
                 client = SmartHttpClient(),
-                showIds = setOf("0MNO6WKB8I3016041RSOV5NKH4")
+                trackedShowService = trackedShowService,
+                showIdsOverride = setOf("0MNO6WKB8I3016041RSOV5NKH4")
             )
 
             // When
@@ -74,6 +83,8 @@ class PrimeVideoPlatformLiveTest {
             // Given: a fresh database and the platform resolved by the real dependency injection
             assumeLiveTestsEnabled()
             freshDatabase()
+            koin.get<TrackedShowService>()
+                .seedIfEmpty(Platform.PRIME_VIDEO, PrimeVideoPlatform.DEFAULT_SHOW_IDS)
             val platform = koin.get<PrimeVideoPlatform>()
 
             // When: the harvest of the real API goes through the ingestion service

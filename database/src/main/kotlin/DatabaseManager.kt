@@ -37,6 +37,7 @@ class DatabaseManager(
                 EpisodeReleaseTable,
                 EpisodeMetadataLinkTable,
                 SimulcastTable,
+                TrackedShowTable,
 
                 JoinAnimeSimulcastTable
             )

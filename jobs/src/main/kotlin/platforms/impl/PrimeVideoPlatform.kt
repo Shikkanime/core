@@ -1,6 +1,8 @@
 package fr.shikkanime.jobs.platforms.impl
 
 import fr.shikkanime.core.LoggerFactory
+import fr.shikkanime.core.TimeUtils
+import fr.shikkanime.database.services.TrackedShowService
 import fr.shikkanime.jobs.SmartHttpClient
 import fr.shikkanime.jobs.SmartResponse
 import fr.shikkanime.jobs.platforms.StreamingPlatform
@@ -16,6 +18,7 @@ import fr.shikkanime.ktor.defaultJson
 import fr.shikkanime.models.Country
 import fr.shikkanime.models.EpisodeType
 import fr.shikkanime.models.Platform
+import fr.shikkanime.models.TrackedShow
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -74,16 +77,22 @@ private const val USER_AGENT =
 @Single(binds = [StreamingPlatform::class])
 class PrimeVideoPlatform(
     private val client: SmartHttpClient,
+    private val trackedShowService: TrackedShowService,
     private val ttl: Duration = 1.hours,
     override val countries: Set<Country> = setOf(Country.FR),
-    private val showIds: Set<String> = DEFAULT_PRIME_VIDEO_SHOW_IDS,
+    private val showIdsOverride: Set<String>? = null,
     private val thumbnails: Map<String, String> = DEFAULT_PRIME_VIDEO_THUMBNAILS
 ) : StreamingPlatform {
+    companion object {
+        internal val DEFAULT_SHOW_IDS = DEFAULT_PRIME_VIDEO_SHOW_IDS
+    }
+
     override val platform: Platform = Platform.PRIME_VIDEO
 
     private val logger = LoggerFactory.getLogger()
     private var cachedEpisodes: List<PlatformEpisode> = emptyList()
     private val cachedEpisodesByCountry = mutableMapOf<Country, List<PlatformEpisode>>()
+    private var lastShowIds: Set<String> = emptySet()
     private val releaseDateFormatters = ConcurrentHashMap<String, List<DateTimeFormatter>>()
 
     // The widget endpoint sits behind a bot check that redirects the shared Ktor client into a
@@ -118,22 +127,76 @@ class PrimeVideoPlatform(
      * flag of the harvested episodes.
      */
     override suspend fun fetchLatestEpisodes(): SmartResponse<List<PlatformEpisode>> {
-        if (countries.isEmpty() || showIds.isEmpty())
+        val activeShowIds = resolveShowIds()
+        if (countries.isEmpty() || activeShowIds.isEmpty()) {
+            cachedEpisodes = emptyList()
+            cachedEpisodesByCountry.clear()
+            lastShowIds = emptySet()
             return SmartResponse(emptyList(), hasChanged = false)
+        }
 
+        val showIdsChanged = activeShowIds != lastShowIds
         var hasChanged = false
 
         val episodesByCountry = countries.flatMap { country ->
-            val (episodes, changed) = fetchEpisodesForCountry(country)
+            val (episodes, changed) = fetchEpisodesForCountry(country, activeShowIds, showIdsChanged)
             if (changed)
                 hasChanged = true
             episodes
         }
 
-        if (hasChanged)
+        lastShowIds = activeShowIds
+
+        if (hasChanged || showIdsChanged)
             cachedEpisodes = episodesByCountry
 
+        if (hasChanged && showIdsOverride == null) {
+            val detectedIds = episodesByCountry.map { it.anime.id }
+                .distinct()
+            if (detectedIds.isNotEmpty())
+                // Stamp detection timestamps for harvested shows in one batch update
+                trackedShowService.updateLastDetectedAt(
+                    Platform.PRIME_VIDEO,
+                    detectedIds,
+                    TimeUtils.now()
+                )
+        }
+
         return SmartResponse(cachedEpisodes, hasChanged)
+    }
+
+    /**
+     * Resolves the Prime Video show identifiers to harvest for the current run.
+     *
+     * Uses [showIdsOverride] when supplied by tests, otherwise reads the enabled shows stored in
+     * the database so additions and toggles from the administration take effect immediately.
+     *
+     * @return set of active Prime Video compact show identifiers.
+     */
+    private fun resolveShowIds(): Set<String> =
+        showIdsOverride
+            ?: trackedShowService.findAllEnabledByPlatform(Platform.PRIME_VIDEO)
+                .mapTo(linkedSetOf(), TrackedShow::platformId)
+
+    /**
+     * Checks whether [current] introduces any new episode or changes an existing one relative to
+     * [previous], ignoring pure removals when a tracked show is disabled.
+     *
+     * @param current episodes harvested on the latest run.
+     * @param previous episodes cached from the previous run.
+     * @return `true` when at least one episode was added or modified.
+     */
+    private fun hasNewOrUpdatedEpisodes(
+        current: List<PlatformEpisode>,
+        previous: List<PlatformEpisode>
+    ): Boolean {
+        val previousCounts = previous.groupingBy { it }
+            .eachCount()
+        val currentCounts = current.groupingBy { it }
+            .eachCount()
+        return currentCounts.any { (episode, count) ->
+            count > (previousCounts[episode] ?: 0)
+        }
     }
 
     /**
@@ -143,15 +206,20 @@ class PrimeVideoPlatform(
      * share the same cached HTTP payloads but produce their own localizations.
      *
      * @param country Target country distribution.
-     * @return The mapped [PlatformEpisode] list of the country and whether the payload changed.
+     * @param activeShowIds Active Prime Video show identifiers for this run.
+     * @param showIdsChanged Whether the active show identifier set changed since the previous run.
+     * @return The mapped [PlatformEpisode] list of the country and whether the harvest gained new
+     * or updated episodes.
      */
     private suspend fun fetchEpisodesForCountry(
-        country: Country
+        country: Country,
+        activeShowIds: Set<String>,
+        showIdsChanged: Boolean
     ): Pair<List<PlatformEpisode>, Boolean> {
         val language = primeVideoPageLanguage(country)
         var payloadChanged = false
 
-        val shows = showIds.mapNotNull { showId ->
+        val shows = activeShowIds.mapNotNull { showId ->
             try {
                 val (show, changed) = harvestShow(language, showId)
                 payloadChanged = payloadChanged || changed
@@ -165,7 +233,7 @@ class PrimeVideoPlatform(
         }
 
         val cached = cachedEpisodesByCountry[country]
-        if (!payloadChanged && cached != null)
+        if (!payloadChanged && !showIdsChanged && cached != null)
             return cached to false
 
         val episodes = shows.flatMap { show -> convertShow(show, country, language) }
@@ -176,6 +244,10 @@ class PrimeVideoPlatform(
             return cached to false
 
         cachedEpisodesByCountry[country] = episodes
+
+        if (cached != null && !hasNewOrUpdatedEpisodes(episodes, cached))
+            return episodes to false
+
         return episodes to true
     }
 

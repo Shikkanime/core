@@ -4,11 +4,13 @@ import 'package:provider/provider.dart';
 import 'package:shikkanime_admin/models/anime/anime_summary_model.dart';
 import 'package:shikkanime_admin/repositories/anime_repository.dart';
 import 'package:shikkanime_admin/repositories/episode_repository.dart';
+import 'package:shikkanime_admin/repositories/tracked_show_repository.dart';
 import 'package:shikkanime_admin/viewmodels/anime_detail_view_model.dart';
 import 'package:shikkanime_admin/viewmodels/anime_list_view_model.dart';
 import 'package:shikkanime_admin/viewmodels/auth_view_model.dart';
 import 'package:shikkanime_admin/viewmodels/episode_detail_view_model.dart';
 import 'package:shikkanime_admin/viewmodels/latest_episodes_view_model.dart';
+import 'package:shikkanime_admin/viewmodels/tracked_show_list_view_model.dart';
 import 'package:shikkanime_admin/views/anime_detail/anime_detail_view.dart';
 import 'package:shikkanime_admin/views/anime_list/anime_list_view.dart';
 import 'package:shikkanime_admin/views/episode_detail/episode_detail_view.dart';
@@ -16,6 +18,7 @@ import 'package:shikkanime_admin/views/episodes/episodes_view.dart';
 import 'package:shikkanime_admin/views/login/login_view.dart';
 import 'package:shikkanime_admin/views/settings/settings_view.dart';
 import 'package:shikkanime_admin/views/shell/admin_shell.dart';
+import 'package:shikkanime_admin/views/tracked_shows/tracked_shows_view.dart';
 
 /// Address of the administration screens.
 ///
@@ -31,6 +34,9 @@ abstract final class Routes {
 
   /// Path of the latest episodes list screen.
   static const episodes = '/episodes';
+
+  /// Path of the tracked streaming shows screen.
+  static const trackedShows = '/tracked-shows';
 
   /// Path of the application settings screen.
   static const settings = '/settings';
@@ -188,6 +194,22 @@ GoRouter createRouter(AuthViewModel authViewModel) {
                 ),
               );
             },
+          ),
+          GoRoute(
+            path: Routes.trackedShows,
+            pageBuilder: (context, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: ChangeNotifierProvider(
+                create: (context) => TrackedShowListViewModel(
+                  context.read<TrackedShowRepository>(),
+                  search: state.uri.queryParameters['search'],
+                  page:
+                      int.tryParse(state.uri.queryParameters['page'] ?? '') ??
+                      1,
+                ),
+                child: const TrackedShowsView(),
+              ),
+            ),
           ),
           GoRoute(
             path: Routes.settings,
