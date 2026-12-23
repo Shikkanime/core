@@ -12,6 +12,7 @@ import 'package:shikkanime_admin/models/image/image_model.dart';
 /// a badge and a release action forwarded to [onReset]. Both callbacks return `null` on success
 /// or the error message to display.
 class ImageArtworkRow extends StatefulWidget {
+  /// Creates an artwork row for [image] controlled by [enabled], [onSubmit], and [onReset], with an optional widget [key].
   const ImageArtworkRow({
     super.key,
     required this.image,
@@ -20,9 +21,16 @@ class ImageArtworkRow extends StatefulWidget {
     required this.onReset,
   });
 
+  /// Artwork image entry displayed and edited by this row.
   final ImageModel image;
+
+  /// Whether the URL input and release action are interactive.
   final bool enabled;
+
+  /// Callback submitting a new URL; returns `null` on success or an error message.
   final Future<String?> Function(String url) onSubmit;
+
+  /// Callback releasing the manual override; returns `null` on success or an error message.
   final Future<String?> Function() onReset;
 
   @override
@@ -34,6 +42,7 @@ class _ImageArtworkRowState extends State<ImageArtworkRow> {
   late final FocusNode _focusNode;
   bool _saving = false;
 
+  /// The artwork image entry supplied by the widget.
   ImageModel get image => widget.image;
 
   @override
@@ -70,6 +79,7 @@ class _ImageArtworkRowState extends State<ImageArtworkRow> {
     _focusNode.unfocus();
   }
 
+  /// Submits the trimmed URL when non-empty and changed, or reverts empty input.
   Future<void> _save() async {
     final url = _controller.text.trim();
 
@@ -94,6 +104,7 @@ class _ImageArtworkRowState extends State<ImageArtworkRow> {
     );
   }
 
+  /// Releases the manual artwork override and reports the outcome in a snackbar.
   Future<void> _release() async {
     final localizations = AppLocalizations.of(context)!;
     final error = await widget.onReset();

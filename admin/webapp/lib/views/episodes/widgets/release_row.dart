@@ -5,7 +5,7 @@ import 'package:shikkanime_admin/models/episode/latest_episode_model.dart';
 
 /// One episode of the release list: its main title, then the anime, identity and date.
 class ReleaseRow extends StatelessWidget {
-  /// Creates a release list row for [episode] with selection and drill-down callbacks.
+  /// Creates a release row for [episode] with [selected], [onToggleSelected], [onTap], and an optional widget [key].
   const ReleaseRow({
     super.key,
     required this.episode,

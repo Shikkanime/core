@@ -21,17 +21,27 @@ import 'package:shikkanime_admin/views/shell/admin_shell.dart';
 /// the same view, and `push` keeps the previous page — with its state — underneath a detail
 /// screen: an anime is `/animes/<id>` and an episode `/episodes/<id>`, whichever list opened it.
 abstract final class Routes {
+  /// Path of the anime catalog list screen.
   static const animes = '/animes';
+
+  /// Path of the latest episodes list screen.
   static const episodes = '/episodes';
+
+  /// Path of the application settings screen.
   static const settings = '/settings';
 
+  /// Returns the detail route path for the anime identified by [id].
   static String anime(String id) => '$animes/$id';
 
+
+  /// Returns the detail route path for the episode identified by [episodeId].
   static String episode(String episodeId) => '$episodes/$episodeId';
 }
 
-/// Transition of the detail screens: the page fades in while scaling up from slightly
-/// smaller, like a dialog opening over the list instead of sliding in like a pushed route.
+/// Transition of the detail screens that fades and scales [child] in using [animation].
+///
+/// Leaves [context] and [secondaryAnimation] unused so the page opens like a dialog over the list
+/// instead of sliding in like a pushed route.
 Widget _detailTransition(
   BuildContext context,
   Animation<double> animation,

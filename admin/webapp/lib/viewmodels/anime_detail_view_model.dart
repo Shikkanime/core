@@ -9,6 +9,11 @@ import 'package:shikkanime_admin/repositories/episode_repository.dart';
 
 /// State of the anime detail screen: the anime and the page of its episodes.
 class AnimeDetailViewModel extends ChangeNotifier {
+  /// Number of episodes requested per page.
+  static const pageSize = 20;
+
+  /// Creates an [AnimeDetailViewModel] backed by [_animeRepository] and
+  /// [_episodeRepository] for [animeId] with [initialTitle].
   AnimeDetailViewModel(
     this._animeRepository,
     this._episodeRepository,
@@ -16,11 +21,13 @@ class AnimeDetailViewModel extends ChangeNotifier {
     this.initialTitle,
   );
 
-  static const pageSize = 20;
-
   final AnimeRepository _animeRepository;
   final EpisodeRepository _episodeRepository;
+
+  /// Identifier of the anime being displayed.
   final String animeId;
+
+  /// Fallback title shown before the full anime finishes loading.
   final String initialTitle;
 
   final _episodes = <EpisodeSummaryModel>[];
@@ -37,31 +44,43 @@ class AnimeDetailViewModel extends ChangeNotifier {
   int _totalPages = 0;
   int _totalElements = 0;
 
+  /// Loaded anime details, or `null` before loading completes.
   AnimeDetailModel? get anime => _anime;
 
+  /// Normalized anime title once loaded, or [initialTitle] beforehand.
   String get title => _anime?.normalizedTitle ?? initialTitle;
 
+  /// Episodes on the currently displayed page.
   List<EpisodeSummaryModel> get episodes => _episodes;
 
+  /// Whether the anime detail request is in flight.
   bool get isAnimeLoading => _animeLoading;
 
+  /// Whether the episode page request is in flight.
   bool get isEpisodesLoading => _episodesLoading;
 
   /// Whether an artwork override or release is in flight.
   bool get isSavingImage => _savingImage;
 
+  /// Error message from loading the anime details, or `null`.
   String? get animeError => _animeError;
 
+  /// Error message from loading the episode page, or `null`.
   String? get episodesError => _episodesError;
 
+  /// One-based index of the current episode page.
   int get page => _page;
 
+  /// Total number of episode pages.
   int get totalPages => _totalPages;
 
+  /// Total number of episodes across all pages.
   int get totalElements => _totalElements;
 
+  /// Whether a previous episode page exists.
   bool get canPrevious => _page > 1;
 
+  /// Whether a next episode page exists.
   bool get canNext => _page < _totalPages;
 
   /// Loads the full anime and the first page of its episodes.
@@ -69,6 +88,7 @@ class AnimeDetailViewModel extends ChangeNotifier {
     await Future.wait([_loadAnime(), loadEpisodes(1)]);
   }
 
+  /// Fetches the full anime aggregate and updates loading and error state.
   Future<void> _loadAnime() async {
     final requestId = ++_animeRequestId;
 
@@ -91,7 +111,7 @@ class AnimeDetailViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Loads one page of the episodes of the anime.
+  /// Loads episode [page] for the anime.
   Future<void> loadEpisodes(int page) async {
     final requestId = ++_episodeRequestId;
 
@@ -123,7 +143,7 @@ class AnimeDetailViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Loads a page selected in the episode paginator.
+  /// Loads episode [page] selected in the episode paginator.
   void goToPage(int page) {
     final target = page.clamp(1, _totalPages == 0 ? 1 : _totalPages);
 
@@ -132,7 +152,7 @@ class AnimeDetailViewModel extends ChangeNotifier {
     loadEpisodes(target);
   }
 
-  /// Overrides the artwork of one type of the anime.
+  /// Overrides the artwork of [image] with [url] for the anime.
   ///
   /// The image is marked as manually managed, so platform harvests keep it. Returns `null` on
   /// success, or the error message to display.
@@ -140,13 +160,14 @@ class AnimeDetailViewModel extends ChangeNotifier {
     () => _animeRepository.updateImage(animeId, image.type, url),
   );
 
-  /// Releases the manual management of one artwork of the anime.
+  /// Releases the manual management of [image] for the anime.
   ///
   /// The current URL is kept until a platform harvest replaces it. Returns `null` on success,
   /// or the error message to display.
   Future<String?> resetImage(ImageModel image) =>
       _mutateImage(() => _animeRepository.resetImage(animeId, image.type));
 
+  /// Runs an artwork mutation [call] and reloads the anime on success.
   Future<String?> _mutateImage(
     Future<ApiResult<ImageModel>> Function() call,
   ) async {

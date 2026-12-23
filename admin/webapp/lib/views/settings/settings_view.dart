@@ -6,8 +6,10 @@ import 'package:shikkanime_admin/viewmodels/settings_view_model.dart';
 
 /// Screen selecting the wire format used by the administration API client.
 class SettingsView extends StatelessWidget {
+  /// Creates the settings screen with an optional widget [key].
   const SettingsView({super.key});
 
+  /// Returns the localized display label for [format] using [localizations].
   String _label(AppLocalizations localizations, ResponseFormat format) =>
       switch (format) {
         ResponseFormat.json => localizations.formatJson,
@@ -15,6 +17,7 @@ class SettingsView extends StatelessWidget {
         ResponseFormat.cbor => localizations.formatCbor,
       };
 
+  /// Returns the localized description for [format] using [localizations].
   String _description(AppLocalizations localizations, ResponseFormat format) =>
       switch (format) {
         ResponseFormat.json => localizations.formatJsonDescription,

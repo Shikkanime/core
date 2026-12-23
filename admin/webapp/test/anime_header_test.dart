@@ -43,76 +43,74 @@ void main() {
     expect(find.byType(Chip), findsOneWidget);
   });
 
-  testWidgets('renders all artwork slots and submits missing carousel and title urls', (
-    tester,
-  ) async {
-    final anime = AnimeDetailModel.fromJson({
-      'id': 'anime-id',
-      'normalizedTitle': 'One Piece',
-      'localizations': <dynamic>[],
-      'images': [
-        {'type': 'BANNER', 'url': 'https://cdn.example.com/banner.jpg'},
-      ],
-      'platforms': <dynamic>[],
-    });
-    final submitted = <(ImageType, String)>[];
+  testWidgets(
+    'renders all artwork slots and submits missing carousel and title urls',
+    (tester) async {
+      final anime = AnimeDetailModel.fromJson({
+        'id': 'anime-id',
+        'normalizedTitle': 'One Piece',
+        'localizations': <dynamic>[],
+        'images': [
+          {'type': 'BANNER', 'url': 'https://cdn.example.com/banner.jpg'},
+        ],
+        'platforms': <dynamic>[],
+      });
+      final submitted = <(ImageType, String)>[];
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: AnimeHeader(
-              anime: anime,
-              isSavingImage: false,
-              onUpdateImage: (image, url) async {
-                submitted.add((image.type, url));
-                return null;
-              },
-              onResetImage: (_) async => null,
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: AnimeHeader(
+                anime: anime,
+                isSavingImage: false,
+                onUpdateImage: (image, url) async {
+                  submitted.add((image.type, url));
+                  return null;
+                },
+                onResetImage: (_) async => null,
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    final rows = tester
-        .widgetList<ImageArtworkRow>(find.byType(ImageArtworkRow))
-        .toList();
-    expect(
-      rows.map((row) => row.image.type),
-      [
+      final rows = tester
+          .widgetList<ImageArtworkRow>(find.byType(ImageArtworkRow))
+          .toList();
+      expect(rows.map((row) => row.image.type), [
         ImageType.THUMBNAIL,
         ImageType.BANNER,
         ImageType.CAROUSEL,
         ImageType.TITLE,
-      ],
-    );
-    expect(find.text('Carousel — '), findsOneWidget);
-    expect(find.text('Title — '), findsOneWidget);
-    expect(find.byType(ArtworkPreview), findsNWidgets(4));
-    expect(find.textContaining('CORS'), findsNothing);
+      ]);
+      expect(find.text('Carousel — '), findsOneWidget);
+      expect(find.text('Title — '), findsOneWidget);
+      expect(find.byType(ArtworkPreview), findsNWidgets(4));
+      expect(find.textContaining('CORS'), findsNothing);
 
-    await tester.enterText(
-      find.byType(TextField).at(2),
-      'https://cdn.example.com/carousel.jpg',
-    );
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField).at(2),
+        'https://cdn.example.com/carousel.jpg',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byType(TextField).at(3),
-      'https://cdn.example.com/title.png',
-    );
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField).at(3),
+        'https://cdn.example.com/title.png',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
 
-    expect(submitted, [
-      (ImageType.CAROUSEL, 'https://cdn.example.com/carousel.jpg'),
-      (ImageType.TITLE, 'https://cdn.example.com/title.png'),
-    ]);
-  });
+      expect(submitted, [
+        (ImageType.CAROUSEL, 'https://cdn.example.com/carousel.jpg'),
+        (ImageType.TITLE, 'https://cdn.example.com/title.png'),
+      ]);
+    },
+  );
 
   testWidgets('renders age rating, genre chips, and clickable platform links', (
     tester,

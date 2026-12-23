@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shikkanime_admin/models/enums/image_type.dart';
 
-/// Icon identifying the artwork role on the detail screens.
+/// Icon identifying the artwork role for [type] on the detail screens.
 ///
 /// The icon mirrors the shape of the artwork: a portrait crop for the thumbnail, a wide crop
 /// for the banner, a carousel frame for [ImageType.CAROUSEL] and a book for the title artwork

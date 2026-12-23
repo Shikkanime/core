@@ -3,6 +3,7 @@ import 'package:shikkanime_admin/core/widgets/app_skeleton.dart';
 
 /// Placeholder of the release rows while the first page loads.
 class EpisodesSkeleton extends StatelessWidget {
+  /// Creates an episodes placeholder with [rows] items and an optional widget [key].
   const EpisodesSkeleton({super.key, this.rows = 10});
 
   /// Number of placeholder rows displayed.

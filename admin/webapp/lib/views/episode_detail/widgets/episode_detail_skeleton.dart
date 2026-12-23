@@ -3,6 +3,7 @@ import 'package:shikkanime_admin/core/widgets/app_skeleton.dart';
 
 /// Placeholder of the episode cards while the detail loads.
 class EpisodeDetailSkeleton extends StatelessWidget {
+  /// Creates an episode detail placeholder with an optional widget [key].
   const EpisodeDetailSkeleton({super.key});
 
   @override

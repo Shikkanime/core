@@ -3,6 +3,7 @@ import 'package:shikkanime_admin/core/widgets/app_skeleton.dart';
 
 /// Placeholder of the catalog rows while the first page loads.
 class AnimeListSkeleton extends StatelessWidget {
+  /// Creates a catalog placeholder with [rows] items and an optional widget [key].
   const AnimeListSkeleton({super.key, this.rows = 10});
 
   /// Number of placeholder rows displayed.

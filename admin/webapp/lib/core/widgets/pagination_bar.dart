@@ -8,6 +8,10 @@ import 'package:shikkanime_admin/l10n/app_localizations.dart';
 /// previous, next and last actions one click away. The total number of elements is displayed next
 /// to the bounds, so the size of the result is visible without loading it.
 class PaginationBar extends StatelessWidget {
+  /// Creates a pagination bar for [page] of [totalPages] with an optional widget [key].
+  ///
+  /// Displays [itemLabel] alongside controls wired to [onFirst], [onPrevious], [onNext], [onLast],
+  /// and [onGoToPage].
   const PaginationBar({
     super.key,
     required this.page,
@@ -20,13 +24,28 @@ class PaginationBar extends StatelessWidget {
     required this.onGoToPage,
   });
 
+  /// Current 1-based page number.
   final int page;
+
+  /// Total number of available pages.
   final int totalPages;
+
+  /// Summary label showing the total item count.
   final String itemLabel;
+
+  /// Callback invoked when jumping to the first page.
   final VoidCallback onFirst;
+
+  /// Callback invoked when moving to the previous page.
   final VoidCallback onPrevious;
+
+  /// Callback invoked when moving to the next page.
   final VoidCallback onNext;
+
+  /// Callback invoked when jumping to the last page.
   final VoidCallback onLast;
+
+  /// Callback invoked with the target page entered in the page field.
   final ValueChanged<int> onGoToPage;
 
   @override
@@ -128,6 +147,7 @@ class _PageFieldState extends State<_PageField> {
     super.dispose();
   }
 
+  /// Parses [value] and submits a clamped page number, or restores the current page if invalid.
   void _submit(String value) {
     final page = int.tryParse(value);
 

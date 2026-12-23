@@ -7,8 +7,10 @@ import 'package:shikkanime_admin/models/episode/episode_release_model.dart';
 
 /// One platform release of an episode.
 class ReleaseBlock extends StatelessWidget {
+  /// Creates a block displaying [release], with an optional widget [key].
   const ReleaseBlock({super.key, required this.release});
 
+  /// Platform release metadata to display.
   final EpisodeReleaseModel release;
 
   @override

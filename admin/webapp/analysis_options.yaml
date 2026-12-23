@@ -9,6 +9,13 @@
 # packages, and plugins designed to encourage good coding practices.
 include: package:flutter_lints/flutter.yaml
 
+plugins:
+  dart_linter:
+    git:
+      url: https://github.com/Shikkanime/linter.git
+      ref: master
+      path: dart
+
 analyzer:
   exclude:
     - build/**

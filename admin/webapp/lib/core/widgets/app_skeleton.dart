@@ -7,6 +7,7 @@ import 'package:shimmer_animation/shimmer_animation.dart';
 /// `AppSkeleton` of the application v2: a screen keeps its final shape while the data arrives,
 /// instead of collapsing to a spinner and jumping once it is loaded.
 class AppSkeleton extends StatelessWidget {
+  /// Creates a shimmer placeholder with optional [key], [borderRadius], [width], and [height].
   const AppSkeleton({super.key, this.borderRadius, this.width, this.height});
 
   /// Radius of the block; square when absent.

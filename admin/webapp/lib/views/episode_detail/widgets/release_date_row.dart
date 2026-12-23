@@ -13,6 +13,7 @@ import 'package:shikkanime_admin/l10n/app_localizations.dart';
 /// with the platforms is the point of the override. Both callbacks stay disabled while
 /// [enabled] is `false`.
 class ReleaseDateRow extends StatefulWidget {
+  /// Creates a broadcast date row with [label], [releaseDateTime], [manual], [outOfSync], [enabled], [onSubmit], [onReset], and an optional widget [key].
   const ReleaseDateRow({
     super.key,
     required this.label,
@@ -24,10 +25,19 @@ class ReleaseDateRow extends StatefulWidget {
     required this.onReset,
   });
 
+  /// Field label rendered beside the broadcast date input.
   final String label;
+
+  /// Current broadcast timestamp displayed in the field.
   final DateTime releaseDateTime;
+
+  /// Whether the broadcast date is manually overridden.
   final bool manual;
+
+  /// Whether the automatic date differs from all platform releases.
   final bool outOfSync;
+
+  /// Whether date editing and release actions are interactive.
   final bool enabled;
 
   /// Pins a new broadcast date; returns `null` on success or the error to display.
@@ -101,6 +111,7 @@ class _ReleaseDateRowState extends State<ReleaseDateRow> {
     );
   }
 
+  /// Releases the manual broadcast date override and reports the outcome in a snackbar.
   Future<void> _release() async {
     final localizations = AppLocalizations.of(context)!;
     final error = await widget.onReset();

@@ -8,11 +8,13 @@ import 'package:shikkanime_admin/viewmodels/paged_view_model.dart';
 
 /// State of the catalog screen: the page displayed and the filters it is read with.
 class AnimeListViewModel extends PagedViewModel<AnimeSummaryModel> {
+  static const _searchDebounce = Duration(milliseconds: 300);
+
+  /// Creates an [AnimeListViewModel] backed by [_repository] with optional
+  /// initial [search] and [page].
   AnimeListViewModel(this._repository, {String? search, int page = 1})
     : _query = search?.trim() ?? '',
       super(initialPage: page);
-
-  static const _searchDebounce = Duration(milliseconds: 300);
 
   final AnimeRepository _repository;
 
@@ -25,7 +27,7 @@ class AnimeListViewModel extends PagedViewModel<AnimeSummaryModel> {
   /// Term currently sent to the API, empty when the catalog is not filtered.
   String get query => _query;
 
-  /// Sends the term to the API after a short debounce.
+  /// Sends the trimmed [value] to the API after a short debounce.
   ///
   /// The search runs in the database: filtering the loaded page in memory would answer a query
   /// the server answers with one indexed read, and would miss every row the page does not hold.

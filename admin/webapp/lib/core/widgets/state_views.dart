@@ -3,13 +3,17 @@ import 'package:shikkanime_admin/l10n/app_localizations.dart';
 
 /// Retryable failure of a screen that could not read the API.
 class ErrorStateView extends StatelessWidget {
+  /// Creates a retryable error view with [message], [onRetry], and an optional widget [key].
   const ErrorStateView({
     super.key,
     required this.message,
     required this.onRetry,
   });
 
+  /// Optional error detail displayed below the heading.
   final String? message;
+
+  /// Callback invoked when the administrator presses the retry button.
   final VoidCallback onRetry;
 
   @override
@@ -56,8 +60,10 @@ class ErrorStateView extends StatelessWidget {
 
 /// Placeholder of an empty collection.
 class EmptyStateView extends StatelessWidget {
+  /// Creates an empty-collection placeholder showing [message] with an optional widget [key].
   const EmptyStateView({super.key, required this.message});
 
+  /// Descriptive text centered in the view.
   final String message;
 
   @override

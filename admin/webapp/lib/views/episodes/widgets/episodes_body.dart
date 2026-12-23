@@ -9,6 +9,7 @@ import 'package:shikkanime_admin/views/episodes/widgets/release_row.dart';
 
 /// Body of the episode screen: skeleton, failure, empty state or the paged rows.
 class EpisodesBody extends StatelessWidget {
+  /// Creates an episodes list body backed by [viewModel], with an optional widget [key].
   const EpisodesBody({super.key, required this.viewModel});
 
   /// State of the release list displayed.

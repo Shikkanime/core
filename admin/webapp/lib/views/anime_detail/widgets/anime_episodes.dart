@@ -7,13 +7,17 @@ import 'package:shikkanime_admin/views/anime_detail/widgets/episode_row.dart';
 
 /// Episodes of an anime, with their loading, failure and empty states.
 class AnimeEpisodes extends StatelessWidget {
+  /// Creates an episodes section backed by [viewModel] and [onOpen], with an optional widget [key].
   const AnimeEpisodes({
     super.key,
     required this.viewModel,
     required this.onOpen,
   });
 
+  /// View model supplying the paged episodes and loading or error states.
   final AnimeDetailViewModel viewModel;
+
+  /// Callback invoked when the administrator selects an episode.
   final ValueChanged<EpisodeSummaryModel> onOpen;
 
   @override

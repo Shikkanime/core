@@ -14,7 +14,7 @@ import 'package:shikkanime_admin/views/episodes/widgets/bulk_release_date_previe
 /// optionally enable incremental weekly scheduling with gap awareness, inspect and manually adjust
 /// individual scheduled dates in a preview panel, and submit the resulting updates atomically.
 class BulkReleaseDateDialog extends StatelessWidget {
-  /// Creates a bulk release date modal for [episodes].
+  /// Creates a bulk release date modal for [episodes] using [onSubmit] and [pickDateTime], with an optional widget [key].
   const BulkReleaseDateDialog({
     super.key,
     required this.episodes,
@@ -50,6 +50,7 @@ class _BulkReleaseDateDialogContent extends StatelessWidget {
   final Future<String?> Function(Map<String, DateTime> updates) onSubmit;
   final DateTimePickerCallback pickDateTime;
 
+  /// Opens the date-time picker to choose the starting timestamp for [viewModel] in [context].
   Future<void> _pickBaseDateTime(
     BuildContext context,
     BulkReleaseDateDialogViewModel viewModel,
@@ -69,6 +70,7 @@ class _BulkReleaseDateDialogContent extends StatelessWidget {
     }
   }
 
+  /// Opens the date-time picker in [context] to override [entry] at [index] in [viewModel].
   Future<void> _pickEpisodeDateTime(
     BuildContext context,
     BulkReleaseDateDialogViewModel viewModel,
@@ -85,6 +87,7 @@ class _BulkReleaseDateDialogContent extends StatelessWidget {
     }
   }
 
+  /// Submits the scheduled updates from [viewModel] and closes the dialog in [context] on success.
   Future<void> _submit(
     BuildContext context,
     BulkReleaseDateDialogViewModel viewModel,
@@ -96,6 +99,7 @@ class _BulkReleaseDateDialogContent extends StatelessWidget {
     }
   }
 
+  /// Builds the modal header with title and close button using [context], [theme], [localizations], and [viewModel].
   Widget _buildHeader(
     BuildContext context,
     ThemeData theme,
@@ -122,6 +126,7 @@ class _BulkReleaseDateDialogContent extends StatelessWidget {
     ),
   );
 
+  /// Builds the bulk date configuration form using [context], [theme], [localizations], and [viewModel].
   Widget _buildForm(
     BuildContext context,
     ThemeData theme,
@@ -182,6 +187,7 @@ class _BulkReleaseDateDialogContent extends StatelessWidget {
     ),
   );
 
+  /// Builds the dialog action footer with cancel and save controls using [context], [localizations], and [viewModel].
   Widget _buildFooter(
     BuildContext context,
     AppLocalizations localizations,

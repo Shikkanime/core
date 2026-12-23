@@ -1,3 +1,4 @@
+/// Environment-backed configuration values for the administration app.
 abstract final class EnvConfig {
   /// Base URL of the administration API.
   ///

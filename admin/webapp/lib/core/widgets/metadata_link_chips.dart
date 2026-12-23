@@ -10,8 +10,10 @@ import 'package:url_launcher/url_launcher.dart';
 /// compare the stored data with the editorial record. Unlike the streaming platform chips, these
 /// links carry no release information: they only identify the metadata entry.
 class MetadataLinkChips extends StatelessWidget {
+  /// Creates external metadata link chips for [links] with an optional widget [key].
   const MetadataLinkChips({super.key, required this.links});
 
+  /// Metadata entries rendered as external link chips.
   final List<MetadataLinkModel> links;
 
   @override

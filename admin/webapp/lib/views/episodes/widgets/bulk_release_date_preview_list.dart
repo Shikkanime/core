@@ -8,7 +8,7 @@ import 'package:shikkanime_admin/views/episodes/widgets/bulk_release_date_previe
 /// Pairs a header bar—including a reset button whenever at least one manual override exists—with
 /// one [BulkReleaseDatePreviewRow] per scheduled episode.
 class BulkReleaseDatePreviewList extends StatelessWidget {
-  /// Creates a preview list for [schedule].
+  /// Creates a preview list for [schedule] with [hasManualOverrides], [enabled], [onEditEpisodeDate], [onResetOverrides], and an optional widget [key].
   const BulkReleaseDatePreviewList({
     super.key,
     required this.schedule,

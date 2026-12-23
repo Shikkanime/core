@@ -9,11 +9,16 @@ import 'package:shikkanime_admin/router/app_router.dart';
 /// the recent releases and the settings are one click away, and the selected entry follows the
 /// URL so a reload or a shared link highlights the right one.
 class AdminShell extends StatelessWidget {
+  /// Creates the shell framing [child] for the current [location] with an optional widget [key].
   const AdminShell({super.key, required this.location, required this.child});
 
+  /// Active route location used to highlight the selected navigation entry.
   final String location;
+
+  /// Screen rendered beside the navigation rail.
   final Widget child;
 
+  /// Returns the navigation rail index matching [location].
   int get _selectedIndex {
     if (location.startsWith(Routes.episodes)) return 1;
     if (location.startsWith(Routes.settings)) return 2;
@@ -21,6 +26,7 @@ class AdminShell extends StatelessWidget {
     return 0;
   }
 
+  /// Navigates within [context] to the route corresponding to rail [index].
   void _navigate(BuildContext context, int index) {
     context.go(switch (index) {
       1 => Routes.episodes,
