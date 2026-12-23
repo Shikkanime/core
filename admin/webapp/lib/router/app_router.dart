@@ -6,12 +6,14 @@ import 'package:shikkanime_admin/repositories/anime_repository.dart';
 import 'package:shikkanime_admin/repositories/episode_repository.dart';
 import 'package:shikkanime_admin/viewmodels/anime_detail_view_model.dart';
 import 'package:shikkanime_admin/viewmodels/anime_list_view_model.dart';
+import 'package:shikkanime_admin/viewmodels/auth_view_model.dart';
 import 'package:shikkanime_admin/viewmodels/episode_detail_view_model.dart';
 import 'package:shikkanime_admin/viewmodels/latest_episodes_view_model.dart';
 import 'package:shikkanime_admin/views/anime_detail/anime_detail_view.dart';
 import 'package:shikkanime_admin/views/anime_list/anime_list_view.dart';
 import 'package:shikkanime_admin/views/episode_detail/episode_detail_view.dart';
 import 'package:shikkanime_admin/views/episodes/episodes_view.dart';
+import 'package:shikkanime_admin/views/login/login_view.dart';
 import 'package:shikkanime_admin/views/settings/settings_view.dart';
 import 'package:shikkanime_admin/views/shell/admin_shell.dart';
 
@@ -21,6 +23,9 @@ import 'package:shikkanime_admin/views/shell/admin_shell.dart';
 /// the same view, and `push` keeps the previous page — with its state — underneath a detail
 /// screen: an anime is `/animes/<id>` and an episode `/episodes/<id>`, whichever list opened it.
 abstract final class Routes {
+  /// Path of the administrator sign-in screen.
+  static const login = '/login';
+
   /// Path of the anime catalog list screen.
   static const animes = '/animes';
 
@@ -32,7 +37,6 @@ abstract final class Routes {
 
   /// Returns the detail route path for the anime identified by [id].
   static String anime(String id) => '$animes/$id';
-
 
   /// Returns the detail route path for the episode identified by [episodeId].
   static String episode(String episodeId) => '$episodes/$episodeId';
@@ -59,16 +63,40 @@ Widget _detailTransition(
   );
 }
 
-/// Builds the router of the administration.
-///
-/// The list screens read their filters from the query string, so a page or a search is part of the
-/// address and survives a reload. The detail screens take the identifier from the path and use the
-/// pushed row only as the title placeholder shown before the data arrives.
-///
-/// The tab screens switch without animation — the navigation rail already shows the change —
-/// while the detail screens open with a dialog-like transition since they are pushed on top of
-/// a list.
-GoRouter createRouter() {
+/// Returns whether [target] is a safe relative redirect destination outside login.
+bool _isSafeRedirectTarget(String? target) {
+  if (target == null || !target.startsWith('/') || target.startsWith('//')) {
+    return false;
+  }
+  return !target.startsWith(Routes.login);
+}
+
+/// Computes the redirect destination based on [authViewModel] state and [state].
+String? _authRedirect(AuthViewModel authViewModel, GoRouterState state) {
+  final isLoggingIn = state.matchedLocation == Routes.login;
+  final isAuthenticated = authViewModel.isAuthenticated;
+
+  if (!isAuthenticated && !isLoggingIn) {
+    final target = state.uri.toString();
+    if (target.isEmpty || target == Routes.animes) {
+      return Routes.login;
+    }
+    return Uri(
+      path: Routes.login,
+      queryParameters: {'from': target},
+    ).toString();
+  }
+
+  if (isAuthenticated && isLoggingIn) {
+    final from = state.uri.queryParameters['from'];
+    return _isSafeRedirectTarget(from) ? from : Routes.animes;
+  }
+
+  return null;
+}
+
+/// Builds the router of the administration using [authViewModel] for guards.
+GoRouter createRouter(AuthViewModel authViewModel) {
   // Pushed detail screens must appear in the address bar: without this flag the router
   // reports the base route (`/animes`) to the platform after a `push`, so the URL never
   // changes, a reload loses the detail and a shared link cannot reach it.
@@ -76,7 +104,14 @@ GoRouter createRouter() {
 
   return GoRouter(
     initialLocation: Routes.animes,
+    refreshListenable: authViewModel,
+    redirect: (context, state) => _authRedirect(authViewModel, state),
     routes: [
+      GoRoute(
+        path: Routes.login,
+        pageBuilder: (context, state) =>
+            NoTransitionPage(key: state.pageKey, child: const LoginView()),
+      ),
       ShellRoute(
         builder: (context, state, child) =>
             AdminShell(location: state.uri.path, child: child),

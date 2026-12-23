@@ -5,6 +5,7 @@ import fr.shikkanime.database.services.ImageService
 import fr.shikkanime.ktor.*
 import fr.shikkanime.ktor.dtos.ErrorMessageDto
 import fr.shikkanime.ktor.dtos.MessageDto
+import fr.shikkanime.ktor.security.Public
 import fr.shikkanime.media.cache.ImageProxyService
 import fr.shikkanime.media.cache.imageVersionHash
 import io.ktor.http.*
@@ -31,6 +32,7 @@ private fun matchesIfNoneMatch(header: String?, expectedEtag: String): Boolean =
  * On-demand image proxy controller serving artwork converted to the target cache format.
  */
 @Suppress("unused")
+@Public
 @RestController("/v1/images")
 @Single(binds = [IController::class])
 class ImageController(

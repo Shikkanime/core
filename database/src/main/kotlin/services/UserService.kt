@@ -3,6 +3,7 @@ package fr.shikkanime.database.services
 import fr.shikkanime.exposed.Transactional
 import fr.shikkanime.models.User
 import fr.shikkanime.models.UserRole
+import kotlin.uuid.Uuid
 
 /**
  * Business port of the user accounts, the only way applications reach them.
@@ -11,6 +12,15 @@ import fr.shikkanime.models.UserRole
  * [passwordMatches] is the single verification entry point.
  */
 interface UserService {
+    /**
+     * Finds a user by its identifier.
+     *
+     * @param id unique identifier of the user.
+     * @return the matching user, or `null` when it is not known yet.
+     */
+    @Transactional
+    fun findById(id: Uuid): User?
+
     /**
      * Finds a user by its username.
      *

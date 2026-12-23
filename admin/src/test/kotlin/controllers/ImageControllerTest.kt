@@ -1,15 +1,19 @@
 package fr.shikkanime.admin.controllers
 
+import fr.shikkanime.admin.security.AdminPrincipal
 import fr.shikkanime.database.builders.impl.ImageMockKBuilder
 import fr.shikkanime.database.services.ImageService
 import fr.shikkanime.ktor.ControllerBinder
 import fr.shikkanime.ktor.configureDefaultModules
+import fr.shikkanime.ktor.security.SecurityPolicy
+import fr.shikkanime.ktor.security.configureSecurity
 import fr.shikkanime.media.ImageFormat
 import fr.shikkanime.media.cache.ImageProxyConfig
 import fr.shikkanime.media.cache.ImageProxyService
 import fr.shikkanime.media.cache.ImageSourceFetcher
 import fr.shikkanime.media.cache.imageVersionHash
 import fr.shikkanime.models.ImageType
+import fr.shikkanime.models.UserRole
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -45,6 +49,22 @@ class ImageControllerTest {
     lateinit var tempDir: Path
 
     private fun Application.registerController(proxy: ImageProxyService) {
+        val adminId = Uuid.random()
+        configureSecurity {
+            defaultPolicy = SecurityPolicy.AUTHENTICATED
+            defaultRoles = setOf(UserRole.ADMIN.name)
+            custom("test") {
+                authenticate {
+                    AdminPrincipal(
+                        subject = adminId.toString(),
+                        roles = setOf(UserRole.ADMIN.name),
+                        provider = "test",
+                        userId = adminId,
+                        username = "admin"
+                    )
+                }
+            }
+        }
         routing {
             ControllerBinder.register(this, listOf(ImageController(imageService, proxy)))
         }

@@ -7,6 +7,7 @@ import fr.shikkanime.models.User
 import fr.shikkanime.models.UserRole
 import org.jetbrains.exposed.v1.crypt.hash
 import org.koin.core.annotation.Single
+import kotlin.uuid.Uuid
 
 /**
  * Returns `true` when the receiver carries no byte.
@@ -22,6 +23,9 @@ private fun ByteArray?.isNullOrEmpty(): Boolean =
 @Suppress("unused")
 @Single(binds = [UserService::class])
 internal class UserServiceImpl(private val userRepository: UserRepository) : UserService {
+    override fun findById(id: Uuid): User? =
+        userRepository.findModelById(id)
+
     override fun findByUsername(username: String): User? =
         userRepository.findByUsername(username)
 

@@ -213,5 +213,26 @@
         "type": "int"
       }
     }
+  },
+  "loginTitle": "Sign in",
+  "loginSubtitle": "Sign in with your administrator account to manage the catalog.",
+  "username": "Username",
+  "password": "Password",
+  "usernameRequired": "Username is required",
+  "passwordRequired": "Password is required",
+  "signIn": "Sign in",
+  "signOut": "Sign out",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "invalidCredentials": "Invalid username or password",
+  "sessionExpired": "Your session has expired. Please sign in again.",
+  "loginFailed": "Unable to sign in. Please try again.",
+  "signedInAs": "Signed in as {username}",
+  "@signedInAs": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
   }
 }

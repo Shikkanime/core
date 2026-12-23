@@ -6,6 +6,7 @@ import fr.shikkanime.database.services.EpisodeService
 import fr.shikkanime.ktor.*
 import fr.shikkanime.ktor.dtos.ErrorMessageDto
 import fr.shikkanime.ktor.dtos.MessageDto
+import fr.shikkanime.ktor.security.Public
 import fr.shikkanime.models.EpisodeWithChildren
 import org.koin.core.annotation.Single
 import kotlin.uuid.Uuid
@@ -14,6 +15,7 @@ import kotlin.uuid.Uuid
  * Read-only REST API on the stored episode aggregates.
  */
 @Suppress("unused")
+@Public
 @RestController("/v1/episodes")
 @Single(binds = [IController::class])
 class EpisodeController(
