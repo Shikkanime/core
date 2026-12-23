@@ -71,12 +71,13 @@ class PagedResult<T> {
   decodes its answer into `PagedResult<AnimeSummaryModel>` with a single `PagedResult.fromJson(data,
   AnimeSummaryModel.fromJson)`, and a `PagedViewModel` consumes it as is.
 
-## Protobuf schemas, generated from the models
+## Binary serialization (`binary_serializable`)
 
-Every model mirroring a Kotlin DTO carries `@ProtoMessage()`; `protoSchemaBuilder`
-(`lib/core/network/proto/builder.dart`, registered in `build.yaml`) then generates
-`<model>.proto.dart` next to the model, holding a `const <model>ProtoSchema` for `decodeProtobuf`.
-`dart run build_runner build` regenerates them with the `*.g.dart` files.
+Every model mirroring a Kotlin DTO carries
+`@BinarySerializable(createToProtobuf: false, createToCbor: false)` (and
+`genericArgumentFactories: true` on `PagedResult<T>`). `build_runner` generates direct single-pass
+`_$ModelFromProtobuf` and `_$ModelFromCbor` decoders into the shared `*.g.dart` part file alongside
+`json_serializable`, from the `Shikkanime/binary-serializable` repository.
 
 - Field numbers follow the `kotlinx.serialization` convention: declaration order, starting at 1.
   The Dart model must declare its fields in the same order as the Kotlin DTO — or annotate
@@ -86,23 +87,10 @@ Every model mirroring a Kotlin DTO carries `@ProtoMessage()`; `protoSchemaBuilde
   Kotlin declaration order — either by declaration order or by ranking **every** constant with
   `@ProtoOrder(n)`. Each enum ends with an `unknown` constant, wired through
   `@JsonKey(unknownEnumValue: …)`, so a value added on the server degrades to `unknown` instead of
-  failing the parse; the generator excludes `unknown` from the Protobuf `enumValues`.
-- Nested models become `ProtoKind.message` automatically; the generated file imports their schema.
-- `lib/core/network/schemas.dart` exports every generated schema and holds **one**
-  `pageSchema(ProtoSchema element)` builder, used by every paged endpoint:
-
-```dart
-ProtoSchema pageSchema(ProtoSchema element) => ProtoSchema({
-  1: ProtoField('data', ProtoKind.message, repeated: true, message: element),
-  2: ProtoField('page', ProtoKind.integer),
-  3: ProtoField('size', ProtoKind.integer),
-  4: ProtoField('totalPages', ProtoKind.integer),
-  5: ProtoField('totalElements', ProtoKind.integer),
-});
-```
-
-  A new endpoint annotates its model and reuses `pageSchema`; the four pagination fields are
-  written once, exactly like the Kotlin `PageDto`.
+  failing the parse; the generator excludes `unknown` from the Protobuf wire values.
+- `ResponseDecoder<T>` (`lib/core/network/response_decoder.dart`) bundles `fromJson`,
+  `fromProtobuf`, and `fromCbor`; `ResponseDecoder.paged(...)` wraps any element decoder for
+  `PagedResult<T>`.
 
 ## Paged view models
 

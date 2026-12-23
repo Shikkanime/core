@@ -1,14 +1,17 @@
+import 'dart:typed_data';
+
+import 'package:binary_annotation/binary_annotation.dart';
 import 'package:json_annotation/json_annotation.dart';
-import 'package:shikkanime_admin/core/network/proto/annotations.dart';
 import 'package:shikkanime_admin/models/enums/metadata_platform.dart';
 
 part 'metadata_link_model.g.dart';
 
 /// Link of a stored anime or episode to its entry on an external metadata platform
 /// (AniList, MyAnimeList, AniDB).
-@ProtoMessage()
+@BinarySerializable(createToProtobuf: false, createToCbor: false)
 @JsonSerializable(createToJson: false)
 class MetadataLinkModel {
+  /// External metadata platform hosting the linked entry.
   @JsonKey(unknownEnumValue: MetadataPlatform.unknown)
   final MetadataPlatform platform;
 
@@ -22,10 +25,20 @@ class MetadataLinkModel {
   /// Identifier of the parent anime entry on the platform, for episode links.
   final String? platformAnimeId;
 
+  /// Creates a [MetadataLinkModel] for [platform] with [platformId] and optional [platformAnimeId].
   const MetadataLinkModel(this.platform, this.platformId, this.platformAnimeId);
 
+  /// Decodes a [MetadataLinkModel] from a decoded [json] map.
   factory MetadataLinkModel.fromJson(Map<String, dynamic> json) =>
       _$MetadataLinkModelFromJson(json);
+
+  /// Decodes a [MetadataLinkModel] directly from Protobuf [bytes].
+  factory MetadataLinkModel.fromProtobuf(Uint8List bytes) =>
+      _$MetadataLinkModelFromProtobuf(bytes);
+
+  /// Decodes a [MetadataLinkModel] directly from CBOR [bytes].
+  factory MetadataLinkModel.fromCbor(Uint8List bytes) =>
+      _$MetadataLinkModelFromCbor(bytes);
 
   /// Whether this link targets an episode entry rather than the anime entry itself.
   bool get isEpisodeLink => platformAnimeId != null;
@@ -69,8 +82,9 @@ class MetadataLinkModel {
     };
   }
 
-  /// MyAnimeList episode URL built from the composite `"{animeId}/{episodeNumber}"`
-  /// identifier, or null when the episode number cannot be parsed.
+  /// Builds a MyAnimeList episode URL for [animeId] from the composite
+  /// `"{animeId}/{episodeNumber}"` identifier, or `null` when the episode
+  /// number cannot be parsed.
   String? _malEpisodeUrl(String animeId) {
     final separator = platformId.indexOf('/');
     if (separator < 0) return null;

@@ -1,21 +1,21 @@
 import 'dart:convert';
 
-import 'package:cbor/simple.dart';
 import 'package:http/http.dart' as http;
 import 'package:shikkanime_admin/core/config/env_config.dart';
 import 'package:shikkanime_admin/core/network/api_result.dart';
-import 'package:shikkanime_admin/core/network/cbor_decoder.dart';
-import 'package:shikkanime_admin/core/network/protobuf_decoder.dart';
+import 'package:shikkanime_admin/core/network/response_decoder.dart';
 import 'package:shikkanime_admin/core/settings/response_format.dart';
 import 'package:shikkanime_admin/viewmodels/settings_view_model.dart';
 
 /// Single entry point to the administration API.
 ///
 /// Builds the URI from [EnvConfig.apiBaseUrl], enforces [timeout], checks the status and decodes
-/// the body with the format selected in [SettingsViewModel]: JSON, Protobuf or CBOR. The decoded
-/// value keeps the map shape the models already parse, whatever the transport. Write requests
-/// always send a JSON body; the selected format only drives the response decoding.
+/// responses directly into typed models using the format selected in [SettingsViewModel]: JSON,
+/// Protobuf, or CBOR. Write requests always send a JSON body.
 class HttpClient {
+  /// Creates an [HttpClient] configured with [_settings] and optional overrides.
+  ///
+  /// Allows overriding [client], [baseUrl], and [timeout].
   HttpClient(
     this._settings, {
     http.Client? client,
@@ -27,8 +27,11 @@ class HttpClient {
   final SettingsViewModel _settings;
   final http.Client _client;
   final String _baseUrl;
+
+  /// Request timeout applied to every HTTP call.
   final Duration timeout;
 
+  /// Builds the target request URI from [endpoint] and optional [queryParameters].
   Uri _buildUri(String endpoint, [Map<String, Object>? queryParameters]) {
     final baseUri = Uri.parse('$_baseUrl/$endpoint');
 
@@ -43,34 +46,37 @@ class HttpClient {
     );
   }
 
-  ApiResult<T> _parseBody<T>(http.Response response, ProtoSchema? protoSchema) {
+  /// Decodes the body of [response] using [decoder] according to the active wire format.
+  ApiResult<T> _parseBody<T>(
+    http.Response response,
+    ResponseDecoder<T>? decoder,
+  ) {
     try {
-      final decoded = switch (_settings.format) {
-        ResponseFormat.json => jsonDecode(utf8.decode(response.bodyBytes)),
-        ResponseFormat.cbor => normalizeCbor(cbor.decode(response.bodyBytes)),
-        ResponseFormat.protobuf => _decodeProtobuf(response, protoSchema),
-      };
+      if (decoder != null) {
+        final decoded = switch (_settings.format) {
+          ResponseFormat.json => decoder.fromJson(
+            jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+          ),
+          ResponseFormat.protobuf => decoder.fromProtobuf(response.bodyBytes),
+          ResponseFormat.cbor => decoder.fromCbor(response.bodyBytes),
+        };
+        return ApiSuccess<T>(decoded);
+      }
 
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is! T) {
         return ApiFailure(
           'Invalid response type: expected $T, got ${decoded.runtimeType}',
         );
       }
 
-      return ApiSuccess(decoded);
+      return ApiSuccess<T>(decoded);
     } on Exception catch (error) {
       return ApiFailure('Invalid ${_settings.format.name} response: $error');
     }
   }
 
-  dynamic _decodeProtobuf(http.Response response, ProtoSchema? protoSchema) {
-    if (protoSchema == null) {
-      throw const FormatException('Protobuf response without a schema');
-    }
-
-    return decodeProtobuf(response.bodyBytes, protoSchema);
-  }
-
+  /// Dispatches an HTTP [method] request to [uri] with format headers and optional JSON [body].
   Future<http.Response> _send(
     String method,
     Uri uri, {
@@ -89,12 +95,13 @@ class HttpClient {
     }.timeout(timeout);
   }
 
+  /// Executes an HTTP [method] request for [endpoint] and decodes the response with [decoder].
   Future<ApiResult<T>> _request<T>(
     String method,
     String endpoint, {
     Map<String, Object>? queryParameters,
     Map<String, dynamic>? body,
-    ProtoSchema? protoSchema,
+    ResponseDecoder<T>? decoder,
   }) async {
     final uri = _buildUri(endpoint, queryParameters);
 
@@ -105,35 +112,45 @@ class HttpClient {
         return ApiFailure(response.reasonPhrase, response.statusCode);
       }
 
-      return _parseBody<T>(response, protoSchema);
+      return _parseBody<T>(response, decoder);
     } on Exception catch (error) {
       return ApiFailure(error.toString());
     }
   }
 
-  /// Sends a GET request and decodes the response.
+  /// Sends a GET request to [endpoint] with optional [queryParameters] and decodes with [decoder].
   Future<ApiResult<T>> get<T>(
     String endpoint, {
     Map<String, Object>? queryParameters,
-    ProtoSchema? protoSchema,
+    ResponseDecoder<T>? decoder,
   }) => _request<T>(
     'GET',
     endpoint,
     queryParameters: queryParameters,
-    protoSchema: protoSchema,
+    decoder: decoder,
   );
 
-  /// Sends a PATCH request with a JSON body and decodes the response.
+  /// Sends a PATCH request to [endpoint] with a JSON [body] and decodes with [decoder].
   Future<ApiResult<T>> patch<T>(
     String endpoint, {
     Map<String, dynamic>? body,
-    ProtoSchema? protoSchema,
-  }) => _request<T>('PATCH', endpoint, body: body, protoSchema: protoSchema);
+    ResponseDecoder<T>? decoder,
+  }) => _request<T>(
+    'PATCH',
+    endpoint,
+    body: body,
+    decoder: decoder,
+  );
 
-  /// Sends a POST request with an optional JSON body and decodes the response.
+  /// Sends a POST request to [endpoint] with an optional JSON [body] and decodes with [decoder].
   Future<ApiResult<T>> post<T>(
     String endpoint, {
     Map<String, dynamic>? body,
-    ProtoSchema? protoSchema,
-  }) => _request<T>('POST', endpoint, body: body, protoSchema: protoSchema);
+    ResponseDecoder<T>? decoder,
+  }) => _request<T>(
+    'POST',
+    endpoint,
+    body: body,
+    decoder: decoder,
+  );
 }
