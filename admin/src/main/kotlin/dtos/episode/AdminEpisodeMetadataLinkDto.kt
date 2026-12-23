@@ -23,8 +23,6 @@ data class AdminEpisodeMetadataLinkDto(
  *
  * @receiver stored link between an episode and a metadata platform.
  * @return the administration view of this link.
- * @see [AdminEpisodeMetadataLinkDto]
- * @see [EpisodeMetadataLink]
  */
 fun EpisodeMetadataLink.toAdminDto(): AdminEpisodeMetadataLinkDto =
     AdminEpisodeMetadataLinkDto(

@@ -26,7 +26,6 @@ data class PlatformAnimeLocalization(
      * it just saved, exactly once.
      *
      * @return the [AnimeLocalization] to pass to the persistence.
-     * @see [AnimeLocalization]
      */
     fun toModel(): AnimeLocalization =
         AnimeLocalization(

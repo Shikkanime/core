@@ -32,63 +32,77 @@ class CrunchyrollPlatformLiveTest {
             GlobalContext.getOrNull() ?: bootstrap()
         }
 
-        private fun assumeLiveTestsEnabled() =
+        private fun assumeLiveTestsEnabled() {
             assumeTrue(
                 System.getenv("RUN_CRUNCHYROLL_LIVE_TESTS") == "true",
                 "live tests disabled: set RUN_CRUNCHYROLL_LIVE_TESTS=true to run them"
             )
+        }
     }
 
     @Test
     @DisplayName("should harvest the latest episodes from the real Crunchyroll API")
-    fun shouldHarvestTheLatestEpisodesFromTheRealCrunchyrollApi() = runTest {
-        // Given
-        assumeLiveTestsEnabled()
-        val platform = CrunchyrollPlatform(client = SmartHttpClient())
+    fun `should harvest the latest episodes from the real Crunchyroll API`() =
+        runTest {
+            // Given
+            assumeLiveTestsEnabled()
+            val platform = CrunchyrollPlatform(client = SmartHttpClient())
 
-        // When
-        val harvest = platform.fetchLatestEpisodes()
+            // When
+            val harvest = platform.fetchLatestEpisodes()
 
-        // Then
-        println("hasChanged=${harvest.hasChanged}, episodes=${harvest.data.size}")
-        harvest.data.take(5).forEach {
-            println("- ${it.id} | ${it.anime.localizations.single().title} | ${it.number} | ${it.audioLocales}")
+            // Then
+            println("hasChanged=${harvest.hasChanged}, episodes=${harvest.data.size}")
+            harvest.data
+                .take(5)
+                .forEach {
+                    println(
+                        "- ${it.id} | ${it.anime.localizations.single().title} | " +
+                            "${it.number} | ${it.audioLocales}"
+                    )
+                }
+            assertTrue(harvest.data.isNotEmpty(), "no episode harvested from the real API")
         }
-        assertTrue(harvest.data.isNotEmpty(), "no episode harvested from the real API")
-    }
 
     @Test
     @DisplayName("should persist the harvested episodes through the real application bootstrap")
-    fun shouldPersistTheHarvestedEpisodesThroughTheRealApplicationBootstrap() = runTest {
-        // Given: a fresh database and the platform resolved by the real dependency injection
-        assumeLiveTestsEnabled()
-        freshDatabase()
-        val platform = koin.get<CrunchyrollPlatform>()
+    fun `should persist the harvested episodes through the real application bootstrap`() =
+        runTest {
+            // Given: a fresh database and the platform resolved by the real dependency injection
+            assumeLiveTestsEnabled()
+            freshDatabase()
+            val platform = koin.get<CrunchyrollPlatform>()
 
-        // When: the harvest of the real API goes through the ingestion service
-        val harvest = platform.fetchLatestEpisodes()
-        val saved = koin.get<HarvestIngestionService>().saveAll(listOf(harvest))
+            // When: the harvest of the real API goes through the ingestion service
+            val harvest = platform.fetchLatestEpisodes()
+            val saved = koin.get<HarvestIngestionService>()
+                .saveAll(listOf(harvest))
 
-        // Then: the harvested animes are persisted and readable back
-        println("saved=$saved animes")
-        assertTrue(saved > 0, "no anime persisted from the real harvest")
+            // Then: the harvested animes are persisted and readable back
+            println("saved=$saved animes")
+            assertTrue(saved > 0, "no anime persisted from the real harvest")
 
-        val stored = koin.get<AnimeService>().findAll()
-        assertTrue(stored.isNotEmpty(), "no anime readable from the database")
-        stored.take(5).forEach {
-            println("- ${it.anime.id} | ${it.localizations.single().title} | ${it.platforms.size} platform(s)")
+            val stored = koin.get<AnimeService>()
+                .findAll()
+            assertTrue(stored.isNotEmpty(), "no anime readable from the database")
+            stored.take(5)
+                .forEach {
+                    println(
+                        "- ${it.anime.id} | ${it.localizations.single().title} | " +
+                            "${it.platforms.size} platform(s)"
+                    )
+                }
         }
-    }
 
     /**
      * Boots one fresh in-memory database for a single test.
      *
      * @return the connected database manager, with its schema initialized.
-     * @see [DatabaseManager]
      */
     private fun freshDatabase(): DatabaseManager =
-        DatabaseManager("jdbc:h2:mem:${Uuid.random()};DB_CLOSE_DELAY=-1").apply {
-            databaseWrapper.connect()
-            databaseWrapper.initializeSchema()
-        }
+        DatabaseManager("jdbc:h2:mem:${Uuid.random()};DB_CLOSE_DELAY=-1")
+            .apply {
+                databaseWrapper.connect()
+                databaseWrapper.initializeSchema()
+            }
 }

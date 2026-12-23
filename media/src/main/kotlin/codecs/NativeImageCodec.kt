@@ -11,9 +11,6 @@ import java.awt.image.BufferedImage
  *
  * Adding a new image format (such as AVIF) only requires implementing this interface and wiring a
  * thin `ImageReaderSpi` / `ImageWriterSpi` pair in `META-INF/services/`.
- *
- * @see [WebPNativeCodec]
- * @see [ImageFormat]
  */
 interface NativeImageCodec {
     val format: ImageFormat
@@ -44,7 +41,6 @@ interface NativeImageCodec {
      *
      * @param bytes The complete encoded image payload.
      * @return Validated [ImageDimensions] of the image.
-     * @see [ImageDimensions]
      */
     fun probeDimensions(bytes: ByteArray): ImageDimensions
 

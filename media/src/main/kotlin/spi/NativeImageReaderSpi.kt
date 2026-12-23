@@ -23,8 +23,6 @@ import javax.imageio.stream.ImageInputStream
  * @param codec The native codec used to probe and decode matching streams.
  * @param readerClassName Fully-qualified [ImageReader] implementation class name.
  * @param writerSpiNames Optional matching [javax.imageio.spi.ImageWriterSpi] class names.
- * @see [NativeImageCodec]
- * @see [WebPImageReaderSpi]
  */
 abstract class NativeImageReaderSpi(
     private val codec: NativeImageCodec,
@@ -76,7 +74,6 @@ abstract class NativeImageReaderSpi(
      * @param stream Source [ImageInputStream] positioned at the stream start.
      * @param buffer Destination byte array to fill.
      * @return Total number of bytes read into [buffer].
-     * @see [canDecodeInput]
      */
     private fun readUpTo(stream: ImageInputStream, buffer: ByteArray): Int {
         var total = 0
@@ -95,8 +92,6 @@ abstract class NativeImageReaderSpi(
  *
  * @param originatingProvider The [ImageReaderSpi] that instantiated this reader.
  * @param codec The native codec backing decoding operations.
- * @see [NativeImageReaderSpi]
- * @see [NativeImageCodec]
  */
 internal class NativeImageReader(
     originatingProvider: ImageReaderSpi,
@@ -130,7 +125,8 @@ internal class NativeImageReader(
         checkImageIndex(imageIndex)
         return mutableListOf(
             ImageTypeSpecifier.createFromBufferedImageType(BufferedImage.TYPE_INT_ARGB)
-        ).iterator()
+        )
+            .iterator()
     }
 
     override fun getStreamMetadata(): IIOMetadata? =
@@ -143,7 +139,8 @@ internal class NativeImageReader(
 
     override fun read(imageIndex: Int, param: ImageReadParam?): BufferedImage {
         checkImageIndex(imageIndex)
-        val decoded = cachedImage ?: codec.decode(readInputBytes()).also { cachedImage = it }
+        val decoded = cachedImage ?: codec.decode(readInputBytes())
+            .also { cachedImage = it }
         val destination = param?.destination ?: return decoded
 
         val graphics = destination.createGraphics()
@@ -170,17 +167,16 @@ internal class NativeImageReader(
      * Reads and caches the probed dimensions of the current input stream.
      *
      * @return The [ImageDimensions] reported by the native codec.
-     * @see [NativeImageCodec.probeDimensions]
      */
     private fun probeCachedDimensions(): ImageDimensions =
-        cachedDimensions ?: codec.probeDimensions(readInputBytes()).also { cachedDimensions = it }
+        cachedDimensions ?: codec.probeDimensions(readInputBytes())
+            .also { cachedDimensions = it }
 
     /**
      * Reads the current [ImageInputStream] into memory while enforcing [MAX_INPUT_BYTES].
      *
      * @return The complete encoded bytes of the input stream.
      * @throws IOException If the input exceeds [MAX_INPUT_BYTES] or fails to read.
-     * @see [MAX_INPUT_BYTES]
      */
     private fun readInputBytes(): ByteArray {
         cachedBytes?.let { return it }
@@ -201,6 +197,7 @@ internal class NativeImageReader(
             out.write(buffer, 0, read)
         }
 
-        return out.toByteArray().also { cachedBytes = it }
+        return out.toByteArray()
+            .also { cachedBytes = it }
     }
 }

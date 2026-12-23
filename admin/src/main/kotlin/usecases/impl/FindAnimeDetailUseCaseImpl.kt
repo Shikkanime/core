@@ -19,9 +19,10 @@ class FindAnimeDetailUseCaseImpl(
         val anime = animeService.findById(id) ?: return null
 
         // Resolve the metadata platform links of this anime for the detail view
-        val metadataLinks = animeMetadataLinkService
-            .findAllByAnimeIds(listOf(id))[id].orEmpty()
+        val metadataLinks = animeMetadataLinkService.findAllByAnimeIds(listOf(id))[id]
+            .orEmpty()
 
-        return AnimeWithMetadataLinks(anime, metadataLinks).toAdminDetailDto()
+        return AnimeWithMetadataLinks(anime, metadataLinks)
+            .toAdminDetailDto()
     }
 }

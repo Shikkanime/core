@@ -10,6 +10,10 @@ import kotlin.math.abs
  * French stored title and a romaji external title are compared on their common shape.
  */
 object TitleMatcher {
+    private const val CONTAINMENT_SCORE = 0.8
+    private const val MIN_CONTAINMENT_WORDS = 2
+    private const val LEVENSHTEIN_CEILING = 0.99
+
     /**
      * Scores how well [candidate] matches [query], from 0.0 (no relation) to 1.0 (same title).
      *
@@ -22,7 +26,8 @@ object TitleMatcher {
      */
     fun score(candidate: String, query: String): Double {
         val fast = scoreFast(candidate, query)
-        if (fast >= LEVENSHTEIN_CEILING) return fast
+        if (fast >= LEVENSHTEIN_CEILING)
+            return fast
 
         val a = comparableTitle(candidate)
         val b = comparableTitle(query)
@@ -44,22 +49,27 @@ object TitleMatcher {
     fun scoreFast(candidate: String, query: String): Double {
         val a = comparableTitle(candidate)
         val b = comparableTitle(query)
-        if (a.isBlank() || b.isBlank()) return 0.0
-        if (a == b) return 1.0
+        if (a.isBlank() || b.isBlank())
+            return 0.0
+        if (a == b)
+            return 1.0
 
         // A single-word title contained in a longer one ("Keroro" in "Sergent Keroro") is too
         // weak to score high: different franchise entries share such words constantly.
         if ((a.contains(b) || b.contains(a)) &&
             minOf(wordCount(a), wordCount(b)) >= MIN_CONTAINMENT_WORDS
-        ) {
+        )
             return CONTAINMENT_SCORE
-        }
 
-        val aWords = a.split(' ').toSet()
-        val bWords = b.split(' ').toSet()
+        val aWords = a.split(' ')
+            .toSet()
+        val bWords = b.split(' ')
+            .toSet()
         val union = aWords + bWords
-        if (union.isEmpty()) return 0.0
-        return aWords.intersect(bWords).size.toDouble() / union.size
+        if (union.isEmpty())
+            return 0.0
+        val intersection = aWords.intersect(bWords)
+        return intersection.size.toDouble() / union.size
     }
 
     /**
@@ -89,7 +99,8 @@ object TitleMatcher {
      * @return the number of non-blank words.
      */
     private fun wordCount(title: String): Int =
-        title.split(' ').count { it.isNotBlank() }
+        title.split(' ')
+            .count(String::isNotBlank)
 
     /**
      * Computes the edit-distance similarity of two titles.
@@ -102,8 +113,10 @@ object TitleMatcher {
      * @return the similarity score between `0.0` and `1.0`.
      */
     private fun levenshteinSimilarity(a: String, b: String): Double {
-        if (a == b) return 1.0
-        if (a.isEmpty() || b.isEmpty()) return 0.0
+        if (a == b)
+            return 1.0
+        if (a.isEmpty() || b.isEmpty())
+            return 0.0
 
         var previous = IntArray(b.length + 1) { it }
         var current = IntArray(b.length + 1)
@@ -122,8 +135,4 @@ object TitleMatcher {
         }
         return 1.0 - previous[b.length].toDouble() / maxOf(a.length, b.length)
     }
-
-    private const val CONTAINMENT_SCORE = 0.8
-    private const val MIN_CONTAINMENT_WORDS = 2
-    private const val LEVENSHTEIN_CEILING = 0.99
 }

@@ -11,16 +11,19 @@ import kotlin.test.assertEquals
 
 @Expression("0 0 12 ? * *")
 private class ScheduledJob : Job {
-    override fun execute(context: JobExecutionContext) = Unit
+    override fun execute(context: JobExecutionContext) {
+    }
 }
 
 @Expression("0 30 18 ? * *")
 private class OtherScheduledJob : Job {
-    override fun execute(context: JobExecutionContext) = Unit
+    override fun execute(context: JobExecutionContext) {
+    }
 }
 
 private class UnscheduledJob : Job {
-    override fun execute(context: JobExecutionContext) = Unit
+    override fun execute(context: JobExecutionContext) {
+    }
 }
 
 @DisplayName("tests for the scheduler job registration")

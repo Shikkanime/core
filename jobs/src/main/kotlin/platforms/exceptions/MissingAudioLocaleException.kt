@@ -11,7 +11,6 @@ import fr.shikkanime.models.Country
  * @param country country whose audio locales were resolved.
  * @param message Descriptive failure details including the faulty episode identification and context.
  * @param cause Optional underlying cause of the failure.
- * @see [IllegalStateException]
  */
 class MissingAudioLocaleException(
     val episodeId: String? = null,
@@ -31,7 +30,6 @@ class MissingAudioLocaleException(
          * @param languages raw audio languages provided by the platform.
          * @param country target country for which audio locale resolution failed.
          * @return the descriptive failure message.
-         * @see [MissingAudioLocaleException]
          */
         private fun buildErrorMessage(
             episodeId: String,

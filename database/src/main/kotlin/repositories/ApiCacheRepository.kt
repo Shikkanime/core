@@ -6,8 +6,6 @@ import kotlin.uuid.Uuid
 
 /**
  * Persistence port of the [ApiCacheEntry] payloads, keyed by request identifier.
- *
- * @see [ApiCacheEntry]
  */
 internal abstract class ApiCacheRepository :
     ModelRepository<Uuid, ApiCacheEntity, ApiCacheEntry>(ApiCacheEntity) {
@@ -16,7 +14,6 @@ internal abstract class ApiCacheRepository :
      *
      * @param key identifier of the cached request.
      * @return the cached entry, or `null` when the request was never answered.
-     * @see [ApiCacheEntry]
      */
     abstract fun findByKey(key: String): ApiCacheEntry?
 
@@ -27,7 +24,6 @@ internal abstract class ApiCacheRepository :
      *
      * @param entry cache entry to persist.
      * @return the entry as stored in database.
-     * @see [ApiCacheEntry]
      */
     abstract fun save(entry: ApiCacheEntry): ApiCacheEntry
 }

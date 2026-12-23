@@ -1,5 +1,6 @@
 package fr.shikkanime.database.repositories.impl
 
+import fr.shikkanime.core.pagination.Page
 import fr.shikkanime.core.pagination.PageRequest
 import fr.shikkanime.database.DatabaseManager
 import fr.shikkanime.database.builders.impl.AnimeLocalizationMockKBuilder
@@ -7,7 +8,6 @@ import fr.shikkanime.database.builders.impl.AnimeMockKBuilder
 import fr.shikkanime.database.builders.impl.AnimePlatformMockKBuilder
 import fr.shikkanime.database.builders.impl.AnimeWithChildrenMockKBuilder
 import fr.shikkanime.database.builders.impl.ImageMockKBuilder
-import fr.shikkanime.database.entities.AnimeEntity
 import fr.shikkanime.database.entities.AnimeLocalizationEntity
 import fr.shikkanime.database.entities.AnimePlatformEntity
 import fr.shikkanime.database.entities.AnimeTable
@@ -68,8 +68,10 @@ class AnimeRepositoryImplTest {
             anime = AnimeMockKBuilder {
                 id = Uuid.random()
                 normalizedTitle = "One Piece"
-            }.build()
-        }.build()
+            }
+                .build()
+        }
+            .build()
 
     @Nested
     @DisplayName("tests for the unified catalog page")
@@ -82,13 +84,14 @@ class AnimeRepositoryImplTest {
             transaction { animeRepository.save(anime.anime) }
             // When
             val pages = transaction {
-                listOf(null, "", "  \t ", "PIECE", "unknown title").map { search ->
-                    animeRepository.findPage(PageRequest(size = 20), search)
-                }
+                listOf(null, "", "  \t ", "PIECE", "unknown title")
+                    .map { search ->
+                        animeRepository.findPage(PageRequest(size = 20), search)
+                    }
             }
 
             // Then
-            assertEquals(listOf(1L, 1L, 1L, 1L, 0L), pages.map { it.totalElements })
+            assertEquals(listOf(1L, 1L, 1L, 1L, 0L), pages.map(Page<AnimeWithChildren>::totalElements))
         }
     }
 
@@ -142,7 +145,8 @@ class AnimeRepositoryImplTest {
             val found = transaction {
                 animeRepository.findPage(
                     PageRequest(size = 20),
-                    requireNotNull(anime.anime.id).toString()
+                    requireNotNull(anime.anime.id)
+                        .toString()
                 )
             }
 
@@ -173,14 +177,15 @@ class AnimeRepositoryImplTest {
             val anime = savedAnime()
             transaction {
                 animeRepository.save(anime.anime)
-                listOf(Locale.FR_FR, Locale.EN_US).forEach { locale ->
-                    AnimeLocalizationEntity.new(Uuid.random()) {
-                        this.anime = EntityID(requireNotNull(anime.anime.id), AnimeTable)
-                        this.locale = locale
-                        title = "One Piece"
-                        description = null
+                listOf(Locale.FR_FR, Locale.EN_US)
+                    .forEach { locale ->
+                        AnimeLocalizationEntity.new(Uuid.random()) {
+                            this.anime = EntityID(requireNotNull(anime.anime.id), AnimeTable)
+                            this.locale = locale
+                            title = "One Piece"
+                            description = null
+                        }
                     }
-                }
             }
 
             // When
@@ -203,14 +208,18 @@ class AnimeRepositoryImplTest {
                 anime = AnimeMockKBuilder {
                     id = Uuid.random()
                     normalizedTitle = "One Piece Film"
-                }.build()
-            }.build()
+                }
+                    .build()
+            }
+                .build()
             val third = AnimeWithChildrenMockKBuilder {
                 anime = AnimeMockKBuilder {
                     id = Uuid.random()
                     normalizedTitle = "One Piece Special"
-                }.build()
-            }.build()
+                }
+                    .build()
+            }
+                .build()
 
             transaction {
                 animeRepository.save(first.anime)
@@ -272,11 +281,13 @@ class AnimeRepositoryImplTest {
             val initial = AnimeMockKBuilder {
                 id = animeId
                 normalizedTitle = "RILAKKUMA"
-            }.build()
+            }
+                .build()
             val upgraded = AnimeMockKBuilder {
                 id = animeId
                 normalizedTitle = "Rilakkuma"
-            }.build()
+            }
+                .build()
             transaction { animeRepository.save(initial) }
 
             // When
@@ -300,7 +311,8 @@ class AnimeRepositoryImplTest {
                 normalizedTitle = "Tougen Anki"
                 ageRating = AgeRating.AGE_16
                 genres = setOf(Genre.ACTION, Genre.FANTASY)
-            }.build()
+            }
+                .build()
             val first = transaction { animeRepository.save(initial) }
 
             // When: unchanged save skips update
@@ -319,7 +331,8 @@ class AnimeRepositoryImplTest {
                         normalizedTitle = "Tougen Anki"
                         ageRating = AgeRating.AGE_18
                         genres = setOf(Genre.ACTION, Genre.FANTASY, Genre.HORROR)
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -339,15 +352,18 @@ class AnimeRepositoryImplTest {
             val rilakkuma = AnimeMockKBuilder {
                 id = Uuid.random()
                 normalizedTitle = "Rilakkuma"
-            }.build()
+            }
+                .build()
             val ubelBlatt = AnimeMockKBuilder {
                 id = Uuid.random()
                 normalizedTitle = "Übel Blatt"
-            }.build()
+            }
+                .build()
             val onePieceRed = AnimeMockKBuilder {
                 id = Uuid.random()
                 normalizedTitle = "One Piece: Red"
-            }.build()
+            }
+                .build()
             transaction {
                 animeRepository.save(rilakkuma)
                 animeRepository.save(ubelBlatt)
@@ -387,15 +403,18 @@ class AnimeRepositoryImplTest {
             val rilakkuma = AnimeMockKBuilder {
                 id = Uuid.random()
                 normalizedTitle = "Rilakkuma"
-            }.build()
+            }
+                .build()
             val ubelBlatt = AnimeMockKBuilder {
                 id = Uuid.random()
                 normalizedTitle = "Übel Blatt"
-            }.build()
+            }
+                .build()
             val onePieceRed = AnimeMockKBuilder {
                 id = Uuid.random()
                 normalizedTitle = "One Piece: Red"
-            }.build()
+            }
+                .build()
             transaction {
                 animeRepository.save(rilakkuma)
                 animeRepository.save(ubelBlatt)
@@ -444,7 +463,8 @@ class AnimeRepositoryImplTest {
                     id = Uuid.random()
                     type = ImageType.BANNER
                     entityId = ownerId
-                }.build()
+                }
+                    .build()
             )
             val localizations = listOf(
                 AnimeLocalizationMockKBuilder {
@@ -453,7 +473,8 @@ class AnimeRepositoryImplTest {
                     locale = Locale.FR_FR
                     title = "One Piece"
                     description = "Description"
-                }.build()
+                }
+                    .build()
             )
             val platforms = listOf(
                 AnimePlatformMockKBuilder {
@@ -461,7 +482,8 @@ class AnimeRepositoryImplTest {
                     animeId = ownerId
                     platform = Platform.ANIMATION_DIGITAL_NETWORK
                     platformId = "123"
-                }.build()
+                }
+                    .build()
             )
             every { imageRepository.findAllByEntityIds(any()) } returns mapOf(ownerId to images)
             every { localizationRepository.findAllByAnimeIds(any()) } returns mapOf(ownerId to localizations)
@@ -524,8 +546,10 @@ class AnimeRepositoryImplTest {
                 anime = AnimeMockKBuilder {
                     id = Uuid.random()
                     normalizedTitle = "Second"
-                }.build()
-            }.build()
+                }
+                    .build()
+            }
+                .build()
 
             transaction {
                 animeRepository.save(first.anime)
@@ -570,7 +594,8 @@ class AnimeRepositoryImplTest {
                         animeId = anime.anime.id
                         platform = Platform.ANIMATION_DIGITAL_NETWORK
                         platformId = "123"
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -596,8 +621,10 @@ class AnimeRepositoryImplTest {
                 anime = AnimeMockKBuilder {
                     id = Uuid.random()
                     normalizedTitle = "Frieren"
-                }.build()
-            }.build()
+                }
+                    .build()
+            }
+                .build()
 
             transaction {
                 animeRepository.save(crunchyrollAnime.anime)

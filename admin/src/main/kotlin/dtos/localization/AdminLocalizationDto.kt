@@ -20,7 +20,6 @@ data class AdminLocalizationDto(
  *
  * @receiver stored localization.
  * @return the administration view of this localization.
- * @see [AdminLocalizationDto]
  */
 fun AnimeLocalization.toAdminDto(): AdminLocalizationDto =
     AdminLocalizationDto(
@@ -34,7 +33,6 @@ fun AnimeLocalization.toAdminDto(): AdminLocalizationDto =
  *
  * @receiver stored localization.
  * @return the administration view of this localization.
- * @see [AdminLocalizationDto]
  */
 fun EpisodeLocalization.toAdminDto(): AdminLocalizationDto =
     AdminLocalizationDto(

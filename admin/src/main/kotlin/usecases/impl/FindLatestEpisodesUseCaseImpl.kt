@@ -22,14 +22,16 @@ class FindLatestEpisodesUseCaseImpl(
 
         // Resolve the animes of the page in one read, keyed by identifier for the title lookup
         val animes = animeService.findAllByIds(
-            episodes.data.mapNotNull(EpisodeWithChildren::animeId).distinct()
+            episodes.data.mapNotNull(EpisodeWithChildren::animeId)
+                .distinct()
         )
 
         return episodes.toDto { episode ->
             EpisodeWithAnimeTitle(
                 episode,
                 animes[episode.animeId]?.normalizedTitle.orEmpty()
-            ).toAdminLatestDto()
+            )
+                .toAdminLatestDto()
         }
     }
 }

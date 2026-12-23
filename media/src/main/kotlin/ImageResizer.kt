@@ -12,9 +12,6 @@ import kotlin.math.roundToInt
  * Preserves alpha transparency when present on the source image and computes proportional
  * dimensions whenever either target axis is non-positive (such as [ImageType.CAROUSEL] or
  * [ImageType.TITLE]).
- *
- * @see [ImageType]
- * @see [ImageConverter]
  */
 object ImageResizer {
     /**
@@ -23,7 +20,6 @@ object ImageResizer {
      * @param image Source raster image.
      * @param type Target [ImageType] carrying canonical width and height (`<= 0` preserves ratio).
      * @return The resized [BufferedImage], or [image] unchanged when dimensions already match.
-     * @see [ImageType]
      */
     fun resize(image: BufferedImage, type: ImageType): BufferedImage =
         resize(image, type.width, type.height)
@@ -35,7 +31,6 @@ object ImageResizer {
      * @param targetWidth Target width in pixels, or `<= 0` to derive from [targetHeight].
      * @param targetHeight Target height in pixels, or `<= 0` to derive from [targetWidth].
      * @return The resized [BufferedImage], or [image] unchanged when no scaling is needed.
-     * @see [validateDimensions]
      */
     fun resize(image: BufferedImage, targetWidth: Int, targetHeight: Int): BufferedImage {
         val (resolvedWidth, resolvedHeight) = resolveTargetDimensions(
@@ -112,8 +107,14 @@ object ImageResizer {
         var height = source.height
 
         while (width > targetWidth * 2 || height > targetHeight * 2) {
-            width = if (width > targetWidth * 2) max(targetWidth, width / 2) else targetWidth
-            height = if (height > targetHeight * 2) max(targetHeight, height / 2) else targetHeight
+            width = if (width > targetWidth * 2)
+                max(targetWidth, width / 2)
+            else
+                targetWidth
+            height = if (height > targetHeight * 2)
+                max(targetHeight, height / 2)
+            else
+                targetHeight
             current = drawScaled(
                 current,
                 width,

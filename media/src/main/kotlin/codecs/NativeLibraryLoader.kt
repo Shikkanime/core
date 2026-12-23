@@ -23,7 +23,6 @@ internal object NativeLibraryLoader {
      * @param candidates Ordered list of shared library file names or base names to try.
      * @param extraDirectories Additional directories searched when OS default lookup fails.
      * @return A [SymbolLookup] for the first loaded library, or `null` if none could be found.
-     * @see [SymbolLookup]
      */
     fun load(
         candidates: List<String>,
@@ -49,8 +48,7 @@ internal object NativeLibraryLoader {
             .filter(String::isNotBlank)
 
         val searchDirs = (javaLibraryDirs + extraDirectories).distinct()
-        return searchDirs
-            .map { dir -> Path.of(dir, name) }
+        return searchDirs.map { dir -> Path.of(dir, name) }
             .filter(Files::isRegularFile)
             .firstNotNullOfOrNull(::tryLoadByPath)
     }

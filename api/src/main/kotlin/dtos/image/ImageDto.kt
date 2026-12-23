@@ -20,7 +20,6 @@ data class ImageDto(
  *
  * @receiver stored artwork row.
  * @return the API view of this artwork row.
- * @see [ImageDto]
  */
 fun Image.toDto(): ImageDto =
     ImageDto(

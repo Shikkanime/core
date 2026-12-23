@@ -6,8 +6,6 @@ import fr.shikkanime.models.Simulcast
 
 /**
  * Business port of the simulcast airings.
- *
- * @see [Simulcast]
  */
 interface SimulcastService {
     /**
@@ -16,7 +14,6 @@ interface SimulcastService {
      * @param season season of the airing.
      * @param year year of the airing.
      * @return the stored simulcast, created when it did not exist yet.
-     * @see [Simulcast]
      */
     @Transactional
     fun findBySeasonAndYearOrCreate(season: Season, year: Int): Simulcast

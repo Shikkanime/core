@@ -24,7 +24,8 @@ private val logger = LoggerFactory.getLogger()
  * @return `true` when any entity tag in [header] matches [expectedEtag].
  */
 private fun matchesIfNoneMatch(header: String?, expectedEtag: String): Boolean =
-    header != null && header.split(",").any { it.trim() == expectedEtag }
+    header != null && header.split(",")
+        .any { it.trim() == expectedEtag }
 
 /**
  * On-demand image proxy controller serving artwork previews on the admin origin.
@@ -47,8 +48,6 @@ class ImageController(
      * @param width Optional desired display width snapped onto role-specific tiers.
      * @param ifNoneMatch Optional `If-None-Match` header sent by the client.
      * @return the converted image bytes, HTTP 304 when unchanged, or an error payload.
-     * @see [ImageProxyService.resolve]
-     * @see [ImageService.findById]
      */
     @GetMapping("/{id}")
     @Operation(

@@ -28,7 +28,6 @@ interface AnimeService {
      * The public API still serves the whole catalog; the administration uses [findPage].
      *
      * @return every stored anime aggregate, in no particular order.
-     * @see [AnimeWithChildren]
      */
     @Transactional
     fun findAll(): List<AnimeWithChildren>
@@ -39,7 +38,6 @@ interface AnimeService {
      * @param request page and size to read.
      * @param search optional title or identifier; null, empty and blank terms keep every row.
      * @return the requested page of anime aggregates.
-     * @see [AnimeWithChildren]
      */
     @Transactional
     fun findPage(request: PageRequest, search: String? = null): Page<AnimeWithChildren>
@@ -49,7 +47,6 @@ interface AnimeService {
      *
      * @param ids identifiers of the animes to read.
      * @return the matching anime rows indexed by identifier.
-     * @see [Anime]
      */
     @Transactional
     fun findAllByIds(ids: List<Uuid>): Map<Uuid, Anime>
@@ -63,7 +60,6 @@ interface AnimeService {
      *
      * @param titles normalized titles to look up, computed by [canonicalTitle].
      * @return the matching animes with their children, indexed by their stored normalized title.
-     * @see [AnimeWithChildren]
      */
     @Transactional
     fun findAllByNormalizedTitles(titles: List<String>): Map<String, AnimeWithChildren>
@@ -76,7 +72,6 @@ interface AnimeService {
      *
      * @param normalizedTitle normalized title, computed by [canonicalTitle].
      * @return the single anime matching this title with its children, or `null`.
-     * @see [AnimeWithChildren]
      */
     @Transactional
     fun findByNormalizedTitle(normalizedTitle: String): AnimeWithChildren?
@@ -87,7 +82,6 @@ interface AnimeService {
      * @param platform streaming platform owning the link.
      * @param platformId identifier of the anime on the streaming platform.
      * @return the linked anime with its children, or `null` when no anime carries this link.
-     * @see [AnimeWithChildren]
      */
     @Transactional
     fun findByPlatformAndPlatformId(platform: Platform, platformId: String): AnimeWithChildren?
@@ -97,7 +91,6 @@ interface AnimeService {
      *
      * @param id identifier of the anime to load.
      * @return the anime aggregate, or `null` when no anime has this identifier.
-     * @see [AnimeWithChildren]
      */
     @Transactional
     fun findById(id: Uuid): AnimeWithChildren?
@@ -114,8 +107,6 @@ interface AnimeService {
      *
      * @param anime aggregate to persist.
      * @return the anime with the images, localizations and platforms persisted by this call.
-     * @see [Anime]
-     * @see [AnimeWithChildren]
      */
     @Transactional
     fun save(anime: AnimeWithChildren): AnimeWithChildren
@@ -131,8 +122,6 @@ interface AnimeService {
      * @param type type of the artwork to override.
      * @param url URL of the replacement artwork.
      * @return the stored image, or `null` when no anime carries this identifier.
-     * @see [Image]
-     * @see [ImageType]
      */
     @Transactional
     fun saveManualImage(animeId: Uuid, type: ImageType, url: String): Image?
@@ -145,8 +134,6 @@ interface AnimeService {
      * @param animeId identifier of the anime owning the artwork.
      * @param type type of the artwork to release.
      * @return the stored image, or `null` when the anime has no artwork of this type.
-     * @see [Image]
-     * @see [ImageType]
      */
     @Transactional
     fun clearManualImage(animeId: Uuid, type: ImageType): Image?

@@ -83,14 +83,17 @@ class HarvestIngestionServiceTest {
                 episodeType = EpisodeType.EPISODE
                 releaseDateTime = TimeUtils.now()
                 this.duration = duration
-            }.build()
+            }
+                .build()
             releases = listOf(
                 EpisodeReleaseMockKBuilder {
                     platform = sourcePlatform
                     this.platformId = platformId
-                }.build()
+                }
+                    .build()
             )
-        }.build()
+        }
+            .build()
 
     @Nested
     @DisplayName("tests for the 'saveAll' method")
@@ -100,7 +103,8 @@ class HarvestIngestionServiceTest {
         fun `should save a new anime when no stored anime carries the identity name`() {
             // Given
             every { animeService.findAllByNormalizedTitles(any()) } returns emptyMap()
-            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
             val saved = slot<AnimeWithChildren>()
             every { animeService.save(capture(saved)) } answers { stored(firstArg()) }
 
@@ -116,13 +120,19 @@ class HarvestIngestionServiceTest {
         fun `should reuse the stored anime identifier when one carries the identity name`() {
             // Given
             val existing = AnimeWithChildrenMockKBuilder {
-                anime = AnimeMockKBuilder { id = Uuid.random() }.build()
+                anime = AnimeMockKBuilder { id = Uuid.random() }
+
+                    .build()
                 platforms = listOf(
-                    AnimePlatformMockKBuilder { platform = Platform.ANIMATION_DIGITAL_NETWORK }.build()
+                    AnimePlatformMockKBuilder { platform = Platform.ANIMATION_DIGITAL_NETWORK }
+
+                        .build()
                 )
-            }.build()
+            }
+                .build()
             every { animeService.findAllByNormalizedTitles(any()) } returns mapOf("Title" to existing)
-            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
             val saved = slot<AnimeWithChildren>()
             every { animeService.save(capture(saved)) } answers { stored(firstArg()) }
 
@@ -138,16 +148,22 @@ class HarvestIngestionServiceTest {
         fun `should persist every source link but keep the stored anime metadata`() {
             // Given: an anime already stored from the highest priority source
             val existing = AnimeWithChildrenMockKBuilder {
-                anime = AnimeMockKBuilder { id = Uuid.random() }.build()
+                anime = AnimeMockKBuilder { id = Uuid.random() }
+
+                    .build()
                 platforms = listOf(
-                    AnimePlatformMockKBuilder { platform = Platform.ANIMATION_DIGITAL_NETWORK }.build()
+                    AnimePlatformMockKBuilder { platform = Platform.ANIMATION_DIGITAL_NETWORK }
+
+                        .build()
                 )
-            }.build()
+            }
+                .build()
             every { animeService.findAllByNormalizedTitles(any()) } returns mapOf("Title" to existing)
             val savedAnime = slot<AnimeWithChildren>()
             every { animeService.save(capture(savedAnime)) } answers { stored(firstArg()) }
             val savedEpisode = slot<EpisodeWithChildren>()
-            every { episodeService.save(capture(savedEpisode)) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(capture(savedEpisode)) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
 
             val lowerPriority = harvestedAnime(id = "456", platform = Platform.CRUNCHYROLL)
 
@@ -168,7 +184,8 @@ class HarvestIngestionServiceTest {
         fun `should map the harvested children to the stored aggregate`() {
             // Given
             every { animeService.findAllByNormalizedTitles(any()) } returns emptyMap()
-            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
             val saved = slot<AnimeWithChildren>()
             every { animeService.save(capture(saved)) } answers { stored(firstArg()) }
 
@@ -192,7 +209,8 @@ class HarvestIngestionServiceTest {
             every { animeService.findAllByNormalizedTitles(any()) } returns emptyMap()
             every { animeService.save(any()) } answers { stored(firstArg()) }
             val saved = slot<EpisodeWithChildren>()
-            every { episodeService.save(capture(saved)) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(capture(saved)) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
 
             // When
             ingestionService.saveAll(listOf(harvest(true, harvestedEpisode(harvestedAnime(), id = "3001"))))
@@ -215,7 +233,8 @@ class HarvestIngestionServiceTest {
             every { animeService.findAllByNormalizedTitles(any()) } returns emptyMap()
             every { animeService.save(any()) } answers { stored(firstArg()) }
             val saved = slot<EpisodeWithChildren>()
-            every { episodeService.save(capture(saved)) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(capture(saved)) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
             val episode = harvestedEpisode(
                 harvestedAnime(),
                 id = "3001",
@@ -227,8 +246,16 @@ class HarvestIngestionServiceTest {
 
             // Then: one row per track, all pointing at the same video of the same episode
             val releases = saved.captured.releases
-            assertEquals(setOf(Locale.JA_JP, Locale.FR_FR), releases.map(EpisodeRelease::audioLocale).toSet())
-            assertEquals(setOf("3001"), releases.map(EpisodeRelease::platformId).toSet())
+            assertEquals(
+                setOf(Locale.JA_JP, Locale.FR_FR),
+                releases.map(EpisodeRelease::audioLocale)
+                    .toSet()
+            )
+            assertEquals(
+                setOf("3001"),
+                releases.map(EpisodeRelease::platformId)
+                    .toSet()
+            )
         }
 
         @Test
@@ -239,7 +266,8 @@ class HarvestIngestionServiceTest {
             val savedAnime = slot<AnimeWithChildren>()
             every { animeService.save(capture(savedAnime)) } answers { stored(firstArg()) }
             val savedEpisodes = mutableListOf<EpisodeWithChildren>()
-            every { episodeService.save(capture(savedEpisodes)) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(capture(savedEpisodes)) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
 
             val winning = harvestedEpisode(harvestedAnime(id = "123"), id = "3001")
             val losing = harvestedEpisode(
@@ -253,7 +281,9 @@ class HarvestIngestionServiceTest {
             // Then: the anime carries both source links and each source keeps its release
             assertEquals(
                 setOf("123", "456"),
-                savedAnime.captured.platforms.map(AnimePlatform::platformId).toSet()
+                savedAnime.captured.platforms
+                    .map(AnimePlatform::platformId)
+                    .toSet()
             )
             assertEquals(
                 listOf("3001", "4001"),
@@ -308,15 +338,20 @@ class HarvestIngestionServiceTest {
                 anime = AnimeMockKBuilder {
                     id = Uuid.random()
                     normalizedTitle = "Rilakkuma"
-                }.build()
+                }
+                    .build()
                 platforms = listOf(
-                    AnimePlatformMockKBuilder { platform = Platform.ANIMATION_DIGITAL_NETWORK }.build()
+                    AnimePlatformMockKBuilder { platform = Platform.ANIMATION_DIGITAL_NETWORK }
+
+                        .build()
                 )
-            }.build()
+            }
+                .build()
             every { animeService.findAllByNormalizedTitles(any()) } returns mapOf("Rilakkuma" to existing)
             val savedAnime = slot<AnimeWithChildren>()
             every { animeService.save(capture(savedAnime)) } answers { stored(firstArg()) }
-            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
 
             val crunchyroll = harvestedAnime(
                 id = "456",
@@ -345,15 +380,20 @@ class HarvestIngestionServiceTest {
                 anime = AnimeMockKBuilder {
                     id = Uuid.random()
                     normalizedTitle = "RILAKKUMA"
-                }.build()
+                }
+                    .build()
                 platforms = listOf(
-                    AnimePlatformMockKBuilder { platform = Platform.CRUNCHYROLL }.build()
+                    AnimePlatformMockKBuilder { platform = Platform.CRUNCHYROLL }
+
+                        .build()
                 )
-            }.build()
+            }
+                .build()
             every { animeService.findAllByNormalizedTitles(any()) } returns mapOf("RILAKKUMA" to existing)
             val savedAnime = slot<AnimeWithChildren>()
             every { animeService.save(capture(savedAnime)) } answers { stored(firstArg()) }
-            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
 
             val adn = harvestedAnime(
                 id = "123",
@@ -374,11 +414,16 @@ class HarvestIngestionServiceTest {
         fun `should keep the stored episode metadata when a lower priority source is harvested`() {
             // Given: the episode is already stored from the highest priority source
             val existing = AnimeWithChildrenMockKBuilder {
-                anime = AnimeMockKBuilder { id = Uuid.random() }.build()
+                anime = AnimeMockKBuilder { id = Uuid.random() }
+
+                    .build()
                 platforms = listOf(
-                    AnimePlatformMockKBuilder { platform = Platform.ANIMATION_DIGITAL_NETWORK }.build()
+                    AnimePlatformMockKBuilder { platform = Platform.ANIMATION_DIGITAL_NETWORK }
+
+                        .build()
                 )
-            }.build()
+            }
+                .build()
             every { animeService.findAllByNormalizedTitles(any()) } returns mapOf("Title" to existing)
             every { animeService.save(any()) } answers { stored(firstArg()) }
             val storedEpisode = storedEpisode(Platform.ANIMATION_DIGITAL_NETWORK)
@@ -386,7 +431,8 @@ class HarvestIngestionServiceTest {
                 episodeService.findByAnimeIdSeasonEpisodeTypeAndNumber(any(), any(), any(), any())
             } returns storedEpisode
             val saved = slot<EpisodeWithChildren>()
-            every { episodeService.save(capture(saved)) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(capture(saved)) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
 
             val lowerPriority = harvestedAnime(platform = Platform.CRUNCHYROLL)
 
@@ -406,11 +452,16 @@ class HarvestIngestionServiceTest {
         fun `should take the episode metadata of a better priority source over the stored one`() {
             // Given: the episode is stored from a lower priority source
             val existing = AnimeWithChildrenMockKBuilder {
-                anime = AnimeMockKBuilder { id = Uuid.random() }.build()
+                anime = AnimeMockKBuilder { id = Uuid.random() }
+
+                    .build()
                 platforms = listOf(
-                    AnimePlatformMockKBuilder { platform = Platform.CRUNCHYROLL }.build()
+                    AnimePlatformMockKBuilder { platform = Platform.CRUNCHYROLL }
+
+                        .build()
                 )
-            }.build()
+            }
+                .build()
             every { animeService.findAllByNormalizedTitles(any()) } returns mapOf("Title" to existing)
             every { animeService.save(any()) } answers { stored(firstArg()) }
             val storedEpisode = storedEpisode(Platform.CRUNCHYROLL)
@@ -418,7 +469,8 @@ class HarvestIngestionServiceTest {
                 episodeService.findByAnimeIdSeasonEpisodeTypeAndNumber(any(), any(), any(), any())
             } returns storedEpisode
             val saved = slot<EpisodeWithChildren>()
-            every { episodeService.save(capture(saved)) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(capture(saved)) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
 
             // When
             ingestionService.saveAll(listOf(harvest(true, harvestedEpisode(harvestedAnime(), id = "3001"))))
@@ -453,7 +505,8 @@ class HarvestIngestionServiceTest {
             // Given
             every { animeService.findAllByNormalizedTitles(any()) } returns emptyMap()
             every { animeService.save(any()) } answers { stored(firstArg()) }
-            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
             val quiet = harvest(false, harvestedEpisode(harvestedAnime()))
             val changed = harvest(
                 true,
@@ -476,7 +529,8 @@ class HarvestIngestionServiceTest {
             // Given
             every { animeService.findAllByNormalizedTitles(any()) } returns emptyMap()
             every { animeService.save(any()) } answers { stored(firstArg()) }
-            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
 
             // When: every platform of the pooled harvest reports a change
             val saved = ingestionService.saveAll(
@@ -550,11 +604,16 @@ class HarvestIngestionServiceTest {
             val season2Id = requireNotNull(storedSeason2.id)
             val season1Id = requireNotNull(storedSeason1.id)
             val existingAnime = AnimeWithChildrenMockKBuilder {
-                anime = AnimeMockKBuilder { id = persistedAnimeId }.build()
+                anime = AnimeMockKBuilder { id = persistedAnimeId }
+
+                    .build()
                 platforms = listOf(
-                    AnimePlatformMockKBuilder { platform = Platform.CRUNCHYROLL }.build()
+                    AnimePlatformMockKBuilder { platform = Platform.CRUNCHYROLL }
+
+                        .build()
                 )
-            }.build()
+            }
+                .build()
             every {
                 animeService.findAllByNormalizedTitles(any())
             } returns mapOf("Paw & Palaces" to existingAnime)
@@ -786,7 +845,8 @@ class HarvestIngestionServiceTest {
             val savedEpisodes = mutableListOf<EpisodeWithChildren>()
             every {
                 episodeService.save(capture(savedEpisodes))
-            } returns EpisodeWithChildrenMockKBuilder().build()
+            } returns EpisodeWithChildrenMockKBuilder()
+                .build()
 
             val anime = harvestedAnime(id = "GT00374496", platform = Platform.CRUNCHYROLL)
             val dub = harvestedEpisode(
@@ -819,7 +879,8 @@ class HarvestIngestionServiceTest {
             every { animeService.findAllByNormalizedTitles(any()) } returns emptyMap()
             val savedAnime = slot<AnimeWithChildren>()
             every { animeService.save(capture(savedAnime)) } answers { stored(firstArg()) }
-            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder().build()
+            every { episodeService.save(any()) } returns EpisodeWithChildrenMockKBuilder()
+                .build()
 
             val crunchyroll = harvestedAnime(
                 id = "GP5HJ84D2",

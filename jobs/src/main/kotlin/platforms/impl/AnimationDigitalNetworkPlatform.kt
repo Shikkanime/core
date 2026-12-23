@@ -109,8 +109,6 @@ private inline fun resolveAdnShowImage(
  * @param country Target distribution country.
  * @param language ADN language identifier tag (e.g. "vostf", "vf", "vostde", "vde").
  * @return Canonical [Locale] instance, or `null` if unmapped for the country.
- * @see [Country]
- * @see [Locale]
  */
 internal fun getAudioLocale(country: Country, language: String): Locale? =
     when (country) {
@@ -136,8 +134,6 @@ internal fun getAudioLocale(country: Country, language: String): Locale? =
  * @param title The raw anime title string provided by the platform (e.g. from [AdnShow.title]).
  * @param season The broadcast season number extracted for the episode, used to trim trailing numbers.
  * @return The cleaned and trimmed anime title suitable for [PlatformAnimeLocalization.title].
- * @see [PlatformAnime]
- * @see [AdnShow.toPlatformAnime]
  */
 internal fun cleanAnimeName(title: String, season: Int): String {
     val withoutStatic = title.replace(STATIC_ANIME_NAME_CLEANUP_REGEX, "")
@@ -157,8 +153,6 @@ internal fun cleanAnimeName(title: String, season: Int): String {
  * @param videoType The [AdnType] declared directly on the [AdnVideo].
  * @param showType The [AdnType] declared on the parent [AdnShow].
  * @return `true` if the media should be classified as a film, `false` otherwise.
- * @see [AdnType]
- * @see [EpisodeType.FILM]
  */
 private fun isMovie(
     movieMatch: MatchResult?,
@@ -178,8 +172,6 @@ private fun isMovie(
  * @param showType The [AdnType] declared on the parent [AdnShow].
  * @param rawEpisodeString The raw episode order string from [AdnVideo.shortNumber].
  * @return `true` if the media should be classified as a special episode or OVA, `false` otherwise.
- * @see [AdnType]
- * @see [EpisodeType.SPECIAL]
  */
 private fun isSpecial(
     specialMatch: MatchResult?,
@@ -199,7 +191,6 @@ private fun isSpecial(
  *
  * @param title title of the video, as published by ADN.
  * @return `true` when the title announces an uncensored release, `false` otherwise.
- * @see [AdnVideo.isUncensored]
  */
 private fun hasUncensoredMarker(title: String): Boolean =
     title.contains("(NC)", ignoreCase = true) || title.contains("Non censuré", ignoreCase = true)
@@ -217,9 +208,6 @@ private fun hasUncensoredMarker(title: String): Boolean =
  * @param videoType The [AdnType] declared on the individual [AdnVideo].
  * @param showType The [AdnType] declared on the parent [AdnShow].
  * @return A [Pair] containing the resolved episode sequence number (-1 if unnumbered) and [EpisodeType].
- * @see [EpisodeType]
- * @see [AdnType]
- * @see [parseInitialNumber]
  */
 internal fun getNumberAndEpisodeType(
     rawEpisodeString: String?,
@@ -256,7 +244,6 @@ internal fun getNumberAndEpisodeType(
  *
  * @param rawString The raw string representation of the episode number from [AdnVideo.shortNumber].
  * @return The parsed positive integer sequence number, or `-1` if absent, blank, or non-numeric.
- * @see [getNumberAndEpisodeType]
  */
 internal fun parseInitialNumber(rawString: String?): Int =
     rawString?.replace(NUMBER_CLEANUP_REGEX, "")
@@ -273,10 +260,6 @@ internal fun parseInitialNumber(rawString: String?): Int =
  * @param client The [SmartHttpClient] instance used to execute cached HTTP requests against the ADN API.
  * @param ttl The cache time-to-live [Duration] for release calendar responses (defaults to 1 minute).
  * @param countries The target countries enabled for this platform connector.
- * @see [StreamingPlatform]
- * @see [PlatformEpisode]
- * @see [PlatformAnime]
- * @see [Platform.ANIMATION_DIGITAL_NETWORK]
  */
 @Single(binds = [StreamingPlatform::class])
 class AnimationDigitalNetworkPlatform(
@@ -303,15 +286,14 @@ class AnimationDigitalNetworkPlatform(
      * @return A [SmartResponse] carrying the normalized [PlatformEpisode] objects representing
      * today's releases and the change flag of the harvested episodes.
      * @throws io.ktor.client.plugins.ResponseException If the ADN API responds with an unhandled HTTP error.
-     * @see [SmartResponse]
-     * @see [PlatformEpisode]
-     * @see [AdnVideo.toPlatformEpisode]
      */
     override suspend fun fetchLatestEpisodes(): SmartResponse<List<PlatformEpisode>> {
         if (countries.isEmpty())
             return SmartResponse(emptyList(), hasChanged = false)
 
-        val now = TimeUtils.now().date.format(LocalDate.Formats.ISO)
+        val now = TimeUtils.now()
+            .date
+            .format(LocalDate.Formats.ISO)
 
         var hasChanged = false
 
@@ -323,13 +305,14 @@ class AnimationDigitalNetworkPlatform(
         }
 
         if (hasChanged) {
-            cachedEpisodes = episodesByCountry
-                .groupBy(PlatformEpisode::id)
+            cachedEpisodes = episodesByCountry.groupBy(PlatformEpisode::id)
                 .values
                 .map { group ->
                     val first = group.first()
-                    val allAudioLocales = group.flatMap(PlatformEpisode::audioLocales).distinct()
-                    val allLocalizations = group.flatMap(PlatformEpisode::localizations).distinct()
+                    val allAudioLocales = group.flatMap(PlatformEpisode::audioLocales)
+                        .distinct()
+                    val allLocalizations = group.flatMap(PlatformEpisode::localizations)
+                        .distinct()
                     first.copy(
                         audioLocales = allAudioLocales,
                         localizations = allLocalizations
@@ -351,9 +334,6 @@ class AnimationDigitalNetworkPlatform(
      * @param country Target country distribution.
      * @param detailedShows Optional show payloads fetched from `/show/{id}`, keyed by ADN show ID.
      * @return A mapped list of [PlatformEpisode] objects.
-     * @see [AdnVideo]
-     * @see [PlatformEpisode]
-     * @see [Country]
      */
     internal fun convertVideos(
         videos: List<AdnVideo>,
@@ -407,8 +387,6 @@ class AnimationDigitalNetworkPlatform(
      * @param now Current date in ISO-8601 format.
      * @param country Target country distribution.
      * @return Cached or freshly mapped list of [PlatformEpisode] instances for this country and changed flag.
-     * @see [Country]
-     * @see [PlatformEpisode]
      */
     private suspend fun fetchEpisodesForCountry(
         now: String,
@@ -458,7 +436,6 @@ class AnimationDigitalNetworkPlatform(
      * @param distribution Lowercase country distribution code used for cache keying.
      * @param headers Localization headers forwarded to ADN.
      * @return Map of ADN show ID to its enriched [AdnShow] payload.
-     * @see [fetchShowDetail]
      */
     private suspend fun fetchDetailedShows(
         videos: List<AdnVideo>,
@@ -476,7 +453,8 @@ class AnimationDigitalNetworkPlatform(
 
         return buildMap(showIds.size) {
             for (showId in showIds) {
-                fetchShowDetail(showId, distribution, headers)?.let { put(showId, it) }
+                fetchShowDetail(showId, distribution, headers)
+                    ?.let { put(showId, it) }
             }
         }
     }
@@ -490,7 +468,6 @@ class AnimationDigitalNetworkPlatform(
      * @param distribution Lowercase country distribution code used for cache keying.
      * @param headers Localization headers forwarded to ADN.
      * @return The enriched [AdnShow], or `null` when unavailable.
-     * @see [AdnShowResponse]
      */
     private suspend fun fetchShowDetail(
         showId: Int,
@@ -524,8 +501,6 @@ class AnimationDigitalNetworkPlatform(
      * @param season The broadcast season index associated with the current video release.
      * @param country Target country distribution, used as the key of the anime localization.
      * @return The resolved [PlatformAnime] instance, or `null` if the show is not an animation title.
-     * @see [PlatformAnime]
-     * @see [AdnShow.toPlatformAnime]
      */
     private fun resolveAnime(
         show: AdnShow,
@@ -622,9 +597,6 @@ internal data class AdnVideo(
      * @param country Target country distribution.
      * @return The normalized [PlatformEpisode].
      * @throws MissingAudioLocaleException If no audio locales can be resolved for [country].
-     * @see [PlatformEpisode]
-     * @see [PlatformAnime]
-     * @see [getNumberAndEpisodeType]
      */
     fun toPlatformEpisode(
         anime: PlatformAnime,
@@ -686,10 +658,12 @@ internal data class AdnShow(
     private val logo: String? = null
 ) {
     private val portraitSource: String
-        get() = image2x?.takeIf(String::isNotBlank) ?: image.orEmpty()
+        get() =
+            image2x?.takeIf(String::isNotBlank) ?: image.orEmpty()
 
     private val landscapeSource: String
-        get() = imageHorizontal2x?.takeIf(String::isNotBlank) ?: imageHorizontal.orEmpty()
+        get() =
+            imageHorizontal2x?.takeIf(String::isNotBlank) ?: imageHorizontal.orEmpty()
 
     val thumbnail: String by lazy(LazyThreadSafetyMode.NONE) {
         val source = portraitSource
@@ -749,11 +723,11 @@ internal data class AdnShow(
      * @param season The broadcast season index used to clean trailing season numbers from the title.
      * @param country Target country distribution, used as the key of the produced localization.
      * @return The normalized [PlatformAnime] domain entity.
-     * @see [PlatformAnime]
-     * @see [cleanAnimeName]
      */
     fun toPlatformAnime(season: Int, country: Country): PlatformAnime {
-        val rawTitle = shortTitle.sanitizeText() ?: title.sanitizeText().orEmpty()
+        val rawTitle = shortTitle.sanitizeText()
+            ?: title.sanitizeText()
+                .orEmpty()
         val cleanedTitle = cleanAnimeName(rawTitle, season)
         val images = buildList {
             thumbnail.takeIf(String::isNotBlank)

@@ -13,7 +13,6 @@ interface ModelConvertible<MODEL : ShikkModel> {
      * Maps this entity to its domain model.
      *
      * @return the domain model of this entity.
-     * @see [ShikkModel]
      */
     fun toModel(): MODEL
 }

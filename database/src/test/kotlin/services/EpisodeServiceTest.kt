@@ -72,9 +72,11 @@ class EpisodeServiceTest {
                 duration = 1440
                 createdAt = TimeUtils.now()
                 updatedAt = TimeUtils.now()
-            }.build()
+            }
+                .build()
             configuration()
-        }.build()
+        }
+            .build()
 
 
     @Nested
@@ -93,7 +95,8 @@ class EpisodeServiceTest {
                         locale = Locale.FR_FR
                         title = "Episode"
                         description = "Description"
-                    }.build()
+                    }
+                        .build()
                 )
                 releases = listOf(
                     EpisodeReleaseMockKBuilder {
@@ -106,7 +109,8 @@ class EpisodeServiceTest {
                         audioLocale = Locale.FR_FR
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
                 images = listOf(
                     ImageMockKBuilder {
@@ -116,7 +120,8 @@ class EpisodeServiceTest {
                         entityId = Uuid.random()
                         type = ImageType.BANNER
                         url = "https://example.test/episode.png"
-                    }.build()
+                    }
+                        .build()
                 )
             }
             val root = episode.episode
@@ -152,7 +157,8 @@ class EpisodeServiceTest {
                         entityId = Uuid.random()
                         type = ImageType.BANNER
                         url = "https://example.test/episode.png"
-                    }.build()
+                    }
+                        .build()
                 )
             }
             val root = episode.episode
@@ -180,7 +186,8 @@ class EpisodeServiceTest {
                         locale = Locale.FR_FR
                         title = "Episode"
                         description = "Description"
-                    }.build()
+                    }
+                        .build()
                 )
                 releases = listOf(
                     EpisodeReleaseMockKBuilder {
@@ -192,7 +199,8 @@ class EpisodeServiceTest {
                         audioLocale = Locale.FR_FR
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
                 images = emptyList()
             }
@@ -241,7 +249,8 @@ class EpisodeServiceTest {
                         id = Uuid.random()
                         locale = Locale.FR_FR
                         title = "Episode"
-                    }.build()
+                    }
+                        .build()
                 )
                 releases = emptyList()
                 images = emptyList()
@@ -311,12 +320,14 @@ class EpisodeServiceTest {
                     id = firstId
                     releaseDateTime = firstDate
                     manualReleaseDate = true
-                }.build(),
+                }
+                    .build(),
                 EpisodeMockKBuilder {
                     id = secondId
                     releaseDateTime = secondDate
                     manualReleaseDate = true
-                }.build()
+                }
+                    .build()
             )
             every { episodeRepository.saveManualReleaseDates(updates) } returns expected
 

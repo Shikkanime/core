@@ -19,7 +19,6 @@ data class AnimePlatformDto(
  *
  * @receiver stored platform source link.
  * @return the API view of this source link.
- * @see [AnimePlatformDto]
  */
 fun AnimePlatform.toDto(): AnimePlatformDto =
     AnimePlatformDto(

@@ -28,7 +28,6 @@ internal class EpisodeReleaseRepositoryImpl(
      * @param platformId identifier of the video on the streaming platform.
      * @param audioLocale audio track the release plays.
      * @return the matching entity, or `null` when the release is not known yet.
-     * @see [EpisodeRelease]
      */
     private fun findByKey(
         episodeId: Uuid,
@@ -51,7 +50,6 @@ internal class EpisodeReleaseRepositoryImpl(
      * @param stored release as currently stored in database.
      * @param candidate release harvested from the platform.
      * @return `true` when one field of the release changed.
-     * @see [EpisodeRelease]
      */
     override fun hasChanged(stored: EpisodeReleaseEntity, candidate: EpisodeRelease): Boolean =
         stored.url != candidate.url

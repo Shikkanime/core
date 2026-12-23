@@ -1,6 +1,9 @@
 @file:Suppress("UnstableApiUsage")
 
 pluginManagement {
+    if (file("tools/linter/kotlin/settings.gradle.kts").isFile)
+        includeBuild("tools/linter/kotlin")
+
     repositories {
         mavenCentral()
         gradlePluginPortal()

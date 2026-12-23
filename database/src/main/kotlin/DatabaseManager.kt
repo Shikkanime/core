@@ -14,7 +14,6 @@ import java.io.File
  * variable.
  * @param driverClassName JDBC driver class name, overridable through the `JDBC_DRIVER`
  * environment variable.
- * @see [DatabaseWrapper]
  */
 class DatabaseManager(
     jdbcUrl: String = System.getenv("JDBC_URL") ?: "jdbc:h2:mem:shikkanime;DB_CLOSE_DELAY=-1",
@@ -23,24 +22,25 @@ class DatabaseManager(
     val databaseWrapper = DatabaseWrapper(
         jdbcUrl = jdbcUrl,
         driverClassName = driverClassName
-    ).apply {
-        addTables(
-            UserTable,
-            AnimeTable,
-            AnimeLocalizationTable,
-            AnimePlatformTable,
-            AnimeMetadataLinkTable,
-            ApiCacheTable,
-            ImageTable,
-            EpisodeTable,
-            EpisodeLocalizationTable,
-            EpisodeReleaseTable,
-            EpisodeMetadataLinkTable,
-            SimulcastTable,
+    )
+        .apply {
+            addTables(
+                UserTable,
+                AnimeTable,
+                AnimeLocalizationTable,
+                AnimePlatformTable,
+                AnimeMetadataLinkTable,
+                ApiCacheTable,
+                ImageTable,
+                EpisodeTable,
+                EpisodeLocalizationTable,
+                EpisodeReleaseTable,
+                EpisodeMetadataLinkTable,
+                SimulcastTable,
 
-            JoinAnimeSimulcastTable
-        )
-    }
+                JoinAnimeSimulcastTable
+            )
+        }
 
     companion object {
         /**
@@ -50,7 +50,6 @@ class DatabaseManager(
          * on first run.
          *
          * @return the connected [DatabaseManager] instance.
-         * @see [DatabaseManager]
          */
         fun connect(): DatabaseManager {
             val folder = File("data")

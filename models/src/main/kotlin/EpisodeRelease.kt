@@ -12,9 +12,6 @@ import kotlin.uuid.Uuid
  * identifier, the date and the URL of a dubbed release differ from those of a subtitled one, and a
  * viewer follows one locale. The owning episode is referenced by [episodeId], filled by the
  * persistence when the row is attached to its owner.
- *
- * @see [Episode]
- * @see [Platform]
  */
 data class EpisodeRelease(
     override val id: Uuid?,

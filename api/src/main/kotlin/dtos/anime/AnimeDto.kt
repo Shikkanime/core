@@ -34,8 +34,6 @@ data class AnimeDto(
  *
  * @receiver stored anime with the rows it owns.
  * @return the API view of this anime, with its localizations, sources and artwork.
- * @see [AnimeDto]
- * @see [AnimeWithChildren]
  */
 fun AnimeWithChildren.toDto(): AnimeDto =
     AnimeDto(

@@ -12,8 +12,6 @@ import kotlin.uuid.Uuid
  * Each method runs inside a single database transaction and never recomputes editorial data:
  * what is saved is what is given. Consume it through [TransactionalProxy] or the Koin bindings
  * so the [Transactional] methods are actually intercepted.
- *
- * @see [AnimeMetadataLink]
  */
 interface AnimeMetadataLinkService {
     /**
@@ -21,7 +19,6 @@ interface AnimeMetadataLinkService {
      *
      * @param animeIds identifiers of the animes owning the links.
      * @return the metadata links of each anime, grouped by owner identifier.
-     * @see [AnimeMetadataLink]
      */
     @Transactional
     fun findAllByAnimeIds(animeIds: List<Uuid>): Map<Uuid?, List<AnimeMetadataLink>>
@@ -32,7 +29,6 @@ interface AnimeMetadataLinkService {
      * @param platform metadata platform of the link.
      * @param platformId identifier of the entry on the metadata platform.
      * @return the matching link, or `null` when it is not known yet.
-     * @see [AnimeMetadataLink]
      */
     @Transactional
     fun findByPlatformAndPlatformId(
@@ -47,7 +43,6 @@ interface AnimeMetadataLinkService {
      *
      * @param link metadata link to persist; its `animeId` must reference the anime.
      * @return the link as stored in database.
-     * @see [AnimeMetadataLink]
      */
     @Transactional
     fun save(link: AnimeMetadataLink): AnimeMetadataLink

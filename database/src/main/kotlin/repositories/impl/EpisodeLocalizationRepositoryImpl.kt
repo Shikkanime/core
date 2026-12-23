@@ -26,7 +26,6 @@ internal class EpisodeLocalizationRepositoryImpl(
      * @param episodeId identifier of the episode owning the localization.
      * @param locale locale of the localized text to load.
      * @return the matching entity, or `null` when the locale is not translated yet.
-     * @see [EpisodeLocalization]
      */
     private fun findByIdAndLocale(episodeId: Uuid, locale: Locale): EpisodeLocalizationEntity? =
         EpisodeLocalizationEntity.find {
@@ -42,7 +41,6 @@ internal class EpisodeLocalizationRepositoryImpl(
      * @param stored localization as currently stored in database.
      * @param candidate localization to persist.
      * @return `true` when the title or the description changed.
-     * @see [EpisodeLocalization]
      */
     override fun hasChanged(stored: EpisodeLocalizationEntity, candidate: EpisodeLocalization): Boolean =
         stored.title != candidate.title || stored.description != candidate.description

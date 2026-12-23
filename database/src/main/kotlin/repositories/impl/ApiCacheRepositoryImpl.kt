@@ -17,7 +17,6 @@ internal class ApiCacheRepositoryImpl : ApiCacheRepository() {
      *
      * @param key identifier of the cached request.
      * @return the matching entity, or `null` when the request was never answered.
-     * @see [ApiCacheEntry]
      */
     private fun findEntityByKey(key: String): ApiCacheEntity? =
         ApiCacheEntity.find { ApiCacheTable.key eq key }
@@ -30,13 +29,13 @@ internal class ApiCacheRepositoryImpl : ApiCacheRepository() {
      * @param stored cache entry as currently stored in database.
      * @param candidate cache entry to persist.
      * @return `true` when the cached body changed.
-     * @see [ApiCacheEntry]
      */
     override fun hasChanged(stored: ApiCacheEntity, candidate: ApiCacheEntry): Boolean =
         stored.body != candidate.body
 
     override fun findByKey(key: String): ApiCacheEntry? =
-        findEntityByKey(key)?.toModel()
+        findEntityByKey(key)
+            ?.toModel()
 
     override fun save(entry: ApiCacheEntry): ApiCacheEntry =
         findEntityByKey(entry.key)

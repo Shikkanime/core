@@ -10,9 +10,6 @@ import kotlin.uuid.Uuid
  * seasons of a franchise points at one external entry per season, each keeping its own
  * identifier. The owning anime is referenced by [animeId], filled by the persistence when the
  * row is attached to its owner, exactly like [Image.entityId].
- *
- * @see [MetadataPlatform]
- * @see [EpisodeMetadataLink]
  */
 data class AnimeMetadataLink(
     override val id: Uuid?,

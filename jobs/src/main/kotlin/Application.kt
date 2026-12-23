@@ -3,7 +3,6 @@ package fr.shikkanime.jobs
 import fr.shikkanime.core.LoggerFactory
 import fr.shikkanime.database.DatabaseManager
 import fr.shikkanime.database.DatabaseModule
-import fr.shikkanime.jobs.services.HarvestIngestionService
 import fr.shikkanime.framework.koin.applyTransactionalProxies
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.serialization.KSerializer
@@ -29,8 +28,6 @@ private val logger = LoggerFactory.getLogger("Application")
  * Boots the application graph shared by the entrypoint and the integration tests.
  *
  * @return the started Koin instance, with its transactional proxies applied.
- * @see [startKoin]
- * @see [applyTransactionalProxies]
  */
 internal fun bootstrap(): Koin {
     val koin = startKoin<MyApp>().koin
@@ -53,8 +50,9 @@ internal class KoinJobFactory(private val koin: Koin) : JobFactory {
 class ZonedDateTimeSerializer : KSerializer<ZonedDateTime> {
     override val descriptor = PrimitiveSerialDescriptor("ZonedDateTime", PrimitiveKind.STRING)
 
-    override fun serialize(encoder: Encoder, value: ZonedDateTime) =
+    override fun serialize(encoder: Encoder, value: ZonedDateTime) {
         encoder.encodeString(value.toString())
+    }
 
     override fun deserialize(decoder: Decoder): ZonedDateTime {
         val string = decoder.decodeString()
@@ -71,10 +69,6 @@ class ZonedDateTimeSerializer : KSerializer<ZonedDateTime> {
  * fires, and the process stays alive until it is stopped.
  *
  * @return nothing; the scheduler runs until the process is stopped.
- * @see [Job]
- * @see [Expression]
- * @see [KoinJobFactory]
- * @see [HarvestIngestionService]
  */
 suspend fun main() {
     val koin = bootstrap()
@@ -99,8 +93,6 @@ suspend fun main() {
  * @receiver scheduler the jobs are registered on.
  * @param jobs jobs to schedule.
  * @return the number of jobs actually registered on this scheduler.
- * @see [Expression]
- * @see [TriggerBuilder]
  */
 internal fun Scheduler.schedule(jobs: List<Job>): Int {
     var scheduled = 0
@@ -117,7 +109,8 @@ internal fun Scheduler.schedule(jobs: List<Job>): Int {
             .withSchedule(
                 CronScheduleBuilder.cronSchedule(expression)
                     .withMisfireHandlingInstructionDoNothing()
-            ).build()
+            )
+            .build()
 
         scheduleJob(detail, trigger)
         scheduled++

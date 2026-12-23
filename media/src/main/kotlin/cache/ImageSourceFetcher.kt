@@ -18,9 +18,6 @@ import java.net.URI
 
 /**
  * Port for downloading raw upstream image bytes from a stored source URL.
- *
- * @see [HttpImageSourceFetcher]
- * @see [ImageProxyService]
  */
 fun interface ImageSourceFetcher {
     /**
@@ -41,9 +38,6 @@ private const val DEFAULT_ACCEPT = "image/webp,image/png,image/*,*/*;q=0.8"
  * enforcing [MAX_INPUT_BYTES] while streaming the response body.
  *
  * @param client Ktor [HttpClient] executing upstream image downloads.
- * @see [ImageSourceFetcher]
- * @see [createHttpClient]
- * @see [MAX_INPUT_BYTES]
  */
 class HttpImageSourceFetcher(
     private val client: HttpClient = createHttpClient()
@@ -59,21 +53,25 @@ class HttpImageSourceFetcher(
                 client.prepareGet(uri.toString()) {
                     header(HttpHeaders.UserAgent, DEFAULT_USER_AGENT)
                     header(HttpHeaders.Accept, DEFAULT_ACCEPT)
-                }.execute { response ->
-                    if (!response.status.isSuccess())
-                        throw IOException("Upstream image host returned HTTP ${response.status.value}")
-
-                    val advertisedLength = response.contentLength()
-                    if (advertisedLength != null && advertisedLength > MAX_INPUT_BYTES)
-                        throw IOException(
-                            "Upstream image exceeds maximum size of $MAX_INPUT_BYTES bytes"
-                        )
-
-                    response.bodyAsChannel().toInputStream().use(::readBounded)
                 }
+                    .execute { response ->
+                        if (!response.status.isSuccess())
+                            throw IOException("Upstream image host returned HTTP ${response.status.value}")
+
+                        val advertisedLength = response.contentLength()
+                        if (advertisedLength != null && advertisedLength > MAX_INPUT_BYTES)
+                            throw IOException(
+                                "Upstream image exceeds maximum size of $MAX_INPUT_BYTES bytes"
+                            )
+
+                        response.bodyAsChannel()
+                            .toInputStream()
+                            .use(::readBounded)
+                    }
             }
         } catch (e: InterruptedException) {
-            Thread.currentThread().interrupt()
+            Thread.currentThread()
+                .interrupt()
             throw IOException("Interrupted while downloading image", e)
         } catch (e: IOException) {
             throw e

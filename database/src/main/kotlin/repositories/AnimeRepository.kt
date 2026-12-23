@@ -25,7 +25,6 @@ internal abstract class AnimeRepository : ChangeAwareRepository<Uuid, AnimeEntit
      * change scoped to the administration.
      *
      * @return every stored anime aggregate, in no particular order.
-     * @see [AnimeWithChildren]
      */
     abstract fun findAllModels(): List<AnimeWithChildren>
 
@@ -38,7 +37,6 @@ internal abstract class AnimeRepository : ChangeAwareRepository<Uuid, AnimeEntit
      * @param request page and size to read.
      * @param search optional title or identifier; null, empty and blank terms keep every row.
      * @return the requested page of anime aggregates.
-     * @see [AnimeWithChildren]
      */
     abstract fun findPage(request: PageRequest, search: String? = null): Page<AnimeWithChildren>
 
@@ -50,7 +48,6 @@ internal abstract class AnimeRepository : ChangeAwareRepository<Uuid, AnimeEntit
      *
      * @param ids identifiers of the animes to read.
      * @return the matching anime rows indexed by identifier, empty when [ids] is empty.
-     * @see [Anime]
      */
     abstract fun findModelsByIds(ids: List<Uuid>): Map<Uuid, Anime>
 
@@ -64,7 +61,6 @@ internal abstract class AnimeRepository : ChangeAwareRepository<Uuid, AnimeEntit
      *
      * @param titles normalized titles to look up.
      * @return the matching animes with their children, indexed by their stored normalized title.
-     * @see [AnimeWithChildren]
      */
     abstract fun findAllByNormalizedTitles(titles: List<String>): Map<String, AnimeWithChildren>
 
@@ -73,7 +69,6 @@ internal abstract class AnimeRepository : ChangeAwareRepository<Uuid, AnimeEntit
      *
      * @param id identifier of the anime to load.
      * @return the matching anime with its children, or `null` when it does not exist.
-     * @see [AnimeWithChildren]
      */
     abstract fun findModelById(id: Uuid): AnimeWithChildren?
 
@@ -86,7 +81,6 @@ internal abstract class AnimeRepository : ChangeAwareRepository<Uuid, AnimeEntit
      *
      * @param normalizedTitle normalized title to look up.
      * @return the single anime matching this title with its children, or `null`.
-     * @see [AnimeWithChildren]
      */
     abstract fun findByNormalizedTitle(normalizedTitle: String): AnimeWithChildren?
 
@@ -96,7 +90,6 @@ internal abstract class AnimeRepository : ChangeAwareRepository<Uuid, AnimeEntit
      * @param platform streaming platform owning the link.
      * @param platformId identifier of the anime on the streaming platform.
      * @return the linked anime with its children, or `null` when no anime carries this link.
-     * @see [AnimeWithChildren]
      */
     abstract fun findByPlatformAndPlatformId(platform: Platform, platformId: String): AnimeWithChildren?
 
@@ -111,7 +104,6 @@ internal abstract class AnimeRepository : ChangeAwareRepository<Uuid, AnimeEntit
      *
      * @param anime anime row to persist; its children are not written here.
      * @return the stored anime row.
-     * @see [Anime]
      */
     abstract fun save(anime: Anime): Anime
 }

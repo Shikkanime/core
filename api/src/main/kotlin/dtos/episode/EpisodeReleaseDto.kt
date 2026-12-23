@@ -24,7 +24,6 @@ data class EpisodeReleaseDto(
  *
  * @receiver stored release.
  * @return the API view of this release.
- * @see [EpisodeReleaseDto]
  */
 fun EpisodeRelease.toDto(): EpisodeReleaseDto =
     EpisodeReleaseDto(

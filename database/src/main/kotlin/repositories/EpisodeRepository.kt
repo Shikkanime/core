@@ -17,8 +17,6 @@ import kotlin.uuid.Uuid
  * persisted by [EpisodeLocalizationRepository], [EpisodeReleaseRepository] and [ImageRepository],
  * and the caller composes the aggregate from those fresh rows. Every read is composed with one
  * batch read per relation, never with a lazy walk.
- *
- * @see [EpisodeWithChildren]
  */
 internal abstract class EpisodeRepository :
     ChangeAwareRepository<Uuid, EpisodeEntity, Episode>(EpisodeEntity) {
@@ -29,7 +27,6 @@ internal abstract class EpisodeRepository :
      *
      * @param animeId identifier of the anime owning the episodes.
      * @return the episodes of the anime with their children, in broadcast order.
-     * @see [EpisodeWithChildren]
      */
     abstract fun findAllByAnimeId(animeId: Uuid): List<EpisodeWithChildren>
 
@@ -43,7 +40,6 @@ internal abstract class EpisodeRepository :
      * @param animeId identifier of the anime owning the episodes.
      * @param request page and size to read.
      * @return the requested page of episode aggregates.
-     * @see [EpisodeWithChildren]
      */
     abstract fun findPageByAnimeId(animeId: Uuid, request: PageRequest): Page<EpisodeWithChildren>
 
@@ -57,7 +53,6 @@ internal abstract class EpisodeRepository :
      *
      * @param request page and size to read.
      * @return the requested page of episode aggregates, newest release first.
-     * @see [EpisodeWithChildren]
      */
     abstract fun findPageByReleaseDate(request: PageRequest): Page<EpisodeWithChildren>
 
@@ -66,7 +61,6 @@ internal abstract class EpisodeRepository :
      *
      * @param id identifier of the episode to load.
      * @return the matching episode with its children, or `null` when it does not exist.
-     * @see [EpisodeWithChildren]
      */
     abstract fun findModelById(id: Uuid): EpisodeWithChildren?
 
@@ -81,7 +75,6 @@ internal abstract class EpisodeRepository :
      * @param episodeType editorial category of the episode.
      * @param number number of the episode in its season.
      * @return the matching episode with its children, or `null` when it does not exist.
-     * @see [EpisodeWithChildren]
      */
     abstract fun findByAnimeIdSeasonEpisodeTypeAndNumber(
         animeId: Uuid,
@@ -99,7 +92,6 @@ internal abstract class EpisodeRepository :
      * @param platform streaming platform owning the release.
      * @param platformId identifier of the video on the streaming platform.
      * @return the episode released under this platform identifier, or `null` when none carries it.
-     * @see [EpisodeWithChildren]
      */
     abstract fun findByPlatformAndPlatformId(platform: Platform, platformId: String): EpisodeWithChildren?
 
@@ -112,7 +104,6 @@ internal abstract class EpisodeRepository :
      *
      * @param episode episode row to persist; its children are not written here.
      * @return the stored episode row.
-     * @see [Episode]
      */
     abstract fun save(episode: Episode): Episode
 
@@ -126,7 +117,6 @@ internal abstract class EpisodeRepository :
      * @param episodeId identifier of the episode to update.
      * @param releaseDateTime broadcast date pinned by the administrator.
      * @return the stored episode row, or `null` when no episode carries this identifier.
-     * @see [Episode.manualReleaseDate]
      */
     abstract fun saveManualReleaseDate(episodeId: Uuid, releaseDateTime: LocalDateTime): Episode?
 
@@ -140,7 +130,6 @@ internal abstract class EpisodeRepository :
      * @param updates map associating each episode identifier with the broadcast date pinned by
      * the administrator.
      * @return the stored episode rows that matched and were updated.
-     * @see [Episode.manualReleaseDate]
      */
     abstract fun saveManualReleaseDates(updates: Map<Uuid, LocalDateTime>): List<Episode>
 
@@ -151,7 +140,6 @@ internal abstract class EpisodeRepository :
      *
      * @param episodeId identifier of the episode to release.
      * @return the stored episode row, or `null` when no episode carries this identifier.
-     * @see [Episode.manualReleaseDate]
      */
     abstract fun clearManualReleaseDate(episodeId: Uuid): Episode?
 
@@ -163,7 +151,6 @@ internal abstract class EpisodeRepository :
      *
      * @param id identifier of the episode to delete.
      * @return `true` when an episode carried this identifier and was deleted.
-     * @see [Episode]
      */
     abstract fun deleteById(id: Uuid): Boolean
 }

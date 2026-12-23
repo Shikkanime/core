@@ -18,7 +18,6 @@ data class PlatformImage(
      * it just saved, exactly once.
      *
      * @return the [Image] to pass to the persistence.
-     * @see [Image]
      */
     fun toModel(): Image =
         Image(

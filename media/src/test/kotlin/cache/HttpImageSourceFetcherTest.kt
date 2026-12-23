@@ -44,15 +44,16 @@ class HttpImageSourceFetcherTest {
             )
 
             // When & Then
-            HttpImageSourceFetcher(client).use { fetcher ->
-                val result = fetcher.fetch("https://media.animationdigitalnetwork.com/images/show/test/logo.fr")
+            HttpImageSourceFetcher(client)
+                .use { fetcher ->
+                    val result = fetcher.fetch("https://media.animationdigitalnetwork.com/images/show/test/logo.fr")
 
-                assertContentEquals(payload, result)
-                assertEquals("Mozilla/5.0", receivedUserAgent)
-                val accept = assertNotNull(receivedAccept)
-                assertTrue(accept.contains("image/webp"))
-                assertTrue(accept.contains("image/png"))
-            }
+                    assertContentEquals(payload, result)
+                    assertEquals("Mozilla/5.0", receivedUserAgent)
+                    val accept = assertNotNull(receivedAccept)
+                    assertTrue(accept.contains("image/webp"))
+                    assertTrue(accept.contains("image/png"))
+                }
         }
 
         @Test
@@ -66,11 +67,12 @@ class HttpImageSourceFetcherTest {
             )
 
             // When & Then
-            HttpImageSourceFetcher(client).use { fetcher ->
-                assertThrows<IOException> {
-                    fetcher.fetch("https://media.animationdigitalnetwork.com/images/show/test/logo.fr")
+            HttpImageSourceFetcher(client)
+                .use { fetcher ->
+                    assertThrows<IOException> {
+                        fetcher.fetch("https://media.animationdigitalnetwork.com/images/show/test/logo.fr")
+                    }
                 }
-            }
         }
     }
 }

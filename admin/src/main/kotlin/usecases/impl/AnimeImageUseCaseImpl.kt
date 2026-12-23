@@ -12,6 +12,11 @@ import kotlin.uuid.Uuid
 class AnimeImageUseCaseImpl(
     private val animeService: AnimeService
 ) : AnimeImageUseCase {
+    private companion object {
+        // Matches the url column length of the image table
+        const val MAX_URL_LENGTH = 1000
+    }
+
     override fun update(animeId: Uuid, type: ImageType, url: String): AdminImageDto? {
         val sanitizedUrl = url.trim()
 
@@ -23,14 +28,11 @@ class AnimeImageUseCaseImpl(
             "Image URL is too long"
         }
 
-        return animeService.saveManualImage(animeId, type, sanitizedUrl)?.toAdminDto()
+        return animeService.saveManualImage(animeId, type, sanitizedUrl)
+            ?.toAdminDto()
     }
 
     override fun reset(animeId: Uuid, type: ImageType): AdminImageDto? =
-        animeService.clearManualImage(animeId, type)?.toAdminDto()
-
-    private companion object {
-        // Matches the url column length of the image table
-        const val MAX_URL_LENGTH = 1000
-    }
+        animeService.clearManualImage(animeId, type)
+            ?.toAdminDto()
 }

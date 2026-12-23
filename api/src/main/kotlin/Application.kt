@@ -32,8 +32,6 @@ class MyApp
  * the API on the `PORT` environment variable (8080 when unset) until the process is stopped.
  *
  * @return nothing; the embedded server blocks the calling thread until it is stopped.
- * @see [MyApp]
- * @see [DatabaseManager]
  */
 fun main() {
     DatabaseManager.connect()
@@ -43,7 +41,8 @@ fun main() {
 
     val imageProxyService = koin.get<ImageProxyService>()
     val port =
-        System.getenv("PORT")?.toIntOrNull()
+        System.getenv("PORT")
+            ?.toIntOrNull()
             ?: 8080
 
     embeddedServer(CIO, port = port) {

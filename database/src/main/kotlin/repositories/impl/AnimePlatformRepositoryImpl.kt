@@ -26,7 +26,6 @@ internal class AnimePlatformRepositoryImpl(
      * @param platform streaming platform of the link.
      * @param platformId identifier of the anime on the streaming platform.
      * @return the matching entity, or `null` when the link is not known yet.
-     * @see [AnimePlatform]
      */
     private fun findByIdPlatformAndPlatformId(
         animeId: Uuid,

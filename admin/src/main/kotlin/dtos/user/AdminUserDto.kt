@@ -23,8 +23,6 @@ data class AdminUserDto(
  *
  * @receiver stored user account.
  * @return the administration view of this user.
- * @see [AdminUserDto]
- * @see [User]
  */
 fun User.toAdminDto(): AdminUserDto =
     AdminUserDto(

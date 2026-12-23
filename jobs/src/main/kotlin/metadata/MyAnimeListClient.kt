@@ -16,6 +16,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 
+private val MAL_ANILIST_ID_REGEX = Regex("""anilist\.co/anime/(\d+)""")
+private val MAL_ANIDB_ID_REGEX = Regex("""anidb\.net(?:/anime/|.*[?&]a?id=)(\d+)""")
+
 /**
  * Client of the MyAnimeList API through the tenrai mirror, as prototyped in the shikkanime
  * scraper.
@@ -29,6 +32,14 @@ class MyAnimeListClient(
     private val cache: MetadataApiCache,
     private val rateLimiter: RateLimiter = RateLimiter(RATE_LIMIT_PER_MINUTE)
 ) {
+    companion object {
+        private const val BASE_URL = "https://api.tenrai.org"
+        private const val RATE_LIMIT_PER_MINUTE = 60
+        private const val DEFAULT_RETRY_SECONDS = 60L
+        private const val SEARCH_LIMIT = 10
+        private val CACHE_TTL: Duration = 7.days
+    }
+
     private val logger = LoggerFactory.getLogger()
     private val httpClient = createHttpClient()
 
@@ -45,7 +56,9 @@ class MyAnimeListClient(
         ) {
             get("/v1/anime", mapOf("q" to query, "limit" to SEARCH_LIMIT.toString()))
         }
-        return cache.decode<MyAnimeListSearchResponse>(body).data.map { it.toExternalAnime() }
+        return cache.decode<MyAnimeListSearchResponse>(body)
+            .data
+            .map(MyAnimeListMedia::toExternalAnime)
     }
 
     /**
@@ -61,7 +74,9 @@ class MyAnimeListClient(
         ) {
             get("/v1/anime/$id/full")
         }
-        return cache.decode<MyAnimeListMediaResponse>(body).data?.toExternalAnime()
+        return cache.decode<MyAnimeListMediaResponse>(body)
+            .data
+            ?.toExternalAnime()
     }
 
     /**
@@ -116,7 +131,6 @@ class MyAnimeListClient(
      * @param path endpoint path appended to [BASE_URL].
      * @param params query parameters of the request.
      * @return the response body as text.
-     * @see [rateLimiter]
      */
     private suspend fun get(path: String, params: Map<String, String> = emptyMap()): String {
         rateLimiter.throttle()
@@ -137,70 +151,75 @@ class MyAnimeListClient(
         }
         return response.bodyAsText()
     }
+}
 
-    /**
-     * Maps a media entry to the normalized external representation.
-     *
-     * Every known title is collected into a set, the first air date is reduced to its year,
-     * and the declared external links are turned into cross-platform identifiers.
-     *
-     * @return the [ExternalAnime] built from this entry.
-     * @see [ExternalAnime]
-     */
-    internal fun MyAnimeListMedia.toExternalAnime(): ExternalAnime {
-        val titles = titles.map(MyAnimeListTitle::title).toSet()
-        val year = aired?.from?.take(4)?.toIntOrNull()
+/**
+ * Maps a media entry to the normalized external representation.
+ *
+ * Every known title is collected into a set, the first air date is reduced to its year,
+ * and the declared external links are turned into cross-platform identifiers.
+ *
+ * @return the [ExternalAnime] built from this entry.
+ */
+internal fun MyAnimeListMedia.toExternalAnime(): ExternalAnime {
+    val titles = titles.map(MyAnimeListTitle::title)
+        .toSet()
+    val year = aired?.from
+        ?.take(4)
+        ?.toIntOrNull()
 
-        return ExternalAnime(
-            platform = MetadataPlatform.MYANIMELIST,
-            id = id.toString(),
-            titles = titles,
-            description = synopsis,
-            episodeCount = episodes,
-            year = year,
-            episodes = emptyList(),
-            externalIds = externalLinks.mapNotNull { link ->
-                val url = link.url ?: return@mapNotNull null
-                when {
-                    "anilist" in link.name.lowercase() || "anilist" in url ->
-                        ANILIST_ID_REGEX.find(url)?.groupValues?.get(1)
-                            ?.let { MetadataPlatform.ANILIST to it }
-                    "anidb" in link.name.lowercase() || "anidb" in url ->
-                        ANIDB_ID_REGEX.find(url)?.groupValues?.get(1)
-                            ?.let { MetadataPlatform.ANIDB to it }
-                    else -> null
-                }
-            }.toMap()
-        )
-    }
-
-    /**
-     * Parses the loose date formats of the API: a bare year, a year-month pair or a full
-     * timestamp all reduce to the first air date.
-     *
-     * @param raw raw date string as returned by the API.
-     * @return the parsed date, or `null` when it cannot be understood.
-     */
-    private fun parseApiDate(raw: String?): LocalDate? {
-        if (raw.isNullOrBlank()) return null
-        return runCatching {
-            when (raw.length) {
-                4 -> LocalDate.of(raw.toInt(), 1, 1)
-                7 -> LocalDate.of(raw.take(4).toInt(), raw.substring(5).toInt(), 1)
-                10 -> LocalDate.parse(raw)
-                else -> ZonedDateTime.parse(raw).toLocalDate()
+    return ExternalAnime(
+        platform = MetadataPlatform.MYANIMELIST,
+        id = id.toString(),
+        titles = titles,
+        description = synopsis,
+        episodeCount = episodes,
+        year = year,
+        episodes = emptyList(),
+        externalIds = externalLinks.mapNotNull { link ->
+            val url = link.url ?: return@mapNotNull null
+            when {
+                "anilist" in link.name.lowercase() || "anilist" in url ->
+                    MAL_ANILIST_ID_REGEX.find(url)
+                        ?.groupValues
+                        ?.get(1)
+                        ?.let { MetadataPlatform.ANILIST to it }
+                "anidb" in link.name.lowercase() || "anidb" in url ->
+                    MAL_ANIDB_ID_REGEX.find(url)
+                        ?.groupValues
+                        ?.get(1)
+                        ?.let { MetadataPlatform.ANIDB to it }
+                else -> null
             }
-        }.getOrNull()
-    }
+        }
+            .toMap()
+    )
+}
 
-    companion object {
-        private const val BASE_URL = "https://api.tenrai.org"
-        private const val RATE_LIMIT_PER_MINUTE = 60
-        private const val DEFAULT_RETRY_SECONDS = 60L
-        private const val SEARCH_LIMIT = 10
-        private val CACHE_TTL: Duration = 7.days
-
-        private val ANILIST_ID_REGEX = Regex("""anilist\.co/anime/(\d+)""")
-        private val ANIDB_ID_REGEX = Regex("""anidb\.net(?:/anime/|.*[?&]a?id=)(\d+)""")
+/**
+ * Parses the loose date formats of the API: a bare year, a year-month pair or a full
+ * timestamp all reduce to the first air date.
+ *
+ * @param raw raw date string as returned by the API.
+ * @return the parsed date, or `null` when it cannot be understood.
+ */
+private fun parseApiDate(raw: String?): LocalDate? {
+    if (raw.isNullOrBlank())
+        return null
+    return runCatching {
+        when (raw.length) {
+            4 -> LocalDate.of(raw.toInt(), 1, 1)
+            7 -> LocalDate.of(
+                raw.take(4)
+                    .toInt(),
+                raw.substring(5)
+                    .toInt(),
+                1
+            )
+            10 -> LocalDate.parse(raw)
+            else -> ZonedDateTime.parse(raw)
+                .toLocalDate()
+        }
     }
+        .getOrNull()
 }

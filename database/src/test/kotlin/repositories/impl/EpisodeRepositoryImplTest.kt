@@ -90,8 +90,10 @@ class EpisodeRepositoryImplTest {
                 this.releaseDateTime = releaseDateTime
                 this.manualReleaseDate = manualReleaseDate
                 duration = 1440
-            }.build()
-        }.build()
+            }
+                .build()
+        }
+            .build()
 
     @Nested
     @DisplayName("tests for the 'save' method")
@@ -143,8 +145,10 @@ class EpisodeRepositoryImplTest {
                     episodeType = EpisodeType.EPISODE
                     releaseDateTime = TimeUtils.now()
                     duration = 2880
-                }.build()
-            }.build()
+                }
+                    .build()
+            }
+                .build()
 
             // When
             val saved = transaction { episodeRepository.save(changed.episode) }
@@ -183,7 +187,8 @@ class EpisodeRepositoryImplTest {
                     id = Uuid.random()
                     type = ImageType.BANNER
                     entityId = ownerId
-                }.build()
+                }
+                    .build()
             )
             val localizations = listOf(
                 EpisodeLocalizationMockKBuilder {
@@ -192,7 +197,8 @@ class EpisodeRepositoryImplTest {
                     locale = Locale.FR_FR
                     title = "Episode"
                     description = "Description"
-                }.build()
+                }
+                    .build()
             )
             val releases = listOf(
                 EpisodeReleaseMockKBuilder {
@@ -200,7 +206,8 @@ class EpisodeRepositoryImplTest {
                     episodeId = ownerId
                     platform = Platform.ANIMATION_DIGITAL_NETWORK
                     platformId = "3001"
-                }.build()
+                }
+                    .build()
             )
             every { imageRepository.findAllByEntityIds(any()) } returns mapOf(ownerId to images)
             every { localizationRepository.findAllByEpisodeIds(any()) } returns mapOf(ownerId to localizations)
@@ -384,7 +391,8 @@ class EpisodeRepositoryImplTest {
                             audioLocale = Locale.FR_FR
                             uncensored = false
                             releaseDateTime = TimeUtils.now()
-                        }.build()
+                        }
+                            .build()
                     )
             }
 

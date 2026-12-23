@@ -15,7 +15,6 @@ interface FindEpisodeDetailUseCase {
      *
      * @param id identifier of the episode to read.
      * @return the full episode view, or `null` when no episode carries this identifier.
-     * @see [AdminEpisodeDetailDto]
      */
     fun findById(id: Uuid): AdminEpisodeDetailDto?
 }

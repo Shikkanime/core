@@ -19,8 +19,6 @@ import java.util.concurrent.TimeUnit
  * Transcoded image payload paired with its target [ImageFormat] and HTTP `ETag`.
  *
  * Declared as a regular class rather than a `data class` because it holds a raw [ByteArray].
- *
- * @see [ImageProxyService]
  */
 class ResolvedImage(
     val bytes: ByteArray,
@@ -35,9 +33,6 @@ class ResolvedImage(
  * @param config Cache, format, concurrency, and TTL configuration.
  * @param fetcher Upstream byte fetcher used on cache misses.
  * @param startCleanupScheduler Whether to start the periodic background eviction task.
- * @see [ImageDiskCache]
- * @see [ImageProxyConfig]
- * @see [ImageConverter]
  */
 @Single
 class ImageProxyService(
@@ -68,8 +63,6 @@ class ImageProxyService(
      * @return Resolved [ResolvedImage] ready for HTTP streaming.
      * @throws IOException If the image failed recently, cannot be fetched, or cannot be transcoded.
      * @throws IllegalArgumentException If [requestedWidth] is non-null and `<= 0`.
-     * @see [ImageConverter.convert]
-     * @see [targetImageDimensions]
      */
     fun resolve(image: Image, requestedWidth: Int? = null): ResolvedImage =
         resolve(image.url, image.type, requestedWidth)
@@ -85,8 +78,6 @@ class ImageProxyService(
      * @return Resolved [ResolvedImage] ready for HTTP streaming.
      * @throws IOException If the image failed recently, cannot be fetched, or cannot be transcoded.
      * @throws IllegalArgumentException If [requestedWidth] is non-null and `<= 0`.
-     * @see [ImageConverter.convert]
-     * @see [targetImageDimensions]
      */
     fun resolve(
         url: String,
@@ -98,9 +89,10 @@ class ImageProxyService(
         val key = imageCacheKey(url, type, format, requestedWidth)
         val etag = "\"${key.take(16)}\""
 
-        diskCache.get(key, format)?.let { bytes ->
-            return ResolvedImage(bytes, format, etag)
-        }
+        diskCache.get(key, format)
+            ?.let { bytes ->
+                return ResolvedImage(bytes, format, etag)
+            }
 
         checkNegativeCache(key)
         return resolveWithSingleFlight(url, target, key, etag, format)
@@ -111,7 +103,6 @@ class ImageProxyService(
      *
      * @param nowMillis Current epoch timestamp in milliseconds.
      * @return Number of cache files deleted.
-     * @see [ImageDiskCache.evictExpiredAndOverQuota]
      */
     fun evictNow(nowMillis: Long = System.currentTimeMillis()): Int =
         diskCache.evictExpiredAndOverQuota(nowMillis)
@@ -181,7 +172,8 @@ class ImageProxyService(
         } catch (e: ExecutionException) {
             throw e.cause ?: IOException("Image resolution failed", e)
         } catch (e: InterruptedException) {
-            Thread.currentThread().interrupt()
+            Thread.currentThread()
+                .interrupt()
             throw IOException("Interrupted while waiting for image conversion", e)
         }
 
@@ -203,9 +195,10 @@ class ImageProxyService(
         etag: String,
         format: ImageFormat
     ): ResolvedImage {
-        diskCache.get(key, format)?.let { cached ->
-            return ResolvedImage(cached, format, etag)
-        }
+        diskCache.get(key, format)
+            ?.let { cached ->
+                return ResolvedImage(cached, format, etag)
+            }
 
         return try {
             val rawBytes = fetcher.fetch(url)
@@ -253,7 +246,8 @@ class ImageProxyService(
     private fun startScheduler(): ScheduledExecutorService {
         val intervalMinutes = config.cleanupIntervalMinutes.coerceAtLeast(1L)
         val executor = Executors.newSingleThreadScheduledExecutor { runnable ->
-            Thread(runnable, "media-cache-evictor").apply { isDaemon = true }
+            Thread(runnable, "media-cache-evictor")
+                .apply { isDaemon = true }
         }
         executor.scheduleAtFixedRate(
             { runCatching { evictNow() } },

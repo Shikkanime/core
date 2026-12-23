@@ -18,7 +18,6 @@ interface LoginAdminUserUseCase {
      * @return the authenticated administrator.
      * @throws IllegalArgumentException when the account does not exist, is not an admin or the
      * password does not match.
-     * @see [AdminUserDto]
      */
     @Transactional
     @Throws(IllegalArgumentException::class)

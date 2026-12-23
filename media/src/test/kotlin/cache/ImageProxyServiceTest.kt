@@ -14,6 +14,7 @@ import java.io.IOException
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicInteger
 import javax.imageio.ImageIO
 import kotlin.test.assertContentEquals
@@ -99,7 +100,7 @@ class ImageProxyServiceTest {
             }
         }
         latch.countDown()
-        val results = futures.map { it.get() }
+        val results = futures.map(Future<ResolvedImage>::get)
         pool.shutdown()
 
         // Then
@@ -140,7 +141,10 @@ class ImageProxyServiceTest {
             config = ImageProxyConfig(cacheDir = tempDir),
             fetcher = ImageSourceFetcher { url ->
                 fetchCount.incrementAndGet()
-                if (url.endsWith("v1.png")) firstPng else secondPng
+                if (url.endsWith("v1.png"))
+                    firstPng
+                else
+                    secondPng
             },
             startCleanupScheduler = false
         )

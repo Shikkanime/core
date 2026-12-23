@@ -24,7 +24,6 @@ fun validateInputSize(size: Int) {
  * @param height The image height in pixels.
  * @throws IOException If either dimension is non-positive, exceeds [MAX_DIMENSION], or the pixel
  * count exceeds [MAX_PIXELS].
- * @see [ImageDimensions]
  */
 fun validateDimensions(width: Int, height: Int) {
     if (width <= 0 || height <= 0)

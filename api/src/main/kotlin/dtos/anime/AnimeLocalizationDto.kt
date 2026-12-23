@@ -19,7 +19,6 @@ data class AnimeLocalizationDto(
  *
  * @receiver stored localization.
  * @return the API view of this localization.
- * @see [AnimeLocalizationDto]
  */
 fun AnimeLocalization.toDto(): AnimeLocalizationDto =
     AnimeLocalizationDto(

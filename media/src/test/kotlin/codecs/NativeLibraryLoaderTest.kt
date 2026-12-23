@@ -40,7 +40,9 @@ class NativeLibraryLoaderTest {
             "/lib/libwebp.so.7",
             "/opt/homebrew/lib/libwebp.dylib",
             "/usr/local/lib/libwebp.dylib"
-        ).map(Path::of).firstOrNull(Files::isRegularFile)
+        )
+            .map(Path::of)
+            .firstOrNull(Files::isRegularFile)
 
         assumeTrue(systemLib != null, "System libwebp shared library not located on host")
 

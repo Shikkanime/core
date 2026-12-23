@@ -26,10 +26,12 @@ data class PlatformEpisode(
     val isOriginal: Boolean = true
 ) {
     val platform: Platform
-        get() = anime.platform
+        get() =
+            anime.platform
 
     val animeNormalizedTitle: String
-        get() = anime.normalizedTitle
+        get() =
+            anime.normalizedTitle
 
     /**
      * Maps this harvested episode to the releases to persist, one per audio track.
@@ -41,25 +43,25 @@ data class PlatformEpisode(
      * be stored.
      *
      * @return the [EpisodeRelease] rows to pass to the persistence.
-     * @see [EpisodeRelease]
      */
     fun toReleaseModels(): List<EpisodeRelease> {
         val utcReleaseDateTime = releaseDateTime.toUtcLocalDateTime()
 
-        return audioLocales.distinct().map { audioLocale ->
-            EpisodeRelease(
-                id = null,
-                createdAt = null,
-                updatedAt = null,
-                episodeId = null,
-                platform = platform,
-                platformId = id,
-                url = url,
-                audioLocale = audioLocale,
-                uncensored = uncensored,
-                releaseDateTime = utcReleaseDateTime
-            )
-        }
+        return audioLocales.distinct()
+            .map { audioLocale ->
+                EpisodeRelease(
+                    id = null,
+                    createdAt = null,
+                    updatedAt = null,
+                    episodeId = null,
+                    platform = platform,
+                    platformId = id,
+                    url = url,
+                    audioLocale = audioLocale,
+                    uncensored = uncensored,
+                    releaseDateTime = utcReleaseDateTime
+                )
+            }
     }
 
     /**
@@ -72,7 +74,6 @@ data class PlatformEpisode(
      * just saved.
      *
      * @return the [EpisodeWithChildren] to pass to the persistence.
-     * @see [EpisodeWithChildren]
      */
     fun toModel(): EpisodeWithChildren =
         EpisodeWithChildren(
@@ -112,8 +113,13 @@ data class PlatformEpisode(
  * @param other the harvest to compare with.
  * @return `true` when both harvests carry the same episodes with the same multiplicities.
  */
-internal fun List<PlatformEpisode>.hasSameContentAs(other: List<PlatformEpisode>): Boolean =
-    groupingBy { it }.eachCount() == other.groupingBy { it }.eachCount()
+internal fun List<PlatformEpisode>.hasSameContentAs(other: List<PlatformEpisode>): Boolean {
+    val leftCounts = groupingBy { it }
+        .eachCount()
+    val rightCounts = other.groupingBy { it }
+        .eachCount()
+    return leftCounts == rightCounts
+}
 
 /**
  * Converts this release date to the UTC local date-time the persistence stores.
@@ -122,8 +128,10 @@ internal fun List<PlatformEpisode>.hasSameContentAs(other: List<PlatformEpisode>
  *
  * @receiver release date of the harvest, with its platform offset.
  * @return the same instant, as a UTC local date-time.
- * @see [Episode]
  */
-private fun ZonedDateTime.toUtcLocalDateTime(): LocalDateTime =
-    Instant.fromEpochMilliseconds(toInstant().toEpochMilli())
+private fun ZonedDateTime.toUtcLocalDateTime(): LocalDateTime {
+    val epochMillis = toInstant()
+        .toEpochMilli()
+    return Instant.fromEpochMilliseconds(epochMillis)
         .toLocalDateTime(TimeZone.UTC)
+}

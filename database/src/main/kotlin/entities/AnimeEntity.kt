@@ -16,8 +16,10 @@ internal const val ANIME_TABLE_ID = ANIME_TABLE_NAME + ID
 internal object AnimeTable : ShikkTable(ANIME_TABLE_NAME) {
     val normalizedTitle = varchar("normalized_title", 255)
         .uniqueIndex()
-    val ageRating = enumerationByName<AgeRating>("age_rating", 20).nullable()
-    val genres = enumSet<Genre>("genres", 1000).clientDefault { emptySet() }
+    val ageRating = enumerationByName<AgeRating>("age_rating", 20)
+        .nullable()
+    val genres = enumSet<Genre>("genres", 1000)
+        .clientDefault { emptySet() }
 }
 
 internal class AnimeEntity(id: EntityID<Uuid>) :
@@ -37,7 +39,6 @@ internal class AnimeEntity(id: EntityID<Uuid>) :
      * this conversion stays a total function of this row.
      *
      * @return the [Anime] representation of this row.
-     * @see [AnimeWithChildren]
      */
     override fun toModel(): Anime =
         Anime(

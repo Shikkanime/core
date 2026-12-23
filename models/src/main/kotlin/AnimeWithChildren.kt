@@ -13,8 +13,6 @@ import kotlin.uuid.Uuid
  * The fields of the wrapped [Anime] are exposed as delegates so callers read `id` or
  * `normalizedTitle` directly instead of repeating `anime.` on every access, and so method
  * references like `AnimeWithChildren::normalizedTitle` stay usable in collection transforms.
- *
- * @see [Anime]
  */
 data class AnimeWithChildren(
     val anime: Anime,
@@ -23,20 +21,26 @@ data class AnimeWithChildren(
     val platforms: List<AnimePlatform>
 ) {
     val id: Uuid?
-        get() = anime.id
+        get() =
+            anime.id
 
     val createdAt: LocalDateTime?
-        get() = anime.createdAt
+        get() =
+            anime.createdAt
 
     val updatedAt: LocalDateTime?
-        get() = anime.updatedAt
+        get() =
+            anime.updatedAt
 
     val normalizedTitle: String
-        get() = anime.normalizedTitle
+        get() =
+            anime.normalizedTitle
 
     val ageRating: AgeRating?
-        get() = anime.ageRating
+        get() =
+            anime.ageRating
 
     val genres: Set<Genre>
-        get() = anime.genres
+        get() =
+            anime.genres
 }

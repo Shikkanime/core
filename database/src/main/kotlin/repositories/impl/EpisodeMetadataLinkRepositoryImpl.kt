@@ -26,7 +26,6 @@ internal class EpisodeMetadataLinkRepositoryImpl(
      * @param platform metadata platform of the link.
      * @param platformId identifier of the episode on the metadata platform.
      * @return the matching entity, or `null` when the link is not known yet.
-     * @see [EpisodeMetadataLink]
      */
     private fun findByEpisodeIdPlatformAndPlatformId(
         episodeId: Uuid,

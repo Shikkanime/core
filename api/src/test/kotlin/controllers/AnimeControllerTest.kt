@@ -62,13 +62,15 @@ class AnimeControllerTest {
             normalizedTitle = "Title"
             ageRating = AgeRating.AGE_16
             genres = setOf(Genre.ACTION, Genre.FANTASY)
-        }.build()
+        }
+            .build()
         images = listOf(
             ImageMockKBuilder {
                 id = Uuid.random()
                 type = ImageType.BANNER
                 url = "https://example.test/banner.png"
-            }.build()
+            }
+                .build()
         )
         localizations = listOf(
             AnimeLocalizationMockKBuilder {
@@ -76,7 +78,8 @@ class AnimeControllerTest {
                 locale = Country.FR.defaultLocale
                 title = "Title"
                 description = "Description"
-            }.build()
+            }
+                .build()
         )
         platforms = listOf(
             AnimePlatformMockKBuilder {
@@ -84,9 +87,11 @@ class AnimeControllerTest {
                 platform = Platform.ANIMATION_DIGITAL_NETWORK
                 platformId = "123"
                 url = "https://animationdigitalnetwork.com/video/123-title"
-            }.build()
+            }
+                .build()
         )
-    }.build()
+    }
+        .build()
 
     @Nested
     @DisplayName("tests for listing the stored animes")
@@ -154,16 +159,19 @@ class AnimeControllerTest {
                         normalizedTitle = "Sparse"
                         ageRating = null
                         genres = emptySet()
-                    }.build()
+                    }
+                        .build()
                     platforms = listOf(
                         AnimePlatformMockKBuilder {
                             id = Uuid.random()
                             platform = Platform.CRUNCHYROLL
                             platformId = "456"
                             url = null
-                        }.build()
+                        }
+                            .build()
                     )
-                }.build()
+                }
+                    .build()
                 every { animeService.findById(animeId) } returns sparseAnime
                 application {
                     configureDefaultModules()
@@ -177,7 +185,11 @@ class AnimeControllerTest {
 
                 // Then
                 assertEquals(HttpStatusCode.OK, response.status)
-                assertEquals(ContentType.Application.ProtoBuf, response.contentType()?.withoutParameters())
+                assertEquals(
+                    ContentType.Application.ProtoBuf,
+                    response.contentType()
+                        ?.withoutParameters()
+                )
                 val decoded = defaultProtoBuf.decodeFromByteArray<AnimeDto>(response.readRawBytes())
                 assertEquals(animeId, decoded.id)
                 assertNull(decoded.ageRating)

@@ -2,21 +2,37 @@ package fr.shikkanime.jobs.metadata
 
 import fr.shikkanime.database.services.ApiCacheService
 import fr.shikkanime.models.MetadataPlatform
-import io.mockk.mockk
+import io.mockk.impl.annotations.MockK
+import io.mockk.junit5.MockKExtension
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
+@ExtendWith(MockKExtension::class)
+@DisplayName("tests for AniListClient")
 class AniListClientTest {
-    private val cache = MetadataApiCache(mockk<ApiCacheService>(relaxed = true))
-    private val client = AniListClient(cache)
+    @MockK(relaxed = true) private lateinit var apiCacheService: ApiCacheService
+
+    private lateinit var cache: MetadataApiCache
+    private lateinit var client: AniListClient
+
+    @BeforeEach
+    fun setUp() {
+        cache = MetadataApiCache(apiCacheService)
+        client = AniListClient(cache)
+    }
 
     private fun fixture(name: String): String =
         requireNotNull(javaClass.getResourceAsStream("/metadata/$name"))
-            .bufferedReader().readText()
+            .bufferedReader()
+            .readText()
 
     @Test
+    @DisplayName("maps a search result to an external anime")
     fun `maps a search result to an external anime`() {
         // Given: the real AniList search response for "Sgt. Frog"
         val response = cache.decode<AniListPageResponse>(
@@ -25,7 +41,7 @@ class AniListClientTest {
         val media = response.data!!.page!!.media!!.first()
 
         // When
-        val anime = client.run { media.toExternalAnime() }
+        val anime = media.toExternalAnime()
 
         // Then
         assertEquals("516", anime.id)
@@ -41,6 +57,7 @@ class AniListClientTest {
     }
 
     @Test
+    @DisplayName("keeps only anime relations as related ids")
     fun `keeps only anime relations as related ids`() {
         // Given
         val response = cache.decode<AniListPageResponse>(
@@ -49,7 +66,7 @@ class AniListClientTest {
         val media = response.data!!.page!!.media!!.first()
 
         // When
-        val anime = client.run { media.toExternalAnime() }
+        val anime = media.toExternalAnime()
 
         // Then: every related id is numeric and the set is not empty
         assertTrue(anime.relatedIds.isNotEmpty())

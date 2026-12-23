@@ -19,7 +19,6 @@ data class PlatformEpisodeLocalization(
      * it just saved, exactly once.
      *
      * @return the [EpisodeLocalization] to pass to the persistence.
-     * @see [EpisodeLocalization]
      */
     fun toModel(): EpisodeLocalization =
         EpisodeLocalization(

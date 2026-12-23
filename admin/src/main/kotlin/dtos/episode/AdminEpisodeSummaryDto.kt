@@ -35,8 +35,6 @@ data class AdminEpisodeSummaryDto(
  *
  * @receiver stored episode with the rows it owns.
  * @return the compact administration view of this episode.
- * @see [AdminEpisodeSummaryDto]
- * @see [EpisodeWithChildren]
  */
 fun EpisodeWithChildren.toAdminSummaryDto(): AdminEpisodeSummaryDto =
     AdminEpisodeSummaryDto(

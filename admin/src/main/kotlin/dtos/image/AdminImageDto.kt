@@ -24,7 +24,6 @@ data class AdminImageDto(
  *
  * @receiver stored image.
  * @return the administration view of this image.
- * @see [AdminImageDto]
  */
 fun Image.toAdminDto(): AdminImageDto =
     AdminImageDto(

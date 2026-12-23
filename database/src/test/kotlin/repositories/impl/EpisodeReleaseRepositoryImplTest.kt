@@ -7,16 +7,20 @@ import fr.shikkanime.database.builders.impl.savedAnime
 import fr.shikkanime.database.builders.impl.savedEpisode
 import fr.shikkanime.database.entities.EpisodeTable
 import fr.shikkanime.database.repositories.EpisodeRepository
+import fr.shikkanime.models.EpisodeRelease
 import fr.shikkanime.models.Locale
 import fr.shikkanime.models.Platform
 import io.mockk.every
-import io.mockk.mockk
+import io.mockk.impl.annotations.InjectMockKs
+import io.mockk.impl.annotations.MockK
+import io.mockk.junit5.MockKExtension
 import kotlinx.datetime.LocalDateTime
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.extension.ExtendWith
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,10 +29,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
+@ExtendWith(MockKExtension::class)
 @DisplayName("tests for the episode release repository")
 class EpisodeReleaseRepositoryImplTest {
-    private val episodeRepository = mockk<EpisodeRepository>()
-    private val releaseRepository = EpisodeReleaseRepositoryImpl(episodeRepository)
+    @MockK private lateinit var episodeRepository: EpisodeRepository
+
+    @InjectMockKs private lateinit var releaseRepository: EpisodeReleaseRepositoryImpl
 
     @BeforeEach
     fun setUp() {
@@ -58,7 +64,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.FR_FR
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -89,7 +96,8 @@ class EpisodeReleaseRepositoryImplTest {
                 audioLocale = Locale.FR_FR
                 uncensored = true
                 releaseDateTime = TimeUtils.now()
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { releaseRepository.save(release) }
@@ -120,7 +128,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.FR_FR
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
             }
             val changed = EpisodeReleaseMockKBuilder {
@@ -132,7 +141,8 @@ class EpisodeReleaseRepositoryImplTest {
                 audioLocale = Locale.FR_FR
                 uncensored = true
                 releaseDateTime = TimeUtils.now()
-            }.build()
+            }
+                .build()
 
             // When
             val saved = transaction { releaseRepository.save(changed) }
@@ -161,7 +171,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.JA_JP
                         uncensored = false
                         releaseDateTime = subtitledDate
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -177,7 +188,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.FR_FR
                         uncensored = false
                         releaseDateTime = dubbedDate
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -206,7 +218,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.FR_FR
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -222,7 +235,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.FR_FR
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -264,7 +278,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.FR_FR
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -314,7 +329,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.JA_JP
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -352,7 +368,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.JA_JP
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
                 releaseRepository.save(
                     EpisodeReleaseMockKBuilder {
@@ -364,7 +381,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.ZH_CN
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
                 releaseRepository.save(
                     EpisodeReleaseMockKBuilder {
@@ -376,7 +394,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.JA_JP
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -397,11 +416,15 @@ class EpisodeReleaseRepositoryImplTest {
             }
             assertEquals(
                 setOf("GE00375153JAJP", "GE00385727ZHCN"),
-                byEpisode[targetId].orEmpty().map { it.platformId }.toSet()
+                byEpisode[targetId].orEmpty()
+                    .map(EpisodeRelease::platformId)
+                    .toSet()
             )
             assertEquals(
                 setOf("9999"),
-                byEpisode[sourceId].orEmpty().map { it.platformId }.toSet()
+                byEpisode[sourceId].orEmpty()
+                    .map(EpisodeRelease::platformId)
+                    .toSet()
             )
         }
 
@@ -425,7 +448,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.ZH_CN
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
                 releaseRepository.save(
                     EpisodeReleaseMockKBuilder {
@@ -437,7 +461,8 @@ class EpisodeReleaseRepositoryImplTest {
                         audioLocale = Locale.ZH_CN
                         uncensored = false
                         releaseDateTime = TimeUtils.now()
-                    }.build()
+                    }
+                        .build()
                 )
             }
 
@@ -456,7 +481,11 @@ class EpisodeReleaseRepositoryImplTest {
             assertFalse(transaction { releaseRepository.existsByEpisodeId(sourceId) })
             assertEquals(
                 1,
-                transaction { releaseRepository.findAllByEpisodeIds(listOf(targetId))[targetId].orEmpty().size }
+                transaction {
+                    releaseRepository.findAllByEpisodeIds(listOf(targetId))[targetId]
+                        .orEmpty()
+                        .size
+                }
             )
         }
 

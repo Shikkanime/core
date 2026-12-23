@@ -25,8 +25,6 @@ private const val COMPRESSION_LOSSLESS = "Lossless"
  * @param codec The native codec used to encode images.
  * @param writerClassName Fully-qualified [ImageWriter] implementation class name.
  * @param readerSpiNames Optional matching [javax.imageio.spi.ImageReaderSpi] class names.
- * @see [NativeImageCodec]
- * @see [WebPImageWriterSpi]
  */
 abstract class NativeImageWriterSpi(
     private val codec: NativeImageCodec,
@@ -66,7 +64,6 @@ abstract class NativeImageWriterSpi(
  * [ImageWriteParam] exposing quality and optional lossless compression selection for native codecs.
  *
  * @param supportsLossless Whether the underlying codec exposes a lossless compression mode.
- * @see [NativeImageWriter]
  */
 internal class NativeImageWriteParam(
     supportsLossless: Boolean
@@ -88,8 +85,6 @@ internal class NativeImageWriteParam(
  *
  * @param originatingProvider The [ImageWriterSpi] that instantiated this writer.
  * @param codec The native codec backing encoding operations.
- * @see [NativeImageWriterSpi]
- * @see [NativeImageCodec]
  */
 internal class NativeImageWriter(
     originatingProvider: ImageWriterSpi,
@@ -148,7 +143,6 @@ internal class NativeImageWriter(
      *
      * @param source The rendered image supplied by `ImageIO.write`.
      * @return A [BufferedImage] carrying the raster pixels of [source].
-     * @see [BufferedImage]
      */
     private fun toBufferedImage(source: RenderedImage): BufferedImage {
         if (source is BufferedImage)

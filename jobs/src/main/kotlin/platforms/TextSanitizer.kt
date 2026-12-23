@@ -1,8 +1,5 @@
 package fr.shikkanime.jobs.platforms
 
-import fr.shikkanime.jobs.platforms.models.PlatformAnimeLocalization
-import fr.shikkanime.jobs.platforms.models.PlatformEpisodeLocalization
-
 private const val LINE_BREAK = "\n"
 private const val NO_BREAK_SPACE = '\u00A0'
 
@@ -14,8 +11,6 @@ private const val NO_BREAK_SPACE = '\u00A0'
  * localization holds a single readable line.
  *
  * @return the sanitized text, or `null` when the receiver is blank.
- * @see [PlatformAnimeLocalization]
- * @see [PlatformEpisodeLocalization]
  */
 internal fun String?.sanitizeText(): String? =
     this?.takeIf(String::isNotBlank)

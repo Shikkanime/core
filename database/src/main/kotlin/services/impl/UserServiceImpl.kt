@@ -29,7 +29,9 @@ internal class UserServiceImpl(private val userRepository: UserRepository) : Use
         userRepository.findAllByRoles(*roles)
 
     override fun passwordMatches(user: User, plainPassword: String): Boolean =
-        user.id?.let(userRepository::findById)?.password?.matches(plainPassword) == true
+        user.id?.let(userRepository::findById)
+            ?.password
+            ?.matches(plainPassword) == true
 
     override fun create(
         identifier: ByteArray?,

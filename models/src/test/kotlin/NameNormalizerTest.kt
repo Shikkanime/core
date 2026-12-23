@@ -7,12 +7,16 @@ import org.junit.jupiter.api.Test
 
 @DisplayName("tests for the title normalization")
 class NameNormalizerTest {
+    companion object {
+        private const val HISTORICAL_SHORT_NAMES = "/name-normalizer/historical-short-names.tsv"
+    }
 
     @Nested
     @DisplayName("tests for the 'normalizeTitle' function")
     inner class NormalizeTitleTests {
 
         @Test
+        @DisplayName("should keep the short name the historical rules produced")
         fun `should keep the short name the historical rules produced`() {
             // Given: the titles harvested so far, with the short name `getShortName` gave on master
             val titlesToShortNames = historicalShortNames()
@@ -37,7 +41,8 @@ class NameNormalizerTest {
     private fun historicalShortNames(): List<Pair<String, String>> =
         checkNotNull(NameNormalizerTest::class.java.getResource(HISTORICAL_SHORT_NAMES)) {
             "Missing test resource '$HISTORICAL_SHORT_NAMES'"
-        }.readText()
+        }
+            .readText()
             .lineSequence()
             .filter(String::isNotBlank)
             .map { line ->
@@ -45,8 +50,4 @@ class NameNormalizerTest {
                 fullTitle to shortName
             }
             .toList()
-
-    companion object {
-        private const val HISTORICAL_SHORT_NAMES = "/name-normalizer/historical-short-names.tsv"
-    }
 }

@@ -1,36 +1,39 @@
 ---
 name: cognitive-complexity
-description: Check Kotlin cognitive complexity (Sonar S3776 rules, threshold 15) with tools/check_complexity.py and refactor overly complex functions before running Qodana. Trigger before qodana-local whenever Kotlin code is modified.
+description: Check Kotlin cognitive complexity (Sonar S3776 rules, threshold 15) with ./gradlew checkComplexity and refactor overly complex functions before running the full kotlin-linter suite. Trigger alongside kotlin-linter whenever Kotlin code is modified.
 ---
 
 # Kotlin Cognitive Complexity workflow
 
 Use this skill to measure and reduce the Sonar Cognitive Complexity (`kotlin:S3776`) of Kotlin
-functions **before** running `qodana-local`, so high-complexity methods are caught and simplified
-locally in milliseconds instead of waiting for a full Qodana scan.
+functions so high-complexity methods are caught and simplified locally in ~1 second.
 
 ## Prerequisites
 
-- `uv` on `PATH` (installed at `~/.local/bin/uv`).
-- `tools/check_complexity.py` (uses `tree-sitter-kotlin` via `uv`).
+- JDK + `./gradlew` (no Python or external runtime required).
+- Standalone zero-dependency Gradle plugin in `tools/kotlin-linter` (streaming Kotlin lexer/parser).
 
 ## Run the check
 
 Run the checker on the modified Kotlin files or modules:
 
 ```bash
-uv run tools/check_complexity.py <paths>
+./gradlew checkComplexity --paths=<path1,path2>
 ```
 
 Useful flags:
 
-- `uv run tools/check_complexity.py --explain <file.kt>` — prints each line's complexity
+- `./gradlew -q checkComplexity --explain --paths=<file.kt>` — prints each line's complexity
   increment (`+base + nesting`), pinpointing what drives the score up.
-- `uv run tools/check_complexity.py --all --no-fail <file.kt>` — lists every function in the file,
-  even those within the limit.
-- `uv run tools/check_complexity.py --max-complexity 15 <paths>` — overrides the default threshold
-  (`15`).
-- `uv run tools/check_complexity.py --json <paths>` — emits structured JSON for automated triage.
+- `./gradlew -q checkComplexity --all --no-fail --paths=<file.kt>` — lists every function in the
+  file, even those within the limit.
+- `./gradlew checkComplexity --max-complexity=15 --paths=<paths>` — overrides the default
+  threshold (`15`).
+- `./gradlew -q checkComplexity --json --paths=<paths>` — emits structured JSON for automated
+  triage.
+- `./gradlew lintKotlin --paths=<paths>` — runs both cognitive complexity and line-length checks
+  in a single pass.
+- `./gradlew checkComplexity` — scans the whole repository.
 
 ## Scoring rules (`kotlin:S3776`)
 
@@ -60,12 +63,11 @@ Only refactor functions flagged above the threshold (do not rewrite unrelated fu
      into the `try` block or a helper's return path.
    - Place guard clauses at the start of the function (`guidelines/CODE_STYLE.md`).
 3. **Respect project style**:
-   - Keep every code line at or under 110 characters (`tools/check_line_length.py`).
+   - Keep every code line at or under 110 characters (`./gradlew checkLineLength`).
    - Keep return types explicit and omit `{}` on single-statement `if` / `else` branches
      (`guidelines/KOTLIN_CONVENTIONS.md`).
-4. **Verify before handing off to Qodana**:
-   - Re-run `uv run tools/check_complexity.py <modified-files>` until all modified/new functions
-     score `<= 15`.
-   - Run `tools/check_line_length.py <modified-files>`.
+4. **Verify with the full linter suite**:
+   - Re-run `./gradlew lintKotlin --paths=<modified-files>` until all modified/new functions
+     score `<= 15` and every code line is `<= 110` characters.
    - Run the relevant Gradle tests (`./gradlew test` or module test task).
-   - Proceed to `qodana-local`.
+   - Proceed to `kotlin-linter` for the full repository check (`./gradlew lintKotlin`).

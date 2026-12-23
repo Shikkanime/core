@@ -40,7 +40,8 @@ class AnimeImageUseCaseTest {
                 type = ImageType.THUMBNAIL
                 url = "https://manual"
                 manual = true
-            }.build()
+            }
+                .build()
             every { animeService.saveManualImage(animeId, ImageType.THUMBNAIL, "https://manual") } returns stored
 
             // When
@@ -63,7 +64,8 @@ class AnimeImageUseCaseTest {
                 type = ImageType.BANNER
                 url = "https://a"
                 manual = true
-            }.build()
+            }
+                .build()
             every { animeService.saveManualImage(animeId, ImageType.BANNER, "https://a") } returns stored
 
             // When
@@ -83,7 +85,8 @@ class AnimeImageUseCaseTest {
                 type = ImageType.CAROUSEL
                 url = "https://carousel"
                 manual = true
-            }.build()
+            }
+                .build()
             every { animeService.saveManualImage(animeId, ImageType.CAROUSEL, "https://carousel") } returns stored
 
             // When
@@ -150,7 +153,8 @@ class AnimeImageUseCaseTest {
                 type = ImageType.THUMBNAIL
                 url = "https://a"
                 manual = false
-            }.build()
+            }
+                .build()
             every { animeService.clearManualImage(animeId, ImageType.THUMBNAIL) } returns released
 
             // When

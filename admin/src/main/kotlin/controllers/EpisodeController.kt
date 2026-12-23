@@ -39,7 +39,6 @@ class EpisodeController(
      * @param animeId identifier of the anime owning the episodes.
      * @param query requested page and size, validated before the endpoint runs.
      * @return one page of compact episode rows, with its pagination bounds.
-     * @see [EpisodeService.findPageByAnimeId]
      */
     @GetMapping
     @Operation(
@@ -64,7 +63,6 @@ class EpisodeController(
      *
      * @param query requested page and size, validated before the endpoint runs.
      * @return one page of episodes with their anime title, with its pagination bounds.
-     * @see [FindLatestEpisodesUseCase]
      */
     @GetMapping("/latest")
     @Operation(
@@ -87,7 +85,6 @@ class EpisodeController(
      *
      * @param id identifier of the episode to read.
      * @return the full episode view, or an error message when no episode carries this identifier.
-     * @see [FindEpisodeDetailUseCase]
      */
     @GetMapping("/{id}")
     @Operation(
@@ -116,7 +113,6 @@ class EpisodeController(
      * @param id identifier of the episode to update.
      * @param request broadcast date pinned by the administrator.
      * @return the updated episode view, or an error message when no episode carries this identifier.
-     * @see [EpisodeReleaseDateUseCase]
      */
     @PatchMapping("/{id}/release-date")
     @Operation(
@@ -146,7 +142,6 @@ class EpisodeController(
      * @param request batch of episode identifiers paired with their pinned broadcast dates.
      * @return the number of updated episodes, or an error message when the batch is invalid or
      * none of the episodes exist.
-     * @see [EpisodeReleaseDateUseCase.updateAll]
      */
     @PatchMapping("/release-dates")
     @Operation(
@@ -184,7 +179,6 @@ class EpisodeController(
      *
      * @param id identifier of the episode to release.
      * @return the updated episode view, or an error message when no episode carries this identifier.
-     * @see [EpisodeReleaseDateUseCase]
      */
     @PostMapping("/{id}/release-date/reset")
     @Operation(

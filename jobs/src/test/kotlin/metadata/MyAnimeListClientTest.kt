@@ -2,29 +2,44 @@ package fr.shikkanime.jobs.metadata
 
 import fr.shikkanime.database.services.ApiCacheService
 import fr.shikkanime.models.MetadataPlatform
-import io.mockk.mockk
-import java.time.LocalDate
+import io.mockk.impl.annotations.MockK
+import io.mockk.junit5.MockKExtension
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@ExtendWith(MockKExtension::class)
+@DisplayName("tests for MyAnimeListClient")
 class MyAnimeListClientTest {
-    private val cache = MetadataApiCache(mockk<ApiCacheService>(relaxed = true))
-    private val client = MyAnimeListClient(cache)
+    @MockK(relaxed = true) private lateinit var apiCacheService: ApiCacheService
+
+    private lateinit var cache: MetadataApiCache
+    private lateinit var client: MyAnimeListClient
+
+    @BeforeEach
+    fun setUp() {
+        cache = MetadataApiCache(apiCacheService)
+        client = MyAnimeListClient(cache)
+    }
 
     private fun fixture(name: String): String =
         requireNotNull(javaClass.getResourceAsStream("/metadata/$name"))
-            .bufferedReader().readText()
+            .bufferedReader()
+            .readText()
 
     @Test
+    @DisplayName("maps the full entry to an external anime")
     fun `maps the full entry to an external anime`() {
         // Given: the real tenrai /full response for MAL 516 (Sgt. Frog)
         val media = cache.decode<MyAnimeListMediaResponse>(fixture("mal_anime_516.json")).data!!
 
         // When
-        val anime = client.run { media.toExternalAnime() }
+        val anime = media.toExternalAnime()
 
         // Then
         assertEquals("516", anime.id)
@@ -39,12 +54,13 @@ class MyAnimeListClientTest {
     }
 
     @Test
+    @DisplayName("maps search results to external animes")
     fun `maps search results to external animes`() {
         // Given: the real tenrai search response for "Sergent Keroro"
         val response = cache.decode<MyAnimeListSearchResponse>(fixture("mal_search_keroro.json"))
 
         // When
-        val animes = response.data.map { client.run { it.toExternalAnime() } }
+        val animes = response.data.map(MyAnimeListMedia::toExternalAnime)
 
         // Then: Sgt. Frog is among the matches; franchise siblings share its titles, so the
         // linker - not the raw search - settles which entry is the right one
@@ -52,6 +68,7 @@ class MyAnimeListClientTest {
     }
 
     @Test
+    @DisplayName("numbers episodes by rank inside the external anime")
     fun `numbers episodes by rank inside the external anime`() {
         // Given: the real first page of episodes of MAL 516
         val response = cache.decode<MyAnimeListEpisodeResponse>(
@@ -64,7 +81,9 @@ class MyAnimeListClientTest {
                 id = "516/${episode.id}",
                 number = index + 1,
                 title = episode.title ?: episode.titleRomanji ?: episode.titleJapanese,
-                airDate = episode.aired?.take(10)?.let(LocalDate::parse)
+                airDate = episode.aired
+                    ?.take(10)
+                    ?.let(LocalDate::parse)
             )
         }
 

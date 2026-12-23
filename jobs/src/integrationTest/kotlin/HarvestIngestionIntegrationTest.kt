@@ -56,7 +56,7 @@ class HarvestIngestionIntegrationTest {
     inner class IngestionRunsTests {
         @Test
         @DisplayName("should persist a harvested anime through the real application bootstrap")
-        fun shouldPersistAHarvestedAnimeThroughTheRealApplicationBootstrap() {
+        fun `should persist a harvested anime through the real application bootstrap`() {
             // Given
             freshDatabase()
 
@@ -76,7 +76,7 @@ class HarvestIngestionIntegrationTest {
 
         @Test
         @DisplayName("should persist the episodes of a harvested anime through the real application bootstrap")
-        fun shouldPersistTheEpisodesOfAHarvestedAnimeThroughTheRealApplicationBootstrap() {
+        fun `should persist the episodes of a harvested anime through the real application bootstrap`() {
             // Given
             freshDatabase()
 
@@ -102,7 +102,7 @@ class HarvestIngestionIntegrationTest {
 
         @Test
         @DisplayName("should persist the dubbed and the subtitled releases of an episode with their own date")
-        fun shouldPersistTheDubbedAndTheSubtitledReleasesOfAnEpisodeWithTheirOwnDate() {
+        fun `should persist the dubbed and the subtitled releases of an episode with their own date`() {
             // Given: one episode published as a subtitled video, then as a dubbed one a week later
             freshDatabase()
             val subtitled = harvestedEpisode(
@@ -136,13 +136,15 @@ class HarvestIngestionIntegrationTest {
                     Locale.JA_JP to LocalDateTime(2026, 1, 1, 12, 0),
                     Locale.FR_FR to LocalDateTime(2026, 1, 8, 12, 0)
                 ),
-                episodes.single().releases.associate { it.audioLocale to it.releaseDateTime }
+                episodes.single()
+                    .releases
+                    .associate { it.audioLocale to it.releaseDateTime }
             )
         }
 
         @Test
         @DisplayName("should update a stored episode when the same platform release is harvested again")
-        fun shouldUpdateAStoredEpisodeWhenTheSamePlatformReleaseIsHarvestedAgain() {
+        fun `should update a stored episode when the same platform release is harvested again`() {
             // Given: the same platform release is harvested twice
             freshDatabase()
             val ingestion = koin.get<HarvestIngestionService>()
@@ -161,12 +163,18 @@ class HarvestIngestionIntegrationTest {
                 .findAllByAnimeId(requireNotNull(episode.episode.animeId))
 
             assertEquals(1, episodes.size)
-            assertEquals("Episode", episodes.single().localizations.single().title)
+            assertEquals(
+                "Episode",
+                episodes.single()
+                    .localizations
+                    .single()
+                    .title
+            )
         }
 
         @Test
         @DisplayName("should persist the episode of a lower priority source without overwriting the stored text")
-        fun shouldPersistTheEpisodeOfALowerPrioritySourceWithoutOverwritingTheStoredText() {
+        fun `should persist the episode of a lower priority source without overwriting the stored text`() {
             // Given: the anime and its episode are stored from the highest priority source
             freshDatabase()
             koin.get<HarvestIngestionService>()
@@ -191,7 +199,8 @@ class HarvestIngestionIntegrationTest {
                                         country = Country.FR
                                         title = "Crunchyroll episode"
                                         description = "Crunchyroll description"
-                                    }.build()
+                                    }
+                                        .build()
                                 )
                             )
                         )
@@ -221,13 +230,15 @@ class HarvestIngestionIntegrationTest {
             assertEquals("https://example.test/episode.png", episode.images.single().url)
             assertEquals(
                 setOf(Platform.ANIMATION_DIGITAL_NETWORK, Platform.CRUNCHYROLL),
-                episode.releases.map(EpisodeRelease::platform).toSet()
+                episode.releases
+                    .map(EpisodeRelease::platform)
+                    .toSet()
             )
         }
 
         @Test
         @DisplayName("should take the episode metadata of the best source when it arrives after a lower priority one")
-        fun shouldTakeTheEpisodeMetadataOfTheBestSourceWhenItArrivesAfterALowerPriorityOne() {
+        fun `should take the episode metadata of the best source when it arrives after a lower priority one`() {
             // Given: a lower priority source is stored first
             freshDatabase()
             koin.get<HarvestIngestionService>()
@@ -270,7 +281,9 @@ class HarvestIngestionIntegrationTest {
             assertEquals("https://example.test/episode.png", episode.images.single().url)
             assertEquals(
                 setOf(Platform.ANIMATION_DIGITAL_NETWORK, Platform.CRUNCHYROLL),
-                episode.releases.map(EpisodeRelease::platform).toSet()
+                episode.releases
+                    .map(EpisodeRelease::platform)
+                    .toSet()
             )
             val anime = assertNotNull(
                 koin.get<AnimeService>()
@@ -278,18 +291,23 @@ class HarvestIngestionIntegrationTest {
             )
             assertEquals(
                 setOf(Platform.ANIMATION_DIGITAL_NETWORK, Platform.CRUNCHYROLL),
-                anime.platforms.map(AnimePlatform::platform).toSet()
+                anime.platforms
+                    .map(AnimePlatform::platform)
+                    .toSet()
             )
             assertEquals("https://example.test/banner.png", anime.images.single().url)
         }
 
         @Test
         @DisplayName("should update the stored anime when the same platform link is harvested again")
-        fun shouldUpdateTheStoredAnimeWhenTheSamePlatformLinkIsHarvestedAgain() {
+        fun `should update the stored anime when the same platform link is harvested again`() {
             // Given: the platform link is already stored from a previous harvest
             freshDatabase()
             koin.get<AnimeService>()
-                .save(harvestedAnime(id = "456").toModel())
+                .save(
+                    harvestedAnime(id = "456")
+                        .toModel()
+                )
             val ingestion = koin.get<HarvestIngestionService>()
 
             // When
@@ -319,11 +337,14 @@ class HarvestIngestionIntegrationTest {
 
         @Test
         @DisplayName("should create a second anime when the identity name changes")
-        fun shouldCreateASecondAnimeWhenTheIdentityNameChanges() {
+        fun `should create a second anime when the identity name changes`() {
             // Given: the platform link is already stored under its identity name
             freshDatabase()
             koin.get<AnimeService>()
-                .save(harvestedAnime(id = "789").toModel())
+                .save(
+                    harvestedAnime(id = "789")
+                        .toModel()
+                )
             val ingestion = koin.get<HarvestIngestionService>()
 
             // When
@@ -347,7 +368,7 @@ class HarvestIngestionIntegrationTest {
 
         @Test
         @DisplayName("should merge animes whose titles differ only by case in the same harvest")
-        fun shouldMergeAnimesWhoseTitlesDifferOnlyByCaseInTheSameHarvest() {
+        fun `should merge animes whose titles differ only by case in the same harvest`() {
             // Given: two platforms publish the same anime with different casing in one harvest
             freshDatabase()
             val adnEpisode = harvestedEpisode(
@@ -390,7 +411,7 @@ class HarvestIngestionIntegrationTest {
 
         @Test
         @DisplayName("should merge animes whose titles differ only by case across harvests")
-        fun shouldMergeAnimesWhoseTitlesDifferOnlyByCaseAcrossHarvests() {
+        fun `should merge animes whose titles differ only by case across harvests`() {
             // Given: the lower priority source is stored first in uppercase
             freshDatabase()
             val ingestion = koin.get<HarvestIngestionService>()
@@ -433,7 +454,7 @@ class HarvestIngestionIntegrationTest {
 
         @Test
         @DisplayName("should merge original and dubbed Crunchyroll releases keeping original metadata")
-        fun shouldMergeOriginalAndDubbedCrunchyrollReleasesKeepingOriginalMetadata() {
+        fun `should merge original and dubbed Crunchyroll releases keeping original metadata`() {
             // Given: the Chinese dub appears before the Japanese original in the same harvest
             freshDatabase()
             val anime = harvestedAnime(
@@ -454,7 +475,8 @@ class HarvestIngestionIntegrationTest {
                         country = Country.FR
                         title = "Episode CN"
                         description = "Description CN"
-                    }.build()
+                    }
+                        .build()
                 ),
                 isOriginal = false
             )
@@ -471,7 +493,8 @@ class HarvestIngestionIntegrationTest {
                         country = Country.FR
                         title = "Episode JP"
                         description = "Description JP"
-                    }.build()
+                    }
+                        .build()
                 ),
                 isOriginal = true
             )
@@ -506,7 +529,7 @@ class HarvestIngestionIntegrationTest {
 
         @Test
         @DisplayName("should migrate a season 2 dub onto an existing season 1 episode safely")
-        fun shouldMigrateASeason2DubOntoAnExistingSeason1EpisodeSafely() {
+        fun `should migrate a season 2 dub onto an existing season 1 episode safely`() {
             // Given: the pre-fix state with Japanese on season 1 and Chinese erroneously on season 2
             freshDatabase()
             val ingestion = koin.get<HarvestIngestionService>()
@@ -529,7 +552,8 @@ class HarvestIngestionIntegrationTest {
                         country = Country.FR
                         title = "Episode JP"
                         description = "Description JP"
-                    }.build()
+                    }
+                        .build()
                 ),
                 isOriginal = true
             )
@@ -546,7 +570,8 @@ class HarvestIngestionIntegrationTest {
                         country = Country.FR
                         title = "Episode CN"
                         description = "Description CN"
-                    }.build()
+                    }
+                        .build()
                 ),
                 isOriginal = false
             )
@@ -574,7 +599,8 @@ class HarvestIngestionIntegrationTest {
                         country = Country.FR
                         title = "Episode CN"
                         description = "Description CN"
-                    }.build()
+                    }
+                        .build()
                 ),
                 isOriginal = false
             )
@@ -606,7 +632,7 @@ class HarvestIngestionIntegrationTest {
     inner class StatementCountTests {
         @Test
         @DisplayName("should create an anime and its episode within the statement budget")
-        fun shouldCreateAnAnimeAndItsEpisodeWithinTheStatementBudget() {
+        fun `should create an anime and its episode within the statement budget`() {
             // Given
             freshDatabase()
 
@@ -622,7 +648,7 @@ class HarvestIngestionIntegrationTest {
 
         @Test
         @DisplayName("should update an anime and its episode within the statement budget")
-        fun shouldUpdateAnAnimeAndItsEpisodeWithinTheStatementBudget() {
+        fun `should update an anime and its episode within the statement budget`() {
             // Given: the anime and its episode are stored
             freshDatabase()
             val ingestion = koin.get<HarvestIngestionService>()
@@ -643,7 +669,7 @@ class HarvestIngestionIntegrationTest {
 
         @Test
         @DisplayName("should persist and merge age rating, genres, and platform urls")
-        fun shouldPersistAndMergeAgeRatingGenresAndPlatformUrls() {
+        fun `should persist and merge age rating genres and platform urls`() {
             // Given: Crunchyroll stores first with age rating, then Prime joins with extra genres
             freshDatabase()
             val ingestion = koin.get<HarvestIngestionService>()
@@ -670,7 +696,8 @@ class HarvestIngestionIntegrationTest {
 
             // Then
             val stored = assertNotNull(
-                koin.get<AnimeService>().findByNormalizedTitle("tougen anki")
+                koin.get<AnimeService>()
+                    .findByNormalizedTitle("tougen anki")
             )
             assertEquals(AgeRating.AGE_16, stored.ageRating)
             assertEquals(
@@ -691,13 +718,13 @@ class HarvestIngestionIntegrationTest {
      * Boots one fresh in-memory database for a single test.
      *
      * @return the connected database manager, with its schema initialized.
-     * @see [DatabaseManager]
      */
     private fun freshDatabase(): DatabaseManager =
-        DatabaseManager("jdbc:h2:mem:${Uuid.random()};DB_CLOSE_DELAY=-1").apply {
-            databaseWrapper.connect()
-            databaseWrapper.initializeSchema()
-        }
+        DatabaseManager("jdbc:h2:mem:${Uuid.random()};DB_CLOSE_DELAY=-1")
+            .apply {
+                databaseWrapper.connect()
+                databaseWrapper.initializeSchema()
+            }
 
     /**
      * Counts the SQL statements Exposed executes inside [block].
@@ -707,7 +734,6 @@ class HarvestIngestionIntegrationTest {
      *
      * @param block operation whose statements are counted.
      * @return the number of statements executed by the block.
-     * @see [LoggerFactory]
      */
     private fun countStatements(block: () -> Unit): Int {
         val logger = LoggerFactory.getLogger(SQL_LOGGER_NAME)

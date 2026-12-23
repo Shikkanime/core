@@ -29,7 +29,6 @@ data class PlatformAnime(
      * still publishes its own identifier and must be stored.
      *
      * @return the [AnimePlatform] to pass to the persistence.
-     * @see [AnimePlatform]
      */
     fun toPlatformModel(): AnimePlatform =
         AnimePlatform(
@@ -51,7 +50,6 @@ data class PlatformAnime(
      * children carry no owner either: the persistence attaches them to the anime it just saved.
      *
      * @return the [AnimeWithChildren] to pass to the persistence.
-     * @see [AnimeWithChildren]
      */
     fun toModel(): AnimeWithChildren =
         AnimeWithChildren(

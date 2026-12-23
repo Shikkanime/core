@@ -7,9 +7,6 @@ import fr.shikkanime.media.codecs.WebPNativeCodec
  * [WebPNativeCodec].
  *
  * Registered automatically via `META-INF/services/javax.imageio.spi.ImageWriterSpi`.
- *
- * @see [WebPNativeCodec]
- * @see [WebPImageReaderSpi]
  */
 class WebPImageWriterSpi : NativeImageWriterSpi(
     codec = WebPNativeCodec,

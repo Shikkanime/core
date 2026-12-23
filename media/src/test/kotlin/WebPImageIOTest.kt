@@ -37,7 +37,10 @@ class WebPImageIOTest {
         val image = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
         for (y in 0 until height) {
             for (x in 0 until width) {
-                val argb = if (x < width / 2) 0x00000000 else 0xFF10B981.toInt()
+                val argb = if (x < width / 2)
+                    0x00000000
+                else
+                    0xFF10B981.toInt()
                 image.setRGB(x, y, argb)
             }
         }
@@ -57,10 +60,22 @@ class WebPImageIOTest {
         @DisplayName("should discover WebP reader and writer via ImageIO format name and MIME type")
         fun `should discover WebP reader and writer via ImageIO format name and MIME type`() {
             assertTrue(WebPNativeCodec.isAvailable())
-            assertTrue(ImageIO.getImageReadersByFormatName("webp").hasNext())
-            assertTrue(ImageIO.getImageReadersByMIMEType("image/webp").hasNext())
-            assertTrue(ImageIO.getImageWritersByFormatName("webp").hasNext())
-            assertTrue(ImageIO.getImageWritersByMIMEType("image/webp").hasNext())
+            assertTrue(
+                ImageIO.getImageReadersByFormatName("webp")
+                    .hasNext()
+            )
+            assertTrue(
+                ImageIO.getImageReadersByMIMEType("image/webp")
+                    .hasNext()
+            )
+            assertTrue(
+                ImageIO.getImageWritersByFormatName("webp")
+                    .hasNext()
+            )
+            assertTrue(
+                ImageIO.getImageWritersByMIMEType("image/webp")
+                    .hasNext()
+            )
         }
     }
 
@@ -107,18 +122,20 @@ class WebPImageIOTest {
         fun `should support lossless encoding through ImageWriteParam`() {
             // Given
             val source = sampleAlphaImage(24, 24)
-            val writer = ImageIO.getImageWritersByFormatName("webp").next()
+            val writer = ImageIO.getImageWritersByFormatName("webp")
+                .next()
             val out = ByteArrayOutputStream()
 
             // When
             try {
-                ImageIO.createImageOutputStream(out).use { stream ->
-                    writer.output = stream
-                    val param = writer.defaultWriteParam
-                    param.compressionMode = ImageWriteParam.MODE_EXPLICIT
-                    param.compressionType = "Lossless"
-                    writer.write(null, IIOImage(source, null, null), param)
-                }
+                ImageIO.createImageOutputStream(out)
+                    .use { stream ->
+                        writer.output = stream
+                        val param = writer.defaultWriteParam
+                        param.compressionMode = ImageWriteParam.MODE_EXPLICIT
+                        param.compressionType = "Lossless"
+                        writer.write(null, IIOImage(source, null, null), param)
+                    }
             } finally {
                 writer.dispose()
             }

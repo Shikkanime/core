@@ -34,8 +34,6 @@ data class EpisodeDto(
  *
  * @receiver stored episode with the rows it owns.
  * @return the API view of this episode, with its localizations, releases and artwork.
- * @see [EpisodeDto]
- * @see [EpisodeWithChildren]
  */
 fun EpisodeWithChildren.toDto(): EpisodeDto =
     EpisodeDto(

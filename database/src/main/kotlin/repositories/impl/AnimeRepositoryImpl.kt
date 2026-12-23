@@ -46,7 +46,6 @@ internal class AnimeRepositoryImpl(
      *
      * @param animes entity rows to compose.
      * @return the aggregates of the given rows, children included.
-     * @see [AnimeWithChildren]
      */
     private fun compose(animes: List<AnimeEntity>): List<AnimeWithChildren> {
         // Nothing to compose: skip the relation reads instead of querying empty id lists
@@ -82,7 +81,6 @@ internal class AnimeRepositoryImpl(
      *
      * @param entity entity row to compose.
      * @return the aggregate of the given row, children included.
-     * @see [AnimeWithChildren]
      */
     private fun composeOne(entity: AnimeEntity): AnimeWithChildren =
         compose(listOf(entity))
@@ -98,17 +96,18 @@ internal class AnimeRepositoryImpl(
      * @return the predicate a query applies to keep the matching rows.
      */
     private fun searchCondition(search: String): Op<Boolean> {
-        val term = "%${search.trim().lowercase()}%"
-        val identifier = runCatching { Uuid.parse(search.trim()) }.getOrNull()
+        val trimmed = search.trim()
+        val term = "%${trimmed.lowercase()}%"
+        val identifier = runCatching { Uuid.parse(trimmed) }
+            .getOrNull()
 
         val conditions: MutableList<Op<Boolean>> = mutableListOf(
             AnimeTable.normalizedTitle.lowerCase() like term,
             AnimeLocalizationTable.title.lowerCase() like term
         )
 
-        if (identifier != null) {
+        if (identifier != null)
             conditions += AnimeTable.id eq identifier
-        }
 
         return conditions.reduce { left, right -> left or right }
     }

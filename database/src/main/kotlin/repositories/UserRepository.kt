@@ -12,8 +12,6 @@ import kotlin.uuid.Uuid
  *
  * Internal to the module: the [UserEntity] rows and the [Hashed] credentials they carry never
  * cross the `:database` boundary — applications go through [UserService].
- *
- * @see [UserService]
  */
 internal abstract class UserRepository :
     ModelRepository<Uuid, UserEntity, User>(UserEntity) {
@@ -22,7 +20,6 @@ internal abstract class UserRepository :
      *
      * @param roles roles to match.
      * @return the matching users.
-     * @see [User]
      */
     abstract fun findAllByRoles(vararg roles: UserRole): List<User>
 
@@ -31,7 +28,6 @@ internal abstract class UserRepository :
      *
      * @param identifier external identifier to search for.
      * @return the matching user, or `null` when it is not known yet.
-     * @see [User]
      */
     abstract fun findByIdentifier(identifier: ByteArray): User?
 
@@ -40,7 +36,6 @@ internal abstract class UserRepository :
      *
      * @param username username to search for.
      * @return the matching user, or `null` when it is not known yet.
-     * @see [User]
      */
     abstract fun findByUsername(username: String): User?
 
@@ -55,7 +50,6 @@ internal abstract class UserRepository :
      * @param hashedPassword hashed password of the user, when known.
      * @param roles roles granted to the user, when known.
      * @return the user as stored in database.
-     * @see [User]
      */
     abstract fun save(
         identifier: ByteArray?,

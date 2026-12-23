@@ -73,7 +73,7 @@ internal class AnimeServiceImpl(
 
     override fun saveManualImage(animeId: Uuid, type: ImageType, url: String): Image? {
         // The artwork needs a stored owner: no image is persisted for an unknown anime
-        if (!animeRepository.findModelsByIds(listOf(animeId)).containsKey(animeId))
+        if (animeId !in animeRepository.findModelsByIds(listOf(animeId)))
             return null
 
         return imageRepository.save(

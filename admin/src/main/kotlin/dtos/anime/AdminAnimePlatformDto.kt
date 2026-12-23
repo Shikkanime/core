@@ -19,7 +19,6 @@ data class AdminAnimePlatformDto(
  *
  * @receiver stored source link.
  * @return the administration view of this source link.
- * @see [AdminAnimePlatformDto]
  */
 fun AnimePlatform.toAdminDto(): AdminAnimePlatformDto =
     AdminAnimePlatformDto(

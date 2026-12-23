@@ -5,8 +5,6 @@ import kotlin.uuid.Uuid
 
 /**
  * Canonical simulcast airing of an anime, identified by its season and year.
- *
- * @see [Season]
  */
 data class Simulcast(
     override val id: Uuid?,

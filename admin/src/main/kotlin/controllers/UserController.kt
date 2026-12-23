@@ -24,8 +24,6 @@ class UserController(
      * @param request login request carrying the username and password of the admin user.
      * @return the authenticated administrator, or an error message when the credentials are
      * not valid.
-     * @see [LoginAdminUserUseCase]
-     * @see [UserLoginDtoRequest]
      */
     @PostMapping("/login")
     @Operation(

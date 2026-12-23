@@ -31,8 +31,8 @@ internal abstract class ModelRepository<T : Any, ENTITY, MODEL : ShikkModel>(
      *
      * @param id identifier to search for.
      * @return the matching model, or `null` when it does not exist.
-     * @see [ModelConvertible]
      */
     open fun findModelById(id: T): MODEL? =
-        findById(id)?.toModel()
+        findById(id)
+            ?.toModel()
 }

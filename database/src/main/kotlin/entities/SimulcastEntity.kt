@@ -31,7 +31,6 @@ internal class SimulcastEntity(id: EntityID<Uuid>) :
      * Maps this row to the simulcast domain model.
      *
      * @return the [Simulcast] representation of this row.
-     * @see [Simulcast]
      */
     override fun toModel(): Simulcast =
         Simulcast(

@@ -24,8 +24,6 @@ internal open class ShikkTable(name: String) : UuidTable(name) {
 
 /**
  * Base entity carrying the audit columns every persisted row owns.
- *
- * @see [ShikkTable]
  */
 internal open class ShikkEntity(
     id: EntityID<Uuid>,

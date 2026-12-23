@@ -9,8 +9,6 @@ import fr.shikkanime.models.UserRole
  *
  * Reads return the [User] domain model; the password hash never leaves the module, and
  * [passwordMatches] is the single verification entry point.
- *
- * @see [User]
  */
 interface UserService {
     /**
@@ -18,7 +16,6 @@ interface UserService {
      *
      * @param username username to search for.
      * @return the matching user, or `null` when it is not known yet.
-     * @see [User]
      */
     @Transactional
     fun findByUsername(username: String): User?
@@ -28,7 +25,6 @@ interface UserService {
      *
      * @param roles roles to match.
      * @return the matching users.
-     * @see [User]
      */
     @Transactional
     fun findAllByRoles(vararg roles: UserRole): List<User>
@@ -42,7 +38,6 @@ interface UserService {
      * @param user user to check the password of.
      * @param plainPassword password submitted in clear.
      * @return `true` when the password matches the stored credential.
-     * @see [User]
      */
     @Transactional
     fun passwordMatches(user: User, plainPassword: String): Boolean
@@ -60,7 +55,6 @@ interface UserService {
      * @return the created user.
      * @throws IllegalArgumentException when neither identifier nor username is provided, or
      * when one of them is already used.
-     * @see [User]
      */
     @Transactional
     fun create(

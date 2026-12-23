@@ -26,7 +26,11 @@ class CreateAdminUserUseCaseImpl(
         }
 
         // Generate the initial credential without ever writing it to the logs
-        val defaultPassword = StringUtils.generateRandomString(32, random = SecureRandom().asKotlinRandom())
+        val defaultPassword = StringUtils.generateRandomString(
+            32,
+            random = SecureRandom()
+                .asKotlinRandom()
+        )
 
         // Create the initial admin account with a secure generated password
         userService.create(

@@ -9,8 +9,6 @@ import kotlin.uuid.Uuid
  * Metadata platforms ban aggressive clients, so every request is answered from this cache
  * while its entry is fresh: [key] identifies the request (platform, endpoint and parameters)
  * and [body] stores the response exactly as received, leaving the parsing to the caller.
- *
- * @see [createdAt]
  */
 data class ApiCacheEntry(
     override val id: Uuid?,

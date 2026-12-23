@@ -88,7 +88,8 @@ object PerfProfiler {
      */
     private fun captureBaseline(): Baseline {
         triggerGc()
-        val threadId = Thread.currentThread().threadId()
+        val threadId = Thread.currentThread()
+            .threadId()
         val heapBefore = getUsedHeapMemoryBytes()
         val (gcCountBefore, gcTimeBefore) = getGarbageCollectionStats()
         val allocBefore = threadMxBean.getThreadAllocatedBytes(threadId)
