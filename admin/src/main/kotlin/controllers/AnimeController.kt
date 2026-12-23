@@ -5,6 +5,7 @@ import fr.shikkanime.admin.dtos.anime.AdminAnimeSummaryDto
 import fr.shikkanime.admin.dtos.anime.toAdminSummaryDto
 import fr.shikkanime.admin.dtos.image.AdminImageDto
 import fr.shikkanime.admin.dtos.requests.UpdateAnimeImageRequest
+import fr.shikkanime.admin.security.AdminOnly
 import fr.shikkanime.admin.usecases.AnimeImageUseCase
 import fr.shikkanime.admin.usecases.FindAnimeDetailUseCase
 import fr.shikkanime.database.services.AnimeService
@@ -23,6 +24,7 @@ import kotlin.uuid.Uuid
  * Administration read API on the stored anime catalog.
  */
 @Suppress("unused")
+@AdminOnly
 @RestController("/v1/animes")
 @Single(binds = [IController::class])
 class AnimeController(

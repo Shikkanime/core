@@ -1,14 +1,18 @@
 package fr.shikkanime.admin
 
+import fr.shikkanime.admin.security.AdminSecurityModule
+import fr.shikkanime.admin.security.configureAdminSecurity
 import fr.shikkanime.admin.usecases.CreateAdminUserUseCase
 import fr.shikkanime.core.LoggerFactory
 import fr.shikkanime.database.DatabaseManager
 import fr.shikkanime.database.DatabaseModule
+import fr.shikkanime.database.services.UserService
 import fr.shikkanime.framework.koin.applyTransactionalProxies
 import fr.shikkanime.ktor.ControllerBinder
 import fr.shikkanime.ktor.IController
 import fr.shikkanime.ktor.configureDefaultModules
 import fr.shikkanime.ktor.configureSwaggerRoute
+import fr.shikkanime.ktor.security.JwtTokenService
 import fr.shikkanime.media.MediaModule
 import fr.shikkanime.media.cache.ImageProxyService
 import io.ktor.server.application.*
@@ -24,7 +28,9 @@ import org.koin.plugin.module.dsl.startKoin
 @ComponentScan("fr.shikkanime.admin")
 class AppModule
 
-@KoinApplication(modules = [AppModule::class, DatabaseModule::class, MediaModule::class])
+@KoinApplication(
+    modules = [AppModule::class, AdminSecurityModule::class, DatabaseModule::class, MediaModule::class]
+)
 class MyApp
 
 private val logger = LoggerFactory.getLogger()
@@ -49,12 +55,15 @@ fun main() {
         .execute()
 
     val imageProxyService = koin.get<ImageProxyService>()
+    val jwtTokenService = koin.get<JwtTokenService>()
+    val userService = koin.get<UserService>()
     val port = System.getenv("PORT")
         ?.toIntOrNull() ?: 8081
     logger.info("Starting Admin HTTP Server on port $port...")
 
     embeddedServer(CIO, port = port) {
         configureDefaultModules()
+        configureAdminSecurity(jwtTokenService, userService)
         monitor.subscribe(ApplicationStopped) { imageProxyService.close() }
 
         routing {

@@ -1,5 +1,6 @@
 package fr.shikkanime.admin.controllers
 
+import fr.shikkanime.admin.security.AdminOnly
 import fr.shikkanime.core.LoggerFactory
 import fr.shikkanime.database.services.ImageService
 import fr.shikkanime.ktor.*
@@ -31,6 +32,7 @@ private fun matchesIfNoneMatch(header: String?, expectedEtag: String): Boolean =
  * On-demand image proxy controller serving artwork previews on the admin origin.
  */
 @Suppress("unused")
+@AdminOnly
 @RestController("/v1/images")
 @Single(binds = [IController::class])
 class ImageController(

@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:shikkanime_admin/l10n/app_localizations.dart';
 import 'package:shikkanime_admin/router/app_router.dart';
+import 'package:shikkanime_admin/viewmodels/auth_view_model.dart';
 
 /// Frame of the administration: a sidebar on the left, the current screen on the right.
 ///
@@ -9,16 +11,16 @@ import 'package:shikkanime_admin/router/app_router.dart';
 /// the recent releases and the settings are one click away, and the selected entry follows the
 /// URL so a reload or a shared link highlights the right one.
 class AdminShell extends StatelessWidget {
-  /// Creates the shell framing [child] for the current [location] with an optional widget [key].
+  /// Creates the navigation shell wrapping [child] for the current route [location], with an optional widget [key].
   const AdminShell({super.key, required this.location, required this.child});
 
-  /// Active route location used to highlight the selected navigation entry.
+  /// Active route location used to highlight the selected navigation destination.
   final String location;
 
-  /// Screen rendered beside the navigation rail.
+  /// Screen widget displayed beside the navigation rail.
   final Widget child;
 
-  /// Returns the navigation rail index matching [location].
+  /// The navigation rail destination index matching [location].
   int get _selectedIndex {
     if (location.startsWith(Routes.episodes)) return 1;
     if (location.startsWith(Routes.settings)) return 2;
@@ -26,7 +28,7 @@ class AdminShell extends StatelessWidget {
     return 0;
   }
 
-  /// Navigates within [context] to the route corresponding to rail [index].
+  /// Navigates within [context] to the route corresponding to destination [index].
   void _navigate(BuildContext context, int index) {
     context.go(switch (index) {
       1 => Routes.episodes,
@@ -39,6 +41,7 @@ class AdminShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final username = context.watch<AuthViewModel>().user?.username;
 
     return Scaffold(
       body: Row(
@@ -67,6 +70,38 @@ class AdminShell extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
+              ),
+            ),
+            trailing: Expanded(
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: SizedBox(
+                  width: 204,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (username != null && username.isNotEmpty) ...[
+                          Text(
+                            localizations.signedInAs(username),
+                            style: theme.textTheme.bodySmall,
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        TextButton.icon(
+                          onPressed: () =>
+                              context.read<AuthViewModel>().logout(),
+                          icon: const Icon(Icons.logout, size: 18),
+                          label: Text(localizations.signOut),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
             destinations: [

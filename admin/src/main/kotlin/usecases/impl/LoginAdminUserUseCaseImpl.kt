@@ -20,7 +20,6 @@ class LoginAdminUserUseCaseImpl(
         }
         require(user.roles?.contains(UserRole.ADMIN) == true) { "User with username $username is not an admin" }
         require(userService.passwordMatches(user, password)) { "Invalid password for user $username" }
-        // TODO: Generate a JWT token
         return user.toAdminDto()
     }
 }

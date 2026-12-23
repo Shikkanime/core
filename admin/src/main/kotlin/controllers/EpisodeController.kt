@@ -7,6 +7,7 @@ import fr.shikkanime.admin.dtos.episode.AdminLatestEpisodeDto
 import fr.shikkanime.admin.dtos.episode.toAdminSummaryDto
 import fr.shikkanime.admin.dtos.requests.BulkUpdateEpisodeReleaseDatesRequest
 import fr.shikkanime.admin.dtos.requests.UpdateEpisodeReleaseDateRequest
+import fr.shikkanime.admin.security.AdminOnly
 import fr.shikkanime.admin.usecases.EpisodeReleaseDateUseCase
 import fr.shikkanime.admin.usecases.FindEpisodeDetailUseCase
 import fr.shikkanime.admin.usecases.FindLatestEpisodesUseCase
@@ -25,6 +26,7 @@ import kotlin.uuid.Uuid
  * Administration read API on the episodes of a stored anime.
  */
 @Suppress("unused")
+@AdminOnly
 @RestController("/v1/episodes")
 @Single(binds = [IController::class])
 class EpisodeController(

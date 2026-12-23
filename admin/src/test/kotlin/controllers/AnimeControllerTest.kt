@@ -4,15 +4,19 @@ import fr.shikkanime.admin.dtos.anime.AdminAnimeDetailDto
 import fr.shikkanime.admin.dtos.anime.AdminAnimePlatformDto
 import fr.shikkanime.admin.dtos.image.AdminImageDto
 import fr.shikkanime.admin.dtos.localization.AdminLocalizationDto
+import fr.shikkanime.admin.security.AdminPrincipal
 import fr.shikkanime.admin.usecases.AnimeImageUseCase
 import fr.shikkanime.admin.usecases.FindAnimeDetailUseCase
 import fr.shikkanime.database.services.AnimeService
 import fr.shikkanime.ktor.ControllerBinder
 import fr.shikkanime.ktor.configureDefaultModules
 import fr.shikkanime.ktor.defaultProtoBuf
+import fr.shikkanime.ktor.security.SecurityPolicy
+import fr.shikkanime.ktor.security.configureSecurity
 import fr.shikkanime.models.Country
 import fr.shikkanime.models.ImageType
 import fr.shikkanime.models.Platform
+import fr.shikkanime.models.UserRole
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -43,6 +47,22 @@ class AnimeControllerTest {
     @InjectMockKs private lateinit var animeController: AnimeController
 
     private fun Application.registerControllers() {
+        val adminId = Uuid.random()
+        configureSecurity {
+            defaultPolicy = SecurityPolicy.AUTHENTICATED
+            defaultRoles = setOf(UserRole.ADMIN.name)
+            custom("test") {
+                authenticate {
+                    AdminPrincipal(
+                        subject = adminId.toString(),
+                        roles = setOf(UserRole.ADMIN.name),
+                        provider = "test",
+                        userId = adminId,
+                        username = "admin"
+                    )
+                }
+            }
+        }
         routing {
             ControllerBinder.register(this, listOf(animeController))
         }

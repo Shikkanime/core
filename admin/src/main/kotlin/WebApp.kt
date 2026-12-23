@@ -58,11 +58,10 @@ internal fun requireWebApp() {
  * directory instead for runs outside the distribution.
  *
  * @receiver routing tree of the administration application.
+ * @param directory directory to serve instead of the packaged `webapp` resource, or `null` to use the classpath.
  * @return nothing; the routes are mounted as a side effect.
  */
-internal fun Routing.webApp() {
-    val directory = servedDirectory()
-
+internal fun Routing.webApp(directory: File? = servedDirectory()) {
     if (directory != null) {
         staticFiles("/", directory) {
             default("index.html")
