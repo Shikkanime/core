@@ -366,7 +366,7 @@ abstract class AbstractCrunchyrollWrapper : Throttle(60) {
     companion object {
         const val CRUNCHYROLL_CHUNK = 100
         // Updated automatically by the update-credentials GitHub Actions workflow - do not edit manually
-        const val CRUNCHYROLL_BASIC_AUTH_TOKEN_DEFAULT = "ZXI5bmdnMmtvNW9oaXJsYTUxaTI6VmwxVDBQbjhRWko2d3o0NnhYRGxIekRGUDV0Wlgxb3E="
-        const val CRUNCHYROLL_APK_VERSION = "3.76.0_22366"
+        const val CRUNCHYROLL_BASIC_AUTH_TOKEN_DEFAULT = "b2xjY3lpdDd4aXg0ZGdtdHllMng6bGNiTTVDT3pmMzVFdHBvRkJBU1JialBnZ1Iyd1pNWXY="
+        const val CRUNCHYROLL_APK_VERSION = "3.86.1_29224"
     }
 }
